@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { Check, Trash2 } from '@lucide/vue';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { formatDate, t } from '../i18n';
 import { api, type Bookmark, type DuplicateGroup } from '../api';
 import SiteIcon from '../components/SiteIcon.vue';
 import SpaceChips from '../components/SpaceChips.vue';
 import TidyHeader from '../components/TidyHeader.vue';
-import { loadBoard, notify, say, store } from '../store';
+import { loadBoard, notify, store } from '../store';
+import { toast } from '../toast';
 
 const groups = ref<DuplicateGroup[] | null>(null);
 /** 묶음마다 남길 북마크. 고르지 않으면 가장 먼저 등록한 것. */
@@ -38,7 +40,7 @@ async function act(path: string, body: unknown, done: string) {
   busy.value = true;
   try {
     await api('POST', path, body);
-    say(done);
+    toast(done);
   } catch (e) {
     notify(e);
   }
@@ -80,8 +82,8 @@ const keepAll = (g: Group) =>
         </li>
       </ul>
       <div class="flex flex-wrap gap-2 border-t border-line bg-soft px-4 py-3 md:px-5">
-        <button type="button" class="btn btn-main" :disabled="busy" @click="merge(g, g.chosen!)">{{ t('나머지 {count}개 삭제', { count: g.rows.length - 1 }) }}</button>
-        <button type="button" class="btn" :disabled="busy" @click="keepAll(g)">{{ t('모두 유지') }}</button>
+        <button type="button" class="btn btn-main" :disabled="busy" @click="merge(g, g.chosen!)"><Trash2 />{{ t('나머지 {count}개 삭제', { count: g.rows.length - 1 }) }}</button>
+        <button type="button" class="btn" :disabled="busy" @click="keepAll(g)"><Check />{{ t('모두 유지') }}</button>
       </div>
     </section>
   </main>

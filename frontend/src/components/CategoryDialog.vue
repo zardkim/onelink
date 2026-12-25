@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { t } from '../i18n';
-import { api, message, type Category } from '../api';
+import { api, type Category } from '../api';
 import { loadBoard, notify, store } from '../store';
+import { toast } from '../toast';
 import BaseDialog from './BaseDialog.vue';
 import ColorPicker from './ColorPicker.vue';
 
@@ -11,15 +12,15 @@ const emit = defineEmits<{ close: [] }>();
 const name = ref(props.category.name);
 const color = ref(props.category.color);
 const space = ref(props.category.space);
-const error = ref('');
 
 async function save() {
   try {
     await api('PATCH', `/categories/${props.category.id}`, { name: name.value, color: color.value, space: space.value });
+    toast(t('저장했습니다.'));
     emit('close');
     loadBoard().catch(notify);
   } catch (e) {
-    error.value = message(e);
+    notify(e);
   }
 }
 </script>
@@ -33,7 +34,6 @@ async function save() {
         <button type="button" class="chip" :aria-pressed="space === 'personal'" @click="space = 'personal'">{{ t('개인') }}</button>
         <button type="button" class="chip" :aria-pressed="space === 'work'" @click="space = 'work'">{{ t('업무') }}</button>
       </div>
-      <p v-if="error" role="alert" class="font-medium text-bad">{{ error }}</p>
       <div class="flex justify-end gap-2 max-sm:*:flex-1">
         <button type="button" class="btn" @click="emit('close')">{{ t('취소') }}</button>
         <button class="btn btn-main">{{ t('저장') }}</button>

@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { FolderInput, Play, Square } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { t } from '../i18n';
-import { api, ApiError, message, type Bookmark, type Organizer, type Suggestion } from '../api';
+import { api, ApiError, type Bookmark, type Organizer, type Suggestion } from '../api';
 import { suggestColor } from '../components/ColorPicker.vue';
 import SiteIcon from '../components/SiteIcon.vue';
 import SpaceChips from '../components/SpaceChips.vue';
 import TidyHeader from '../components/TidyHeader.vue';
-import { loadBoard, notify, say, store } from '../store';
+import { loadBoard, notify, store } from '../store';
+import { toast } from '../toast';
 
 /** to는 카테고리 번호이거나 새로 만들 카테고리의 이름 */
 interface Row { bookmark: Bookmark; to: number | string; on: boolean }
@@ -18,7 +20,6 @@ const names = ref<string[]>([]);
 const total = ref(0);
 const done = ref(0);
 const failed = ref(0);
-const error = ref('');
 const running = ref(false);
 const moving = ref(false);
 /** 시작할 때마다 바뀐다. 멈추거나 공간을 바꾼 뒤에 온 답은 버린다. */
@@ -44,7 +45,7 @@ const all = computed({ get: () => chosen.value.length === rows.value.length, set
 function reset() {
   turn++;
   running.value = false;
-  [rows.value, names.value, error.value] = [[], [], ''];
+  [rows.value, names.value] = [[], []];
   total.value = done.value = failed.value = 0;
 }
 watch(() => store.space, () => {
@@ -76,7 +77,7 @@ async function start() {
       } catch (e) {
         if (mark !== turn) return;
         failed.value++;
-        error.value = message(e);
+        notify(e);
         // 키가 틀렸거나 한도를 넘었으면 나머지도 실패하므로 멈춘다.
         if (++streak >= 3 || (e instanceof ApiError && [0, 401, 429].includes(e.status))) return stop();
       }
@@ -111,7 +112,7 @@ async function move() {
   try {
     const { moved } = await api<{ moved: number }>('POST', '/organize/move', { space: store.space, moves });
     reset();
-    say(t('{count}개를 옮겼습니다.', { count: moved }));
+    toast(t('{count}개를 옮겼습니다.', { count: moved }));
   } catch (e) {
     notify(e);
   }
@@ -142,13 +143,13 @@ async function move() {
               <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }} ({{ mine.filter((b) => b.category_id === c.id).length }})</option>
             </select>
           </label>
-          <button v-if="running" type="button" class="btn" @click="stop">{{ t('멈추기') }}</button>
-          <button v-else class="btn btn-main" :disabled="!targets.length || moving">{{ t('분류 시작') }}</button>
+          <button v-if="running" type="button" class="btn" @click="stop"><Square />{{ t('멈추기') }}</button>
+          <button v-else class="btn btn-main" :disabled="!targets.length || moving"><Play />{{ t('분류 시작') }}</button>
         </form>
         <div v-if="total">
           <div role="progressbar" :aria-valuenow="done" aria-valuemin="0" :aria-valuemax="total" :aria-label="t('AI 분류')" class="mb-2 h-2 overflow-hidden rounded-full bg-line"><div class="h-full bg-accent" :style="{ width: `${(done / total) * 100}%` }" /></div>
           <p role="status">{{ t('{total}개 중 {done}개 확인', { total, done }) }}</p>
-          <p v-if="failed" role="alert" class="font-medium text-bad">{{ t('{count}개는 확인하지 못했습니다.', { count: failed }) }} {{ error }}</p>
+          <p v-if="failed" class="font-medium text-bad">{{ t('{count}개는 확인하지 못했습니다.', { count: failed }) }}</p>
         </div>
       </div>
     </section>
@@ -180,7 +181,7 @@ async function move() {
         </li>
       </ul>
       <div class="border-t border-line bg-soft px-4 py-3 md:px-5">
-        <button type="button" class="btn btn-main" :disabled="!chosen.length || running || moving" @click="move">{{ t('고른 {count}개 옮기기', { count: chosen.length }) }}</button>
+        <button type="button" class="btn btn-main" :disabled="!chosen.length || running || moving" @click="move"><FolderInput />{{ t('고른 {count}개 옮기기', { count: chosen.length }) }}</button>
       </div>
     </section>
   </main>

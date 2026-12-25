@@ -4,13 +4,14 @@ let chosen = '';
 </script>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { applyLanguage, languages, locale, t } from '../i18n';
-import { api, message, type Me } from '../api';
+import { api, type Me } from '../api';
 import BrandMark from '../components/BrandMark.vue';
 import { nextPath } from '../router';
-import { saveMe, signedIn, store } from '../store';
+import { notify, saveMe, signedIn, store } from '../store';
+import { toast } from '../toast';
 
 const route = useRoute();
 const router = useRouter();
@@ -21,23 +22,20 @@ const TEXT = {
   setup: { heading: t('첫 계정을 만들어 주세요'), action: t('관리자 계정 만들기') },
 };
 const form = reactive({ username: '', password: '', again: '', signup_enabled: false });
-const error = ref('');
 const busy = ref(false);
 /** 로그인하기 전에 고른 언어는 로그인한 계정에 저장한다. */
 function choose(id: string) {
   chosen = id;
   applyLanguage(id);
 }
-watch(mode, () => (error.value = ''));
 
 async function submit() {
   if (busy.value) return;
   if (mode.value !== 'login' && form.password !== form.again) {
-    error.value = t('비밀번호가 서로 다릅니다.');
+    toast(t('비밀번호가 서로 다릅니다.'), 'bad');
     return;
   }
   busy.value = true;
-  error.value = '';
   try {
     const path = mode.value === 'setup' ? '/setup' : `/auth/${mode.value}`;
     signedIn(await api<Me>('POST', path, { username: form.username, password: form.password, signup_enabled: form.signup_enabled }));
@@ -45,7 +43,7 @@ async function submit() {
     chosen = '';
     await router.replace(nextPath(route.query.next));
   } catch (e) {
-    error.value = message(e);
+    notify(e);
   } finally {
     busy.value = false;
   }
@@ -71,7 +69,6 @@ async function submit() {
         <label class="flex min-h-11 items-center gap-3.5 font-medium"><input v-model="form.signup_enabled" type="checkbox" class="check" />{{ t('다른 사용자의 회원가입 허용') }}</label>
         <p class="hint pl-9">{{ form.signup_enabled ? t('접속할 수 있는 누구나 일반 사용자로 가입할 수 있습니다.') : t('관리자가 추가한 사람만 쓸 수 있습니다. 나중에 설정에서 바꿀 수 있습니다.') }}</p>
       </div>
-      <p v-if="error" role="alert" class="font-medium text-bad">{{ error }}</p>
       <button class="btn btn-main min-h-[50px]" :disabled="busy">{{ TEXT[mode]?.action }}</button>
       <p v-if="mode !== 'setup' && store.config?.signup_enabled" class="flex items-center justify-center gap-1 text-muted">
         {{ mode === 'login' ? t('계정이 없나요?') : t('이미 계정이 있나요?') }}

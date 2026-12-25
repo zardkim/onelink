@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { Check, List, Power, Sparkles, Trash2 } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import { t } from '../i18n';
-import { api, message, type AiSettings } from '../api';
-import { notify, say } from '../store';
+import { api, type AiSettings } from '../api';
+import { notify } from '../store';
+import { toast } from '../toast';
 import SettingsSection from './SettingsSection.vue';
 
 const CONSOLES: Record<string, string> = {
@@ -20,7 +22,6 @@ const model = ref('');
 const typed = ref('');
 const found = ref<string[]>([]);
 const busy = ref(false);
-const error = ref('');
 
 const now = computed(() => ai.value!.providers.find((p) => p.id === picked.value)!);
 const active = computed(() => ai.value!.providers.find((p) => p.id === ai.value!.provider)!);
@@ -30,7 +31,7 @@ const models = computed(() => (local.value ? found.value.map((id) => ({ id, name
 
 function pick(id: string) {
   picked.value = id;
-  [key.value, error.value] = ['', ''];
+  key.value = '';
   url.value = now.value.url;
   found.value = local.value && now.value.model ? [now.value.model] : [];
   const listed = !now.value.model || models.value.some((m) => m.id === now.value.model);
@@ -46,11 +47,10 @@ onMounted(() => api<AiSettings>('GET', '/admin/ai').then(show).catch(notify));
 async function run(work: () => Promise<void>) {
   if (busy.value) return;
   busy.value = true;
-  error.value = '';
   try {
     await work();
   } catch (e) {
-    error.value = message(e);
+    notify(e);
   } finally {
     busy.value = false;
   }
@@ -61,12 +61,12 @@ const find = () =>
   run(async () => {
     found.value = await api<string[]>('POST', '/admin/ai/models', entered());
     if (!found.value.includes(model.value)) model.value = found.value[0] ?? '';
-    if (!found.value.length) error.value = t('설치된 모델이 없습니다. LLM 서버에 모델을 먼저 받아 주세요.');
+    if (!found.value.length) toast(t('설치된 모델이 없습니다. LLM 서버에 모델을 먼저 받아 주세요.'), 'bad');
   });
 const save = () =>
   run(async () => {
     show(await api<AiSettings>('PUT', '/admin/ai', { ...entered(), model: model.value === OTHER ? typed.value : model.value }));
-    say(t('저장했습니다.'));
+    toast(t('저장했습니다.'));
   });
 const turnOff = () => run(async () => show(await api<AiSettings>('DELETE', '/admin/ai'), picked.value));
 const forget = () => run(async () => show(await api<AiSettings>('DELETE', `/admin/ai/${picked.value}/key`), picked.value));
@@ -78,8 +78,8 @@ const forget = () => run(async () => show(await api<AiSettings>('DELETE', `/admi
       <p class="font-medium">{{ ai.enabled ? t('사용 중: {name} ({model})', { name: active.name, model: active.model }) : t('AI 분류가 꺼져 있습니다.') }}</p>
       <p v-if="ai.enabled && ai.last_error" class="font-medium text-warn">{{ t('마지막 요청이 실패했습니다.') }} {{ ai.last_error }}</p>
       <div v-if="ai.enabled" class="flex flex-wrap gap-2">
-        <RouterLink to="/organize" class="btn">{{ t('지금 북마크 분류하기') }}</RouterLink>
-        <button type="button" class="btn" :disabled="busy" @click="turnOff">{{ t('AI 분류 끄기') }}</button></div>
+        <RouterLink to="/organize" class="btn"><Sparkles />{{ t('지금 북마크 분류하기') }}</RouterLink>
+        <button type="button" class="btn" :disabled="busy" @click="turnOff"><Power />{{ t('AI 분류 끄기') }}</button></div>
     </SettingsSection>
 
     <SettingsSection :title="t('사용할 AI')" :text="t('한 번에 하나만 쓰며, 입력한 키는 AI마다 따로 저장됩니다.')">
@@ -93,7 +93,7 @@ const forget = () => run(async () => show(await api<AiSettings>('DELETE', `/admi
         </template>
         <p v-if="now.key_lost" class="font-medium text-warn">{{ t('저장된 키를 풀 수 없습니다. 다른 서버의 백업으로 되돌렸다면 키를 다시 입력해 주세요.') }}</p>
         <label class="field">{{ local ? t('API 키(필요한 경우)') : t('{name} API 키', { name: now.name }) }}<input v-model="key" type="password" class="input" autocomplete="off" :required="!local && !now.has_key" :placeholder="now.has_key ? t('저장된 키를 씁니다') : ''" /></label>
-        <div v-if="local"><button type="button" class="btn" :disabled="busy || !url" @click="find">{{ t('모델 불러오기') }}</button></div>
+        <div v-if="local"><button type="button" class="btn" :disabled="busy || !url" @click="find"><List />{{ t('모델 불러오기') }}</button></div>
         <label v-if="models.length" class="field">{{ t('모델') }}
           <select v-model="model" class="input" required>
             <option v-for="m in models" :key="m.id" :value="m.id">{{ m.name }}</option>
@@ -102,10 +102,9 @@ const forget = () => run(async () => show(await api<AiSettings>('DELETE', `/admi
         </label>
         <label v-if="model === OTHER" class="field">{{ t('모델 ID') }}<input v-model.trim="typed" class="input" required autocapitalize="off" spellcheck="false" :placeholder="now.models[0]?.id" /></label>
         <div class="flex flex-wrap gap-2">
-          <button class="btn btn-main" :disabled="busy || !model">{{ busy ? t('확인 중') : inUse ? t('확인하고 저장') : t('확인하고 켜기') }}</button>
-          <button v-if="now.has_key" type="button" class="btn" :disabled="busy" @click="forget">{{ t('저장된 키 지우기') }}</button>
+          <button class="btn btn-main" :disabled="busy || !model"><Check />{{ busy ? t('확인 중') : inUse ? t('확인하고 저장') : t('확인하고 켜기') }}</button>
+          <button v-if="now.has_key" type="button" class="btn" :disabled="busy" @click="forget"><Trash2 />{{ t('저장된 키 지우기') }}</button>
         </div>
-        <p v-if="error" role="alert" class="font-medium text-bad">{{ error }}</p>
       </form>
       <template v-if="!local">
         <a :href="CONSOLES[picked]" target="_blank" rel="noopener noreferrer" class="flex min-h-11 w-fit items-center font-semibold text-accent">{{ t('{name} API 키 만들기', { name: now.name }) }}</a>

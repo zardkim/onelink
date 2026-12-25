@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { onMounted, ref, useId } from 'vue';
+import { onBeforeUnmount, onMounted, ref, useId } from 'vue';
+import { placeToasts } from './ToastStack.vue';
 
 defineProps<{ title: string }>();
 const emit = defineEmits<{ close: [] }>();
 const el = ref<HTMLDialogElement | null>(null);
 const id = useId();
-onMounted(() => el.value?.showModal());
+onMounted(() => {
+  el.value?.showModal();
+  placeToasts();
+});
+onBeforeUnmount(() => placeToasts(el.value));
 
 // 입력칸에서 글자를 끌어 고르다 바깥에서 놓았을 때 닫히지 않도록, 누른 곳도 바깥인지 본다.
 const pressedOutside = ref(false);

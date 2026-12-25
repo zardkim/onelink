@@ -2,6 +2,7 @@
 import { locale, t } from './i18n';
 import BrandMark from './components/BrandMark.vue';
 import ConnectionBanner from './components/ConnectionBanner.vue';
+import ToastStack from './components/ToastStack.vue';
 import { store } from './store';
 
 const reload = () => location.reload();
@@ -21,7 +22,5 @@ const reload = () => location.reload();
     <!-- 언어를 바꾸면 화면을 처음부터 다시 그린다. -->
     <RouterView :key="locale" />
   </template>
-  <p v-if="store.notice" role="alert" class="fixed inset-x-4 bottom-[calc(24px+env(safe-area-inset-bottom))] z-50 mx-auto w-fit max-w-md rounded-xl bg-ink px-5 py-3 font-medium text-bg">
-    {{ store.notice }}
-  </p>
+  <ToastStack />
 </template>

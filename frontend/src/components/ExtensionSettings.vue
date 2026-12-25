@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BookmarkPlus, Download, Link, Unplug } from '@lucide/vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { formatDate, t } from '../i18n';
 import { api, download, type Device } from '../api';
@@ -56,8 +57,8 @@ const day = (iso: string) => formatDate(iso, { dateStyle: 'medium' });
 <template>
   <SettingsSection :title="t('브라우저 확장')" :text="t('보고 있는 페이지를 클릭 한 번으로 등록합니다. Chrome, Edge 등 크롬 계열 브라우저용입니다.')">
     <div class="flex flex-wrap gap-2">
-      <button type="button" class="btn btn-main" :disabled="busy" @click="getFile">{{ t('확장 프로그램 다운로드') }}</button>
-      <button type="button" class="btn" @click="makeCode">{{ code ? t('새 코드 만들기') : t('연결 코드 만들기') }}</button>
+      <button type="button" class="btn btn-main" :disabled="busy" @click="getFile"><Download />{{ t('확장 프로그램 다운로드') }}</button>
+      <button type="button" class="btn" @click="makeCode"><Link />{{ code ? t('새 코드 만들기') : t('연결 코드 만들기') }}</button>
     </div>
     <p v-if="code" role="status" class="flex flex-wrap items-baseline gap-x-3">
       <strong class="text-2xl tracking-[0.08em]">{{ code.code }}</strong>
@@ -74,12 +75,12 @@ const day = (iso: string) => formatDate(iso, { dateStyle: 'medium' });
       <li v-for="d in devices" :key="d.id" class="flex min-h-12 items-center gap-3">
         <span class="min-w-0 flex-1 truncate font-medium">{{ d.name }}</span>
         <span class="text-muted max-sm:hidden">{{ t('{date} 사용', { date: day(d.last_used_at ?? d.created_at) }) }}</span>
-        <button type="button" class="btn" :aria-label="t('{name} 연결 끊기', { name: d.name })" @click="disconnect(d)">{{ t('연결 끊기') }}</button>
+        <button type="button" class="btn" :aria-label="t('{name} 연결 끊기', { name: d.name })" @click="disconnect(d)"><Unplug />{{ t('연결 끊기') }}</button>
       </li>
     </ul>
   </SettingsSection>
   <SettingsSection :title="t('북마크 버튼')" :text="t('확장을 설치할 수 없는 브라우저에서 씁니다.')">
-    <div><a :href="bookmarklet" class="btn cursor-grab" @click.prevent="hint = true">{{ t('OneLink에 추가') }}</a></div>
+    <div><a :href="bookmarklet" class="btn cursor-grab" @click.prevent="hint = true"><BookmarkPlus />{{ t('OneLink에 추가') }}</a></div>
     <p :class="hint ? 'font-medium text-warn' : 'text-muted'">{{ t('이 버튼을 브라우저의 북마크바로 끌어다 놓으세요. 등록할 페이지에서 북마크바의 버튼을 누르면 추가 창이 열립니다.') }}</p>
   </SettingsSection>
 </template>

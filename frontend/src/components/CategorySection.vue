@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, EyeOff, GripVertical, Pencil, Star, StarOff, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { textOn } from '../color';
 import { t } from '../i18n';
@@ -27,26 +28,26 @@ function toggle() {
   props.category.is_collapsed = is_collapsed;
   if (!store.offline) change('PATCH', `/categories/${props.category.id}`, { is_collapsed });
 }
-const arrange = touch ? [{ label: t('순서 편집'), run: () => emit('arrange') }] : [];
+const arrange = touch ? [{ label: t('순서 편집'), icon: GripVertical, run: () => emit('arrange') }] : [];
 
 const categoryMenu: MenuItem[] = [
-  { label: t('수정'), run: () => emit('editCategory') },
-  { label: t('앞으로 이동'), run: () => emit('moveCategory', -1) },
-  { label: t('뒤로 이동'), run: () => emit('moveCategory', 1) },
+  { label: t('수정'), icon: Pencil, run: () => emit('editCategory') },
+  { label: t('앞으로 이동'), icon: ArrowLeft, run: () => emit('moveCategory', -1) },
+  { label: t('뒤로 이동'), icon: ArrowRight, run: () => emit('moveCategory', 1) },
   ...arrange,
-  { label: t('삭제'), bad: true, run: () => emit('deleteCategory') },
+  { label: t('삭제'), icon: Trash2, bad: true, run: () => emit('deleteCategory') },
 ];
 
 function menu(b: Bookmark): MenuItem[] {
   const move = (by: -1 | 1) => emit('order', props.category.id, shift(props.bookmarks.map((x) => x.id), b.id, by));
-  const order = [{ label: t('위로 이동'), run: () => move(-1) }, { label: t('아래로 이동'), run: () => move(1) }, ...arrange];
+  const order = [{ label: t('위로 이동'), icon: ArrowUp, run: () => move(-1) }, { label: t('아래로 이동'), icon: ArrowDown, run: () => move(1) }, ...arrange];
   return [
-    { label: t('수정'), run: () => emit('edit', b) },
-    { label: b.is_favorite ? t('즐겨찾기에서 빼기') : t('즐겨찾기에 추가'), run: () => change('PATCH', `/bookmarks/${b.id}`, { is_favorite: !b.is_favorite }) },
+    { label: t('수정'), icon: Pencil, run: () => emit('edit', b) },
+    { label: b.is_favorite ? t('즐겨찾기에서 빼기') : t('즐겨찾기에 추가'), icon: b.is_favorite ? StarOff : Star, run: () => change('PATCH', `/bookmarks/${b.id}`, { is_favorite: !b.is_favorite }) },
     ...(props.searching ? [] : order),
-    ...(b.check_enabled ? [{ label: t('접속 확인'), run: () => checkSite(b) }] : []),
-    { label: b.check_enabled ? t('접속 확인에서 제외') : t('접속 확인에 포함'), run: () => change('PATCH', `/bookmarks/${b.id}`, { check_enabled: !b.check_enabled }) },
-    { label: t('삭제'), bad: true, run: () => emit('remove', b) },
+    ...(b.check_enabled ? [{ label: t('접속 확인'), icon: Activity, run: () => checkSite(b) }] : []),
+    { label: b.check_enabled ? t('접속 확인에서 제외') : t('접속 확인에 포함'), icon: b.check_enabled ? EyeOff : Eye, run: () => change('PATCH', `/bookmarks/${b.id}`, { check_enabled: !b.check_enabled }) },
+    { label: t('삭제'), icon: Trash2, bad: true, run: () => emit('remove', b) },
   ];
 }
 </script>

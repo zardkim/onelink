@@ -1,4 +1,12 @@
+import type { Component } from 'vue';
+import { Activity, CopyCheck, Sparkles } from '@lucide/vue';
 import { t } from './i18n';
 
-/** 설정 메뉴, 홈과 도구 화면의 위쪽 막대에 같은 순서로 나온다. */
-export const tools = (): [string, string][] => [['/status', t('사이트 상태')], ['/duplicates', t('중복 점검')], ['/organize', t('AI 분류')]];
+export type Entry = [to: string, name: string, icon: Component];
+
+/** 설정 메뉴, 홈의 도구 메뉴, 도구 화면의 위쪽 막대에 같은 순서로 나온다. */
+export const tools = (): Entry[] => [
+  ['/status', t('사이트 상태'), Activity],
+  ['/duplicates', t('중복 점검'), CopyCheck],
+  ['/organize', t('AI 분류'), Sparkles],
+];

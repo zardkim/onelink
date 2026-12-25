@@ -3,6 +3,7 @@ import { api, ApiError, message, unreachable, type AuthConfig, type Board, type 
 import { forget, recall, remember } from './offline';
 import { applyLanguage, t } from './i18n';
 import { applyTheme } from './themes';
+import { toast } from './toast';
 
 export const store = reactive({
   me: null as Me | null,
@@ -15,17 +16,9 @@ export const store = reactive({
   savedAt: '',
   /** 연결되지 않았고 보여 줄 목록도 없음 */
   unreachable: false,
-  /** 화면 아래에 잠깐 보이는 오류 안내 */
-  notice: '',
 });
 
-let noticeTimer = 0;
-export const notify = (error: unknown) => say(message(error));
-export function say(text: string) {
-  store.notice = text;
-  clearTimeout(noticeTimer);
-  noticeTimer = window.setTimeout(() => (store.notice = ''), 6000);
-}
+export const notify = (error: unknown) => toast(message(error), 'bad');
 
 export function signedIn(me: Me) {
   store.me = me;
@@ -123,10 +116,10 @@ export function watchConnection() {
 
 /** 서버가 사이트에 직접 접속해 보고 답하므로 몇 초 걸릴 수 있다. */
 export async function checkSite(b: Bookmark) {
-  say(t('{name}: 확인하고 있습니다.', { name: b.title }));
+  toast(t('{name}: 확인하고 있습니다.', { name: b.title }), 'info');
   try {
     const now = await api<Bookmark>('POST', `/bookmarks/${b.id}/check`);
-    say(`${b.title}: ${now.state === 'ok' ? t('정상입니다.') : now.reason}`);
+    toast(`${b.title}: ${now.state === 'ok' ? t('정상입니다.') : now.reason}`, now.state === 'ok' ? 'ok' : 'bad');
   } catch (error) {
     notify(error);
   }

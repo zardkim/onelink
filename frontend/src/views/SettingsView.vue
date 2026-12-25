@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Bookmark, KeyRound, LogOut, Palette, Plug, Puzzle, Server, ShieldCheck, Trash2, User as UserIcon, UserCheck, UserCog, UserPlus, UserX, Users } from '@lucide/vue';
 import { computed, onMounted, ref, watchEffect } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { languages, t } from '../i18n';
@@ -8,6 +9,7 @@ import AiSettings from '../components/AiSettings.vue';
 import BackupSettings from '../components/BackupSettings.vue';
 import BrandMark from '../components/BrandMark.vue';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
+import HomeLink from '../components/HomeLink.vue';
 import InstallSettings from '../components/InstallSettings.vue';
 import MoreMenu, { type MenuItem } from '../components/MoreMenu.vue';
 import PasswordDialog from '../components/PasswordDialog.vue';
@@ -16,7 +18,7 @@ import SettingsSection from '../components/SettingsSection.vue';
 import TransferSettings from '../components/TransferSettings.vue';
 import { notify, saveMe, signedOut, store } from '../store';
 import { paint, resolve, themes } from '../themes';
-import { tools } from '../tools';
+import { tools, type Entry } from '../tools';
 
 const route = useRoute();
 const router = useRouter();
@@ -26,10 +28,10 @@ const dialog = ref<{ kind: 'password' | 'add' } | { kind: 'reset' | 'remove'; us
 const isAdmin = computed(() => store.me?.role === 'admin');
 
 const at = (id: string) => `/settings/${id}`;
-const groups = computed(() => [
-  { name: '', items: [[at('account'), t('계정')], [at('display'), t('화면과 언어')], [at('bookmarks'), t('북마크')], [at('apps'), t('앱과 확장')]] },
+const groups = computed((): { name: string; items: Entry[] }[] => [
+  { name: '', items: [[at('account'), t('계정'), UserIcon], [at('display'), t('화면과 언어'), Palette], [at('bookmarks'), t('북마크'), Bookmark], [at('apps'), t('앱과 확장'), Puzzle]] },
   { name: t('도구'), items: tools() },
-  ...(isAdmin.value ? [{ name: t('관리자 설정'), items: [[at('users'), t('사용자')], [at('ai'), t('AI 연결')], [at('server'), t('서버 관리')]] }] : []),
+  ...(isAdmin.value ? [{ name: t('관리자 설정'), items: [[at('users'), t('사용자'), Users], [at('ai'), t('AI 연결'), Plug], [at('server'), t('서버 관리'), Server]] as Entry[] }] : []),
 ]);
 /** 주소에 적힌 항목. 비어 있으면 좁은 화면에는 메뉴만, 넓은 화면에는 첫 항목이 보인다. */
 const chosen = computed(() => String(route.params.section ?? ''));
@@ -79,10 +81,10 @@ async function changeUser(method: string, user: User, body?: unknown) {
 
 function menu(user: User): MenuItem[] {
   return [
-    { label: t('비밀번호 재설정'), run: () => (dialog.value = { kind: 'reset', user }) },
-    { label: user.role === 'admin' ? t('일반 사용자로 변경') : t('관리자로 변경'), run: () => changeUser('PATCH', user, { role: user.role === 'admin' ? 'user' : 'admin' }) },
-    { label: user.is_active ? t('사용 중지') : t('다시 사용'), run: () => changeUser('PATCH', user, { is_active: !user.is_active }) },
-    { label: t('삭제'), bad: true, run: () => (dialog.value = { kind: 'remove', user }) },
+    { label: t('비밀번호 재설정'), icon: KeyRound, run: () => (dialog.value = { kind: 'reset', user }) },
+    { label: user.role === 'admin' ? t('일반 사용자로 변경') : t('관리자로 변경'), icon: user.role === 'admin' ? UserCog : ShieldCheck, run: () => changeUser('PATCH', user, { role: user.role === 'admin' ? 'user' : 'admin' }) },
+    { label: user.is_active ? t('사용 중지') : t('다시 사용'), icon: user.is_active ? UserX : UserCheck, run: () => changeUser('PATCH', user, { is_active: !user.is_active }) },
+    { label: t('삭제'), icon: Trash2, bad: true, run: () => (dialog.value = { kind: 'remove', user }) },
   ];
 }
 
@@ -102,7 +104,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
 <template>
   <header class="flex bar items-center gap-4 px-4 py-3 md:px-8">
     <RouterLink to="/" class="flex min-h-11 items-center"><BrandMark /></RouterLink>
-    <RouterLink to="/" class="ml-auto flex min-h-11 items-center font-semibold text-accent">{{ t('북마크로 돌아가기') }}</RouterLink>
+    <HomeLink />
   </header>
   <main class="mx-auto max-w-[1120px] px-4 pt-6 pb-14 text-base md:px-10 md:pt-8">
     <h1 class="mb-4 text-3xl md:mb-7" :class="{ 'max-md:hidden': chosen }">{{ t('설정') }}</h1>
@@ -110,8 +112,8 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
       <nav :aria-label="t('설정')" class="card md:w-[210px] md:flex-none" :class="{ 'max-md:hidden': chosen }">
         <div v-for="g in groups" :key="g.name" class="rows not-first:border-t not-first:border-line">
           <h2 v-if="g.name" class="bg-soft px-4 py-2 text-sm text-muted">{{ g.name }}</h2>
-          <RouterLink v-for="[to, name] in g.items" :key="to" :to="to" class="flex min-h-12 items-center border-l-4 border-l-transparent px-3 font-medium" :class="{ 'md:border-l-accent md:bg-soft md:font-semibold': to === at(section) }" :aria-current="to === at(section) ? 'page' : undefined">
-            <span class="flex-1">{{ name }}</span>
+          <RouterLink v-for="[to, name, icon] in g.items" :key="to" :to="to" class="flex min-h-12 items-center gap-3 border-l-4 border-l-transparent px-3 font-medium" :class="{ 'md:border-l-accent md:bg-soft md:font-semibold': to === at(section) }" :aria-current="to === at(section) ? 'page' : undefined">
+            <component :is="icon" class="size-5 flex-none text-muted" /><span class="flex-1">{{ name }}</span>
             <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 fill-none stroke-muted stroke-2 md:hidden"><path d="m9 5 7 7-7 7" /></svg>
           </RouterLink>
         </div>
@@ -124,8 +126,8 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
         <div v-if="section === 'account'">
           <SettingsSection :title="t('계정')" :text="t('{name}(으)로 로그인되어 있습니다.', { name: store.me?.username ?? '' })">
             <div class="flex flex-wrap gap-2">
-              <button type="button" class="btn" @click="dialog = { kind: 'password' }">{{ t('비밀번호 변경') }}</button>
-              <button type="button" class="btn" @click="logOut">{{ t('로그아웃') }}</button>
+              <button type="button" class="btn" @click="dialog = { kind: 'password' }"><KeyRound />{{ t('비밀번호 변경') }}</button>
+              <button type="button" class="btn" @click="logOut"><LogOut />{{ t('로그아웃') }}</button>
             </div>
           </SettingsSection>
         </div>
@@ -185,7 +187,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
                 </tr>
               </tbody>
             </table>
-            <div><button type="button" class="btn" @click="dialog = { kind: 'add' }">{{ t('사용자 추가') }}</button></div>
+            <div><button type="button" class="btn" @click="dialog = { kind: 'add' }"><UserPlus />{{ t('사용자 추가') }}</button></div>
           </SettingsSection>
         </div>
         <div v-else-if="section === 'server' && server">

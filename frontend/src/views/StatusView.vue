@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Eye, EyeOff, Pencil, RefreshCw, Trash2 } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { formatDate, t } from '../i18n';
 import { api, type Bookmark, type State } from '../api';
@@ -64,10 +65,10 @@ const when = (b: Bookmark) => (b.checked_at ? formatDate(b.checked_at, { month: 
 
 function menu(bookmark: Bookmark): MenuItem[] {
   return [
-    ...(bookmark.check_enabled ? [{ label: t('다시 확인'), run: () => checkSite(bookmark) }] : []),
-    { label: t('수정'), run: () => (dialog.value = { kind: 'edit', bookmark }) },
-    { label: bookmark.check_enabled ? t('접속 확인에서 제외') : t('접속 확인에 포함'), run: () => change('PATCH', `/bookmarks/${bookmark.id}`, { check_enabled: !bookmark.check_enabled }).then(follow) },
-    { label: t('삭제'), bad: true, run: () => (dialog.value = { kind: 'remove', bookmark }) },
+    ...(bookmark.check_enabled ? [{ label: t('다시 확인'), icon: RefreshCw, run: () => checkSite(bookmark) }] : []),
+    { label: t('수정'), icon: Pencil, run: () => (dialog.value = { kind: 'edit', bookmark }) },
+    { label: bookmark.check_enabled ? t('접속 확인에서 제외') : t('접속 확인에 포함'), icon: bookmark.check_enabled ? EyeOff : Eye, run: () => change('PATCH', `/bookmarks/${bookmark.id}`, { check_enabled: !bookmark.check_enabled }).then(follow) },
+    { label: t('삭제'), icon: Trash2, bad: true, run: () => (dialog.value = { kind: 'remove', bookmark }) },
   ];
 }
 </script>
@@ -77,7 +78,7 @@ function menu(bookmark: Bookmark): MenuItem[] {
   <main v-if="store.board" class="mx-auto flex max-w-[1100px] flex-col gap-4 px-4 pt-8 pb-14 text-base md:px-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-3xl">{{ t('사이트 상태') }}</h1>
-      <button type="button" class="btn" :disabled="waiting > 0" @click="checkAll">{{ waiting ? t('{count}개 확인 중', { count: waiting }) : t('모두 다시 확인') }}</button>
+      <button type="button" class="btn" :disabled="waiting > 0" @click="checkAll"><RefreshCw :class="{ 'motion-safe:animate-spin': waiting }" />{{ waiting ? t('{count}개 확인 중', { count: waiting }) : t('모두 다시 확인') }}</button>
     </div>
     <SpaceChips />
     <p role="status" class="sr-only">{{ t('전체 {total}개 중 정상 {ok}개, 장애 {down}개, 없음 {gone}개, 제한 {limited}개', { total: mine.length, ok: count('ok'), down: count('down'), gone: count('gone'), limited: count('limited') }) }}</p>

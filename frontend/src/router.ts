@@ -1,7 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { api, whenExpired, type AuthConfig } from './api';
 import { t } from './i18n';
-import { say, signedOut, store } from './store';
+import { signedOut, store } from './store';
+import { toast } from './toast';
 import AuthView from './views/AuthView.vue';
 import BoardView from './views/BoardView.vue';
 
@@ -28,7 +29,7 @@ router.beforeEach(async (to) => {
   if (store.unreachable) return false;
   // 추가 화면은 공유받은 주소를 잃지 않도록 열어 둔다. 저장은 연결된 뒤에 된다.
   if (store.offline && !['/', '/add'].includes(to.path)) {
-    if (!to.meta.guest) say(t('서버에 연결된 뒤에 열 수 있습니다.'));
+    if (!to.meta.guest) toast(t('서버에 연결된 뒤에 열 수 있습니다.'), 'info');
     return '/';
   }
   if (store.me) return to.meta.guest ? nextPath(to.query.next) : true;

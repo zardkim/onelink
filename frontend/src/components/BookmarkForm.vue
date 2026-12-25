@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { t } from '../i18n';
-import { api, message, type Bookmark, type Category, type Found, type Suggestion } from '../api';
+import { api, type Bookmark, type Category, type Found, type Suggestion } from '../api';
 import { loadBoard, notify, store } from '../store';
 import ColorPicker, { suggestColor } from './ColorPicker.vue';
 
@@ -19,7 +19,6 @@ const category = ref(
 );
 const newName = ref('');
 const newColor = ref(suggestColor(categories.value.map((c) => c.color)));
-const error = ref('');
 const busy = ref(false);
 
 const found = ref<Found[]>([]);
@@ -97,7 +96,6 @@ onBeforeUnmount(() => {
 async function save(moving?: Found) {
   if (busy.value) return;
   busy.value = true;
-  error.value = '';
   try {
     if (thinking.value && !picked.value) await thinking.value;
     if (category.value === NEW) {
@@ -115,7 +113,7 @@ async function save(moving?: Found) {
     emit('saved');
     loadBoard().catch(notify);
   } catch (e) {
-    error.value = message(e);
+    notify(e);
   } finally {
     busy.value = false;
   }
@@ -149,7 +147,6 @@ async function save(moving?: Found) {
       <p v-if="auto && (thinking || source) && !picked" role="status" class="hint">{{ thinking ? t('어울리는 카테고리를 찾고 있습니다.') : SOURCES[source!] }}</p>
     </div>
     <label class="flex min-h-11 items-center gap-3"><input v-model="favorite" type="checkbox" class="check" />{{ t('즐겨찾기에도 표시') }}</label>
-    <p v-if="error" role="alert" class="font-medium text-bad">{{ error }}</p>
     <div class="flex justify-end gap-2 max-sm:*:flex-1">
       <button type="button" class="btn" @click="emit('cancel')">{{ t('취소') }}</button>
       <button class="btn btn-main" :disabled="busy">{{ busy && thinking && !picked ? t('분류 중') : same ? t('그래도 추가') : t('저장') }}</button>
