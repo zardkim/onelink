@@ -5,6 +5,7 @@ try {
     const dark = matchMedia('(prefers-color-scheme: dark)').matches;
     const now = saved.fixed || (dark ? saved.dark : saved.light);
     document.documentElement.style.backgroundColor = now.bg;
+    document.querySelector('meta[name=theme-color]').content = now.bg;
     document.documentElement.style.colorScheme = now.scheme;
   }
 } catch {}

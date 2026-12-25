@@ -6,6 +6,7 @@ import AddUserDialog from '../components/AddUserDialog.vue';
 import AiSettings from '../components/AiSettings.vue';
 import BrandMark from '../components/BrandMark.vue';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
+import InstallSettings from '../components/InstallSettings.vue';
 import MoreMenu, { type MenuItem } from '../components/MoreMenu.vue';
 import PasswordDialog from '../components/PasswordDialog.vue';
 import ExtensionSettings from '../components/ExtensionSettings.vue';
@@ -123,6 +124,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
         <RouterLink to="/duplicates" class="btn">중복 북마크</RouterLink>
       </div>
     </SettingsSection>
+    <InstallSettings />
     <ExtensionSettings />
     <TransferSettings />
 

@@ -23,6 +23,7 @@ export function applyTheme(id: string) {
   root.dataset.scheme = theme.scheme;
   root.style.colorScheme = theme.scheme;
   root.style.backgroundColor = theme.colors.bg;
+  document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!.content = theme.colors.bg;
   for (const [key, value] of Object.entries(theme.colors)) root.style.setProperty(`--${key}`, value);
   const first = (t: Theme) => ({ bg: t.colors.bg, scheme: t.scheme });
   try {

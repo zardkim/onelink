@@ -22,6 +22,8 @@
     line-height: 1.5;
     word-break: keep-all;
     overflow-wrap: anywhere;
+    /* 가로로 든 아이폰의 카메라 자리를 피한다. 아래쪽은 화면 아래에 붙는 것마다 따로 띄운다. */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   }
   button {
     cursor: pointer;

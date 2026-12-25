@@ -1,10 +1,23 @@
 <script setup lang="ts">
+import BrandMark from './components/BrandMark.vue';
+import ConnectionBanner from './components/ConnectionBanner.vue';
 import { store } from './store';
+
+const reload = () => location.reload();
 </script>
 
 <template>
-  <RouterView />
-  <p v-if="store.notice" role="alert" class="fixed inset-x-4 bottom-6 z-50 mx-auto w-fit max-w-md rounded-xl bg-ink px-5 py-3 font-medium text-bg">
+  <main v-if="store.unreachable" class="mx-auto flex max-w-sm flex-col items-start gap-4 px-5 py-24">
+    <BrandMark />
+    <h1 class="text-2xl">서버에 연결할 수 없습니다</h1>
+    <p class="text-muted">이 기기에 저장된 목록도 없습니다. 네트워크와 서버를 확인한 뒤 다시 시도해 주세요.</p>
+    <button type="button" class="btn btn-main" @click="reload">다시 시도</button>
+  </main>
+  <template v-else>
+    <ConnectionBanner v-if="store.offline" />
+    <RouterView />
+  </template>
+  <p v-if="store.notice" role="alert" class="fixed inset-x-4 bottom-[calc(24px+env(safe-area-inset-bottom))] z-50 mx-auto w-fit max-w-md rounded-xl bg-ink px-5 py-3 font-medium text-bg">
     {{ store.notice }}
   </p>
 </template>

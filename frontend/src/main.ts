@@ -5,10 +5,13 @@ import '@fontsource/ibm-plex-sans-kr/700.css';
 import './styles.css';
 import { createApp } from 'vue';
 import App from './App.vue';
+import { startWorker } from './install';
 import { router } from './router';
-import { loadSession, notify } from './store';
+import { loadSession, watchConnection } from './store';
 import { applyTheme, savedTheme } from './themes';
 
 applyTheme(savedTheme());
-await loadSession().catch(notify);
+await loadSession();
+watchConnection();
 createApp(App).use(router).mount('#app');
+startWorker();

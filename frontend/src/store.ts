@@ -1,5 +1,6 @@
 import { reactive } from 'vue';
-import { api, ApiError, message, type AuthConfig, type Board, type Bookmark, type Me, type Space } from './api';
+import { api, ApiError, message, unreachable, type AuthConfig, type Board, type Bookmark, type Me, type Space } from './api';
+import { forget, recall, remember } from './offline';
 import { applyTheme } from './themes';
 
 export const store = reactive({
@@ -7,6 +8,12 @@ export const store = reactive({
   config: null as AuthConfig | null,
   board: null as Board | null,
   space: 'personal' as Space,
+  /** 서버에 연결되지 않아 마지막으로 받은 목록을 읽기 전용으로 보여 주는 중 */
+  offline: false,
+  /** 지금 목록을 서버에서 받은 시각 */
+  savedAt: '',
+  /** 연결되지 않았고 보여 줄 목록도 없음 */
+  unreachable: false,
   /** 화면 아래에 잠깐 보이는 오류 안내 */
   notice: '',
 });
@@ -28,14 +35,23 @@ export function signedIn(me: Me) {
 
 export function signedOut() {
   clearTimeout(pollTimer);
+  latest++;
   store.me = store.board = store.config = null;
+  store.offline = false;
+  forget();
 }
 
 export async function loadSession() {
+  const saved = await recall();
   try {
-    signedIn(await api<Me>('GET', '/auth/me'));
+    signedIn(await api<Me>('GET', '/auth/me', undefined, saved ? 4000 : undefined));
   } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    if (error instanceof ApiError && error.status === 401) return void forget();
+    if (!saved || !unreachable(error)) return void (store.unreachable = true);
+    signedIn(saved.me);
+    store.board = saved.board;
+    store.savedAt = saved.at;
+    store.offline = true;
   }
 }
 
@@ -56,12 +72,49 @@ let latest = 0;
 export async function loadBoard(tries = 6) {
   clearTimeout(pollTimer);
   const turn = ++latest;
-  const board = await api<Board>('GET', '/board');
+  let board: Board;
+  try {
+    board = await api<Board>('GET', '/board', undefined, 10_000);
+  } catch (error) {
+    if (turn === latest && store.board && unreachable(error)) store.offline = true;
+    throw error;
+  }
   if (turn !== latest || !store.me) return; // 그 사이 더 새로운 요청이 있었다
+  store.savedAt = new Date().toISOString();
+  remember(store.me, board, store.savedAt);
   store.board = board;
+  store.offline = false;
   if (tries > 0 && board.bookmarks.some((b) => b.pending)) {
     pollTimer = window.setTimeout(() => loadBoard(tries - 1).catch(() => {}), (7 - tries) * 1000);
   }
+}
+
+/** 계정과 목록을 다시 받는다. 로그인이 만료됐으면 목록 요청이 로그인 화면으로 보낸다. */
+export async function reconnect() {
+  try {
+    const me = await api<Me>('GET', '/auth/me', undefined, 10_000);
+    if (!store.me) return;
+    store.me = me;
+    applyTheme(me.theme);
+    if (!me.work_enabled) store.space = 'personal';
+  } catch (error) {
+    if (store.board && unreachable(error)) store.offline = true;
+    if (!(error instanceof ApiError) || error.status !== 401) throw error;
+  }
+  await loadBoard();
+}
+
+/** 설치한 앱은 새로 열지 않고 이어서 쓰므로, 다시 볼 때와 연결이 돌아왔을 때 목록을 새로 받는다. */
+export function watchConnection() {
+  const refresh = () => {
+    if (store.me && store.board && document.visibilityState === 'visible') reconnect().catch(() => {});
+  };
+  addEventListener('online', refresh);
+  addEventListener('offline', refresh);
+  document.addEventListener('visibilitychange', () => {
+    if (store.offline || Date.now() - Date.parse(store.savedAt) > 60_000) refresh();
+  });
+  setInterval(() => store.offline && refresh(), 15_000);
 }
 
 /** 서버가 사이트에 직접 접속해 보고 답하므로 몇 초 걸릴 수 있다. */

@@ -9,7 +9,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue';
 import DeleteCategoryDialog from '../components/DeleteCategoryDialog.vue';
 import SiteIcon from '../components/SiteIcon.vue';
 import { reorder, shift } from '../ordering';
-import { useSortable } from '../sortable';
+import { touch, useSortable } from '../sortable';
 import { change, loadBoard, notify, saveMe, store } from '../store';
 import { resolve } from '../themes';
 
@@ -21,6 +21,7 @@ type Dialog =
   | { kind: 'delete-category'; category: Category };
 const dialog = ref<Dialog | null>(null);
 const query = ref('');
+const arranging = ref(false);
 const search = ref<HTMLInputElement | null>(null);
 const grid = ref<HTMLElement | null>(null);
 
@@ -52,7 +53,8 @@ function orderCategories(ids: number[]) {
   store.board!.categories = reorder(store.board!.categories, ids, (c) => c);
   change('PUT', '/categories/order', { space: store.space, ids });
 }
-useSortable(grid, () => !searching.value, { group: 'categories', handle: '.handle' }, (_, ids) => orderCategories(ids));
+const ordering = computed(() => !searching.value && !store.offline && (!touch || arranging.value));
+useSortable(grid, () => ordering.value, { group: 'categories', handle: '.handle', touchHandle: '.category-grip' }, (_, ids) => orderCategories(ids));
 
 const flipTheme = () => saveMe({ theme: resolve(store.me!.theme).scheme === 'dark' ? 'light' : 'dark' }).catch(notify);
 
@@ -65,7 +67,7 @@ function shortcut(event: KeyboardEvent) {
 }
 onMounted(() => {
   addEventListener('keydown', shortcut);
-  loadBoard().catch(notify);
+  loadBoard().catch((e) => store.offline || notify(e));
 });
 onBeforeUnmount(() => removeEventListener('keydown', shortcut));
 </script>
@@ -74,13 +76,13 @@ onBeforeUnmount(() => removeEventListener('keydown', shortcut));
   <header class="flex flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-3.5 md:border-b md:border-line md:px-10 md:py-4">
     <h1><BrandMark /></h1>
     <div v-if="store.me?.work_enabled" role="group" aria-label="공간" class="flex gap-1 rounded-[10px] bg-soft p-[3px]">
-      <button v-for="[id, name] in [['personal', '개인'], ['work', '업무']] as const" :key="id" type="button" :aria-pressed="store.space === id" class="min-h-[38px] rounded-lg px-4 text-sm font-semibold text-muted aria-pressed:bg-bg aria-pressed:text-ink" @click="store.space = id">{{ name }}</button>
+      <button v-for="[id, name] in [['personal', '개인'], ['work', '업무']] as const" :key="id" type="button" :aria-pressed="store.space === id" class="min-h-[38px] rounded-lg px-4 pointer-coarse:min-h-11 text-sm font-semibold text-muted aria-pressed:bg-bg aria-pressed:text-ink" @click="store.space = id">{{ name }}</button>
     </div>
     <label class="flex h-[46px] items-center gap-2.5 rounded-[10px] bg-soft px-3.5 text-muted focus-within:outline-2 focus-within:outline-accent max-md:order-last max-md:w-full md:mx-auto md:w-full md:max-w-[480px] md:flex-1">
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.2" /><path d="M12 12l3.6 3.6" /></svg>
       <input ref="search" v-model="query" type="search" aria-label="북마크 검색" placeholder="이름이나 주소로 검색" class="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted" @keydown.esc="query = ''" />
     </label>
-    <div class="flex items-center gap-2 max-md:-mr-2.5 max-md:ml-auto max-md:gap-0">
+    <div v-if="!store.offline" class="flex items-center gap-2 max-md:-mr-2.5 max-md:ml-auto max-md:gap-0">
       <button type="button" class="btn btn-main max-md:hidden" @click="dialog = { kind: 'add' }">추가</button>
       <button type="button" class="icon-btn" aria-label="라이트·다크 테마 전환" @click="flipTheme">
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor" /></svg>
@@ -99,10 +101,11 @@ onBeforeUnmount(() => removeEventListener('keydown', shortcut));
       </a>
     </nav>
 
-    <RouterLink v-if="broken && !searching" to="/status" class="mb-4 inline-flex min-h-11 items-center font-semibold text-accent md:mb-6">열리지 않는 사이트 {{ broken }}개 확인하기</RouterLink>
+    <RouterLink v-if="broken && !searching && !store.offline" to="/status" class="mb-4 inline-flex min-h-11 items-center font-semibold text-accent md:mb-6">열리지 않는 사이트 {{ broken }}개 확인하기</RouterLink>
     <div ref="grid" class="gap-x-9 md:columns-[250px]">
       <CategorySection
-        v-for="s in sections" :key="s.category.id" :category="s.category" :bookmarks="s.bookmarks" :searching="searching"
+        v-for="s in sections" :key="s.category.id" :category="s.category" :bookmarks="s.bookmarks" :searching="searching" :ordering="ordering"
+        @arrange="arranging = true"
         @edit-category="dialog = { kind: 'category', category: s.category }"
         @delete-category="dialog = { kind: 'delete-category', category: s.category }"
         @move-category="(by) => orderCategories(shift(categories.map((c) => c.id), s.category.id, by))"
@@ -115,11 +118,15 @@ onBeforeUnmount(() => removeEventListener('keydown', shortcut));
     <div v-else-if="store.board && !categories.length" class="mx-auto flex max-w-sm flex-col items-center gap-4 py-24 text-center">
       <h2 class="text-2xl">첫 북마크를 추가해 보세요</h2>
       <p class="text-muted">자주 가는 사이트 주소를 넣고, 담아 둘 카테고리를 만들면 됩니다.</p>
-      <button type="button" class="btn btn-main" @click="dialog = { kind: 'add' }">북마크 추가</button>
+      <button v-if="!store.offline" type="button" class="btn btn-main" @click="dialog = { kind: 'add' }">북마크 추가</button>
     </div>
   </main>
 
-  <button v-if="store.board" type="button" aria-label="북마크 추가" class="fixed right-4 bottom-6 grid size-14 place-items-center rounded-2xl bg-accent text-on md:hidden" @click="dialog = { kind: 'add' }">
+  <div v-if="touch && ordering" class="fixed inset-x-0 bottom-0 z-10 flex items-center gap-4 border-t border-line bg-bg px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
+    <p class="min-w-0 flex-1">손잡이를 끌어 순서를 바꾸세요.</p>
+    <button type="button" class="btn btn-main" @click="arranging = false">완료</button>
+  </div>
+  <button v-else-if="store.board && !store.offline" type="button" aria-label="북마크 추가" class="fixed right-[calc(16px+env(safe-area-inset-right))] bottom-[calc(24px+env(safe-area-inset-bottom))] grid size-14 place-items-center rounded-2xl bg-accent text-on md:hidden" @click="dialog = { kind: 'add' }">
     <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
   </button>
 

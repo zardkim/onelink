@@ -4,16 +4,16 @@ import { useRoute, useRouter } from 'vue-router';
 import BookmarkForm from '../components/BookmarkForm.vue';
 import BrandMark from '../components/BrandMark.vue';
 import SpaceChips from '../components/SpaceChips.vue';
+import { readShared } from '../shared';
 import { loadBoard, notify, store } from '../store';
 
-/** 북마클릿이 여는 작은 창. 주소로 열기만 해서는 저장되지 않고 사용자가 저장을 눌러야 한다. */
+/** 북마클릿이 여는 작은 창이자 휴대폰의 공유 메뉴가 여는 화면. 주소로 열기만 해서는 저장되지 않고 사용자가 저장을 눌러야 한다. */
 const route = useRoute();
 const router = useRouter();
-const text = (value: unknown) => (typeof value === 'string' ? value : '');
-const initial = { url: text(route.query.url), title: text(route.query.title) };
+const initial = readShared(route.query);
 const saved = ref(false);
 
-onMounted(() => loadBoard(0).catch(notify));
+onMounted(() => loadBoard(0).catch((e) => store.offline || notify(e)));
 watch(saved, () => setTimeout(() => window.close(), 1200));
 
 function cancel() {
@@ -27,11 +27,12 @@ function cancel() {
     <BrandMark />
     <template v-if="saved">
       <h1 class="text-2xl">저장했습니다</h1>
-      <p class="text-muted">이 창은 닫아도 됩니다.</p>
+      <p class="text-muted">이 화면은 닫아도 됩니다.</p>
       <RouterLink to="/" class="btn w-fit">내 북마크 보기</RouterLink>
     </template>
     <template v-else-if="store.board">
       <h1 class="text-2xl">북마크 추가</h1>
+      <p v-if="store.offline" class="text-warn">지금은 저장할 수 없습니다. 이 화면을 그대로 두고 연결된 뒤에 저장을 누르세요.</p>
       <SpaceChips />
       <BookmarkForm :key="store.space" :initial="initial" @saved="saved = true" @cancel="cancel" />
     </template>

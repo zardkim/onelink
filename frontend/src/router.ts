@@ -1,11 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { api, whenExpired, type AuthConfig } from './api';
-import { signedOut, store } from './store';
+import { say, signedOut, store } from './store';
 import AuthView from './views/AuthView.vue';
 import BoardView from './views/BoardView.vue';
 
 /** 로그인 뒤 돌아갈 곳. 앱 안의 추가 화면만 받는다. */
-export const nextPath = (next: unknown) => (typeof next === 'string' && /^\/add\?/.test(next) ? next : '/');
+export const nextPath = (next: unknown) => (typeof next === 'string' && /^\/add(\?|$)/.test(next) ? next : '/');
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -23,6 +23,12 @@ export const router = createRouter({
 });
 
 router.beforeEach(async (to) => {
+  if (store.unreachable) return false;
+  // 추가 화면은 공유받은 주소를 잃지 않도록 열어 둔다. 저장은 연결된 뒤에 된다.
+  if (store.offline && !['/', '/add'].includes(to.path)) {
+    if (!to.meta.guest) say('서버에 연결된 뒤에 열 수 있습니다.');
+    return '/';
+  }
   if (store.me) return to.meta.guest ? nextPath(to.query.next) : true;
   store.config ??= await api<AuthConfig>('GET', '/auth/config');
   if (store.config.needs_setup) return to.path === '/setup' || '/setup';

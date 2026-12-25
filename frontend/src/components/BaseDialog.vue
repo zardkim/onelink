@@ -21,7 +21,7 @@ const outside = (e: Event) => e.target === el.value;
     @pointerdown="pressedOutside = outside($event)"
     @click="pressedOutside && outside($event) && emit('close')"
   >
-    <div class="flex flex-col gap-4 p-6 max-sm:px-4 max-sm:pb-8">
+    <div class="flex flex-col gap-4 p-6 max-sm:px-4 max-sm:pb-[calc(32px+env(safe-area-inset-bottom))]">
       <h2 :id="id" class="text-xl">{{ title }}</h2>
       <slot />
     </div>

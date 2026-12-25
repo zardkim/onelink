@@ -27,7 +27,11 @@ export class ApiError extends Error {
 let onExpired = () => {};
 export const whenExpired = (handler: () => void) => (onExpired = handler);
 
-async function send(method: string, path: string, body?: unknown): Promise<Response> {
+/** 서버에 닿지 못했거나, 앞단의 프록시가 서버 대신 답한 경우 */
+export const unreachable = (error: unknown) => error instanceof ApiError && (error.status === 0 || error.status >= 502);
+const OFFLINE = '서버에 연결할 수 없습니다. 잠시 후 다시 해 주세요.';
+
+async function send(method: string, path: string, body?: unknown, wait?: number): Promise<Response> {
   const file = body instanceof Blob;
   let response: Response;
   try {
@@ -35,9 +39,10 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
       method,
       headers: body === undefined ? {} : { 'Content-Type': file ? 'text/html' : 'application/json' },
       body: body === undefined || file ? body : JSON.stringify(body),
+      signal: wait ? AbortSignal.timeout(wait) : undefined,
     });
   } catch {
-    throw new ApiError(0, '서버에 연결할 수 없습니다. 잠시 후 다시 해 주세요.');
+    throw new ApiError(0, OFFLINE);
   }
   if (!response.ok) {
     const data = await response.json().catch(() => null);
@@ -47,9 +52,15 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
   return response;
 }
 
-export async function api<T = void>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await send(method, path, body);
-  return (response.status === 204 ? undefined : await response.json()) as T;
+/** wait(밀리초)를 주면 그 안에 답이 없을 때 연결되지 않은 것으로 본다. */
+export async function api<T = void>(method: string, path: string, body?: unknown, wait?: number): Promise<T> {
+  const response = await send(method, path, body, wait);
+  if (response.status === 204) return undefined as T;
+  try {
+    return await response.json();
+  } catch {
+    throw new ApiError(0, OFFLINE); // 받다가 끊겼거나 서버가 아닌 곳이 답했다
+  }
 }
 
 /** 서버가 만든 파일을 받아 저장한다. 오류가 나면 화면에 남아 안내할 수 있다. */
