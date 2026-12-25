@@ -16,6 +16,7 @@ import SettingsSection from '../components/SettingsSection.vue';
 import TransferSettings from '../components/TransferSettings.vue';
 import { notify, saveMe, signedOut, store } from '../store';
 import { paint, resolve, themes } from '../themes';
+import { tools } from '../tools';
 
 const route = useRoute();
 const router = useRouter();
@@ -24,14 +25,16 @@ const server = ref<ServerSettings | null>(null);
 const dialog = ref<{ kind: 'password' | 'add' } | { kind: 'reset' | 'remove'; user: User } | null>(null);
 const isAdmin = computed(() => store.me?.role === 'admin');
 
+const at = (id: string) => `/settings/${id}`;
 const groups = computed(() => [
-  { name: '', items: [['account', t('계정')], ['display', t('화면과 언어')], ['bookmarks', t('북마크')], ['apps', t('앱과 확장')]] },
-  ...(isAdmin.value ? [{ name: t('관리자 설정'), items: [['users', t('사용자')], ['ai', t('AI 분류')], ['server', t('서버 관리')]] }] : []),
+  { name: '', items: [[at('account'), t('계정')], [at('display'), t('화면과 언어')], [at('bookmarks'), t('북마크')], [at('apps'), t('앱과 확장')]] },
+  { name: t('도구'), items: tools() },
+  ...(isAdmin.value ? [{ name: t('관리자 설정'), items: [[at('users'), t('사용자')], [at('ai'), t('AI 연결')], [at('server'), t('서버 관리')]] }] : []),
 ]);
 /** 주소에 적힌 항목. 비어 있으면 좁은 화면에는 메뉴만, 넓은 화면에는 첫 항목이 보인다. */
 const chosen = computed(() => String(route.params.section ?? ''));
 const section = computed(() => chosen.value || 'account');
-const title = computed(() => groups.value.flatMap((g) => g.items).find(([id]) => id === section.value)?.[1]);
+const title = computed(() => groups.value.flatMap((g) => g.items).find(([to]) => to === at(section.value))?.[1]);
 watchEffect(() => {
   if (route.path.startsWith('/settings') && !title.value) router.replace('/settings');
 });
@@ -107,7 +110,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
       <nav :aria-label="t('설정')" class="card md:w-[210px] md:flex-none" :class="{ 'max-md:hidden': chosen }">
         <div v-for="g in groups" :key="g.name" class="rows not-first:border-t not-first:border-line">
           <h2 v-if="g.name" class="bg-soft px-4 py-2 text-sm text-muted">{{ g.name }}</h2>
-          <RouterLink v-for="[id, name] in g.items" :key="id" :to="`/settings/${id}`" class="flex min-h-12 items-center border-l-4 border-l-transparent px-3 font-medium" :class="{ 'md:border-l-accent md:bg-soft md:font-semibold': section === id }" :aria-current="section === id ? 'page' : undefined">
+          <RouterLink v-for="[to, name] in g.items" :key="to" :to="to" class="flex min-h-12 items-center border-l-4 border-l-transparent px-3 font-medium" :class="{ 'md:border-l-accent md:bg-soft md:font-semibold': to === at(section) }" :aria-current="to === at(section) ? 'page' : undefined">
             <span class="flex-1">{{ name }}</span>
             <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 fill-none stroke-muted stroke-2 md:hidden"><path d="m9 5 7 7-7 7" /></svg>
           </RouterLink>
@@ -156,12 +159,6 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
           <SettingsSection :title="t('자동 분류')" :text="t('북마크를 추가할 때 카테고리를 골라 줍니다.')">
             <label class="flex min-h-11 items-center gap-3.5 font-medium"><input type="checkbox" class="check" :checked="store.me?.auto_category" @change="saveMe({ auto_category: checked($event) }).catch(notify)" />{{ t('자동 분류 사용') }}</label>
             <p class="text-muted">{{ t('내 북마크와 사이트 종류를 보고 고릅니다. 그래도 정하지 못하면, 관리자가 AI를 켠 경우에만 사이트의 주소, 제목, 설명과 내 카테고리 이름을 관리자가 고른 AI(Claude, ChatGPT, Gemini 또는 로컬 LLM)에 보내 고릅니다. 주소에서 물음표 뒷부분은 빼고 보내며, 내부망 주소는 보내지 않습니다.') }}</p>
-          </SettingsSection>
-          <SettingsSection :title="t('북마크 정리')" :text="t('열리지 않는 사이트와 중복된 북마크를 찾습니다.')">
-            <div class="flex flex-wrap gap-2">
-              <RouterLink to="/status" class="btn">{{ t('사이트 상태') }}</RouterLink>
-              <RouterLink to="/duplicates" class="btn">{{ t('중복 북마크') }}</RouterLink>
-            </div>
           </SettingsSection>
           <TransferSettings />
         </div>

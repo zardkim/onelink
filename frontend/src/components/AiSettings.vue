@@ -77,7 +77,9 @@ const forget = () => run(async () => show(await api<AiSettings>('DELETE', `/admi
     <SettingsSection :title="t('AI 분류')" :text="t('규칙으로 정하지 못한 사이트를 AI가 분류합니다.')">
       <p class="font-medium">{{ ai.enabled ? t('사용 중: {name} ({model})', { name: active.name, model: active.model }) : t('AI 분류가 꺼져 있습니다.') }}</p>
       <p v-if="ai.enabled && ai.last_error" class="font-medium text-warn">{{ t('마지막 요청이 실패했습니다.') }} {{ ai.last_error }}</p>
-      <div v-if="ai.enabled"><button type="button" class="btn" :disabled="busy" @click="turnOff">{{ t('AI 분류 끄기') }}</button></div>
+      <div v-if="ai.enabled" class="flex flex-wrap gap-2">
+        <RouterLink to="/organize" class="btn">{{ t('지금 북마크 분류하기') }}</RouterLink>
+        <button type="button" class="btn" :disabled="busy" @click="turnOff">{{ t('AI 분류 끄기') }}</button></div>
     </SettingsSection>
 
     <SettingsSection :title="t('사용할 AI')" :text="t('한 번에 하나만 쓰며, 입력한 키는 AI마다 따로 저장됩니다.')">

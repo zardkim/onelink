@@ -12,6 +12,7 @@ NAMES = {"ko": "Korean", "en": "English"}
 language: ContextVar[str] = ContextVar("language", default="ko")
 
 MESSAGES: dict[str, dict[str, str]] = {"en": {
+    "옮길 카테고리를 골라 주세요.": "Choose a category to move to.",
     # 입력값
     "{}: 내용을 입력해 주세요.": "{}: this is required.",
     "{}: {}자 이상 입력해 주세요.": "{}: enter at least {} characters.",

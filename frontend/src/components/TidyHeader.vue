@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { t } from '../i18n';
 import BrandMark from './BrandMark.vue';
+import ToolLinks from './ToolLinks.vue';
 </script>
 
 <template>
   <header class="flex flex-wrap bar items-center gap-x-6 px-4 py-3 md:px-8">
     <RouterLink to="/" class="flex min-h-11 items-center"><BrandMark /></RouterLink>
-    <nav :aria-label="t('북마크 정리')" class="flex gap-5 max-md:order-last max-md:w-full">
-      <RouterLink v-for="[to, name] in [['/status', t('사이트 상태')], ['/duplicates', t('중복')]] as const" :key="to" :to="to" class="flex min-h-11 items-center border-b-2 border-transparent font-semibold" active-class="border-white!">{{ name }}</RouterLink>
-    </nav>
+    <ToolLinks class="max-md:order-last max-md:w-full" />
     <RouterLink to="/" class="ml-auto flex min-h-11 items-center font-semibold text-accent">{{ t('북마크로 돌아가기') }}</RouterLink>
   </header>
 </template>

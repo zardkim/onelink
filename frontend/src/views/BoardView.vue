@@ -9,6 +9,7 @@ import CategorySection from '../components/CategorySection.vue';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
 import DeleteCategoryDialog from '../components/DeleteCategoryDialog.vue';
 import SiteIcon from '../components/SiteIcon.vue';
+import ToolLinks from '../components/ToolLinks.vue';
 import { reorder, shift } from '../ordering';
 import { touch, useSortable } from '../sortable';
 import { change, loadBoard, notify, saveMe, store } from '../store';
@@ -79,7 +80,8 @@ onBeforeUnmount(() => removeEventListener('keydown', shortcut));
     <div v-if="store.me?.work_enabled" role="group" :aria-label="t('공간')" class="flex gap-1 rounded-[10px] bg-soft p-[3px]">
       <button v-for="[id, name] in [['personal', t('개인')], ['work', t('업무')]] as const" :key="id" type="button" :aria-pressed="store.space === id" class="min-h-[38px] rounded-lg px-4 pointer-coarse:min-h-11 text-sm font-semibold aria-pressed:bg-white aria-pressed:text-[#17181c]" @click="store.space = id">{{ name }}</button>
     </div>
-    <label class="flex h-[46px] items-center gap-2.5 rounded-[10px] bg-bg px-3.5 text-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white max-md:order-last max-md:w-full md:mx-auto md:w-full md:max-w-[480px] md:flex-1">
+    <ToolLinks v-if="!store.offline" class="max-xl:order-last max-xl:-my-1.5 max-xl:w-full" />
+    <label class="flex h-[46px] items-center gap-2.5 rounded-[10px] bg-bg px-3.5 text-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white max-md:order-1 max-md:w-full md:mx-auto md:min-w-[180px] md:w-full md:max-w-[480px] md:flex-1">
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.2" /><path d="M12 12l3.6 3.6" /></svg>
       <input ref="search" v-model="query" type="search" :aria-label="t('북마크 검색')" :placeholder="t('이름이나 주소로 검색')" class="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink placeholder:opacity-70" @keydown.esc="query = ''" />
     </label>

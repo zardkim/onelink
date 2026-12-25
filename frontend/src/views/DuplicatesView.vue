@@ -56,7 +56,7 @@ const keepAll = (g: Group) =>
 <template>
   <TidyHeader />
   <main v-if="groups" class="mx-auto flex max-w-[1100px] flex-col gap-4 px-4 pt-8 pb-24 text-base md:px-6">
-    <h1 class="text-3xl">{{ t('중복 북마크') }}</h1>
+    <h1 class="text-3xl">{{ t('중복 점검') }}</h1>
     <SpaceChips />
     <p v-if="shown.length" class="text-muted">{{ t('남길 북마크를 고르세요. 나머지는 삭제되고, 즐겨찾기 표시는 남긴 북마크로 옮겨집니다.') }}</p>
     <p v-else class="card p-5">{{ t('중복된 북마크가 없습니다.') }}</p>

@@ -114,6 +114,20 @@ def _matches(topic: Topic, name: str) -> int:
     return max(best, 0)
 
 
+_VAGUE = re.compile(r"미분류|분류 ?안|가져온|기타|임시|나중에|북마크|즐겨찾기|bookmark|import|uncategori[sz]ed|unsorted|"
+                    r"favou?rites|read later|\b(misc|other|others|etc|temp|inbox)\b", re.I)
+
+
+def is_vague(name: str) -> bool:
+    """주제가 아니라 아직 정리하지 않은 것을 모아 둔 이름"""
+    return bool(_VAGUE.search(name))
+
+
+def fits(url: str, name: str) -> bool:
+    topic = _topic(host_of(url))
+    return bool(topic and _matches(topic, name))
+
+
 def by_rules(url: str, categories: dict[int, str], same_host: list[int]) -> Choice:
     """same_host는 같은 사이트의 내 북마크가 들어 있는 카테고리 번호들."""
     if same_host:

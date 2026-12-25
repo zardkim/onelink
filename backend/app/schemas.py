@@ -141,6 +141,33 @@ class Suggestion(BaseModel):
     can_ask: bool = False
 
 
+class ReviewRequest(In):
+    # 이번에 먼저 추천한 새 카테고리 이름. 비슷한 이름이 여러 개 생기지 않게 함께 고려한다.
+    names: Annotated[list[CategoryName], Field(max_length=50)] = []
+
+
+class Organizer(BaseModel):
+    ai: str | None  # 켜져 있는 AI의 이름
+    parallel: int
+
+
+class Move(In):
+    """category_id로 옮기거나, name으로 카테고리를 만들어 옮긴다."""
+    category_id: int | None = None
+    name: CategoryName | None = None
+    color: Color = "#2f6fde"
+    ids: Annotated[list[int], Field(min_length=1, max_length=5000)]
+
+
+class Moves(In):
+    space: Space
+    moves: Annotated[list[Move], Field(max_length=500)]
+
+
+class Moved(BaseModel):
+    moved: int
+
+
 class AiTarget(In):
     provider: Annotated[str, Field(max_length=20)]
     model: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200, pattern=r"^[\w.:/@+-]*$")] = ""

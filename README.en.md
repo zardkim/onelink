@@ -10,7 +10,7 @@ A self-hosted bookmark page that runs in Docker on your NAS or Linux server. Kee
 
 - **Everything on one page:** categories, favorites, search, and drag-to-reorder. Site titles and icons are fetched automatically.
 - **Add in one click:** save the page you are viewing with the Chrome and Edge extension or a bookmark button.
-- **Auto-categorize:** picks a category from your own bookmarks and built-in rules. AI is optional: Claude, ChatGPT, Gemini, or a local LLM.
+- **Auto-categorize:** picks a category from your own bookmarks and built-in rules. AI is optional: Claude, ChatGPT, Gemini, or a local LLM. It can also categorize the bookmarks you already have.
 - **Bookmark cleanup:** finds sites that no longer open and duplicate bookmarks.
 - **Multiple users:** each user has separate bookmarks, and can turn on a work space next to the personal one.
 - **Installable app (PWA):** install it on phones and computers, and see your last list even when the server is unreachable.

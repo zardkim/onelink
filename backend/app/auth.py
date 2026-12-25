@@ -174,6 +174,7 @@ signup_limit = RateLimit(20, 3600)
 pairing_limit = RateLimit(20, 300)
 check_limit = RateLimit(60, 300)
 ai_limit = RateLimit(100, 3600)
+organize_limit = RateLimit(2000, 3600)
 check_all_limit = RateLimit(5, 600)
 
 
