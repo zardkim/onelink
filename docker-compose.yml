@@ -10,6 +10,8 @@ services:
       # ./data 폴더의 소유자. NAS에서는 `id 사용자이름`으로 확인한 값을 쓴다.
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
+      # AI 분류에 쓸 Claude API 키. 비워 두고 관리자 설정 화면에서 넣어도 된다.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes:
       # 네트워크 공유(NFS/SMB)가 아닌 이 장비의 디스크여야 한다.
       - ./data:/data

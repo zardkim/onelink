@@ -91,7 +91,9 @@ def record(url: str, result: Result, manual: bool = False) -> None:
         row.fail_count = row.fail_count + 1 if state == "down" else 0
         if state == "down" and row.fail_count == 1 and not manual:
             # 잠깐의 끊김일 수 있어 5분 뒤 다시 확인할 때까지 이전 상태를 둔다.
-            state, reason = row.state, row.reason
+            state = row.state
+            if state in ("limited", "gone", "down"):
+                reason = row.reason
         elif state == "down":
             row.fail_count = max(row.fail_count, 2)
         if state != row.state:
@@ -151,6 +153,11 @@ def forget_lan(db) -> None:
 _wake = threading.Event()
 _stop = threading.Event()
 _thread: threading.Thread | None = None
+
+
+def wake() -> None:
+    """새 주소가 생겼을 때 다음 순번을 기다리지 않고 바로 검사하게 한다."""
+    _wake.set()
 
 
 def _host(url: str) -> str:

@@ -12,7 +12,8 @@ const GROUPS: { title: string; text: string; has: (b: Bookmark) => boolean }[] =
   { title: '장애', text: '두 번 이상 접속하지 못했거나 사이트가 오류를 냈습니다.', has: is('down') },
   { title: '페이지 없음', text: '주소가 바뀌었거나 없어진 페이지입니다. 주소를 고치거나 삭제하세요.', has: is('gone') },
   { title: '제한', text: '사이트는 살아 있지만 로그인이 필요하거나 서버의 접속을 막습니다. 브라우저에서는 열릴 수 있습니다.', has: is('limited') },
-  { title: '확인하지 못함', text: '서버가 접속하지 않는 주소입니다. 공유기나 NAS는 관리자가 내부망 접속을 켜면 확인합니다.', has: (b) => b.check_enabled && b.state === 'unknown' && !!b.reason },
+  { title: '다시 확인 예정', text: '방금 접속하지 못했습니다. 잠깐의 끊김일 수 있어 5분쯤 뒤 다시 확인하고, 그때도 안 되면 장애로 표시합니다.', has: (b) => b.retrying },
+  { title: '확인하지 못함', text: '서버가 접속하지 않는 주소입니다. 공유기나 NAS는 관리자가 내부망 접속을 켜면 확인합니다.', has: (b) => b.state === 'unknown' && !b.retrying && !!b.reason },
   { title: '확인에서 제외', text: '직접 제외한 사이트입니다.', has: (b) => !b.check_enabled },
 ];
 function is(state: State) {

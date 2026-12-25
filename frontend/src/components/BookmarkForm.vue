@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { api, message, type Bookmark, type Category } from '../api';
+import { api, message, type Bookmark, type Category, type Suggestion } from '../api';
 import { loadBoard, notify, store } from '../store';
 import ColorPicker, { suggestColor } from './ColorPicker.vue';
 
@@ -35,14 +35,70 @@ watch(url, (value) => {
     if (mine === turn) found.value = [...new Set(rows.map((r) => r.category))];
   }, 300);
 }, { immediate: true });
-onBeforeUnmount(() => clearTimeout(timer));
+
+/** 자동 분류. 사용자가 카테고리를 직접 고른 뒤에는 바꾸지 않는다. */
+const auto = !props.bookmark && !!store.me?.auto_category;
+const picked = ref(false);
+const thinking = ref<Promise<void> | null>(null);
+const source = ref<Suggestion['source']>(null);
+const SOURCES = { history: '같은 사이트를 담아 둔 카테고리를 골랐습니다.', rule: '사이트 종류에 맞춰 골랐습니다.', ai: 'AI가 골랐습니다.' };
+let suggestTimer = 0;
+let suggestTurn = 0;
+/** 저장이 분류를 기다리는 중이면 풀어 준다. */
+let release = () => {};
+
+function pick(id: number) {
+  picked.value = true;
+  source.value = null;
+  category.value = id;
+  release();
+}
+
+async function suggest() {
+  const mine = ++suggestTurn;
+  const body = { url: url.value, title: title.value, space: store.space };
+  const ask = (more: boolean) => api<Suggestion>('POST', '/bookmarks/suggest', { ...body, ask: more });
+  try {
+    let answer = await ask(false);
+    if (answer.can_ask && mine === suggestTurn && !picked.value) answer = await ask(true);
+    if (mine !== suggestTurn || picked.value || !answer.source) return;
+    source.value = answer.source;
+    category.value = answer.category_id ?? NEW;
+    newName.value = answer.new_name ?? '';
+  } catch {
+    // 주소를 아직 다 쓰지 않았거나 서버가 답하지 못한 경우. 직접 고르면 된다.
+  } finally {
+    if (mine === suggestTurn) thinking.value = null;
+  }
+}
+watch(url, (value) => {
+  clearTimeout(suggestTimer);
+  suggestTurn++;
+  release();
+  thinking.value = null;
+  if (!auto || picked.value) return;
+  source.value = null;
+  if (!/[^\s.]\.[^\s.]{2,}|^https?:\/\/./.test(value)) return;
+  // 바로 저장을 눌러도 기다릴 수 있도록 입력이 멈추기 전부터 약속을 만들어 둔다.
+  thinking.value = new Promise((done) => {
+    release = done;
+    suggestTimer = window.setTimeout(() => suggest().then(done), props.initial ? 0 : 700);
+  });
+}, { immediate: true });
+onBeforeUnmount(() => {
+  clearTimeout(timer);
+  clearTimeout(suggestTimer);
+  suggestTurn++;
+});
 
 async function save() {
   if (busy.value) return;
   busy.value = true;
   error.value = '';
   try {
+    if (thinking.value && !picked.value) await thinking.value;
     if (category.value === NEW) {
+      if (!newName.value.trim()) throw new Error('카테고리를 고르거나 새 카테고리 이름을 입력해 주세요.');
       const made = await api<Category>('POST', '/categories', { name: newName.value, color: newColor.value, space: store.space });
       // 뒤이은 북마크 저장이 실패해 다시 눌러도 카테고리가 두 번 생기지 않게 한다.
       store.board!.categories.push(made);
@@ -70,19 +126,20 @@ async function save() {
     <div role="group" aria-label="카테고리" class="field gap-2">
       카테고리
       <div class="flex flex-wrap gap-2">
-        <button v-for="c in categories" :key="c.id" type="button" class="chip" :aria-pressed="category === c.id" @click="category = c.id">{{ c.name }}</button>
-        <button type="button" class="chip" :aria-pressed="category === NEW" @click="category = NEW">새 카테고리</button>
+        <button v-for="c in categories" :key="c.id" type="button" class="chip" :aria-pressed="category === c.id" @click="pick(c.id)">{{ c.name }}</button>
+        <button type="button" class="chip" :aria-pressed="category === NEW" @click="pick(NEW)">새 카테고리</button>
       </div>
       <template v-if="category === NEW">
-        <input v-model="newName" class="input" required maxlength="60" aria-label="새 카테고리 이름" placeholder="새 카테고리 이름" />
+        <input v-model="newName" class="input" maxlength="60" aria-label="새 카테고리 이름" placeholder="새 카테고리 이름" @input="picked = true, release()" />
         <ColorPicker v-model="newColor" />
       </template>
+      <p v-if="auto && (thinking || source) && !picked" role="status" class="hint">{{ thinking ? '어울리는 카테고리를 찾고 있습니다.' : SOURCES[source!] }}</p>
     </div>
     <label class="flex min-h-11 items-center gap-3"><input v-model="favorite" type="checkbox" class="check" />즐겨찾기에도 표시</label>
     <p v-if="error" role="alert" class="font-medium text-bad">{{ error }}</p>
     <div class="flex justify-end gap-2 max-sm:*:flex-1">
       <button type="button" class="btn" @click="emit('cancel')">취소</button>
-      <button class="btn btn-main" :disabled="busy">{{ found.length ? '그래도 추가' : '저장' }}</button>
+      <button class="btn btn-main" :disabled="busy">{{ busy && thinking && !picked ? '분류 중' : found.length ? '그래도 추가' : '저장' }}</button>
     </div>
   </form>
 </template>

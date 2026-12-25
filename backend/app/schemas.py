@@ -60,11 +60,13 @@ class UserOut(Out):
 class Me(UserOut):
     theme: str
     work_enabled: bool
+    auto_category: bool
 
 
 class MySettings(In):
     theme: Annotated[str, Field(pattern=r"^[a-z0-9-]{1,32}$")] | None = None
     work_enabled: bool | None = None
+    auto_category: bool | None = None
 
 
 class UserCreate(SignUp):
@@ -116,6 +118,34 @@ class BookmarkCreate(In):
     title: Title = ""
     is_favorite: bool = False
     icon_url: str | None = None
+
+
+class SuggestRequest(In):
+    url: Url
+    title: Title = ""
+    space: Space = "personal"
+    ask: bool = False
+
+
+class Suggestion(BaseModel):
+    category_id: int | None
+    new_name: str | None
+    source: Literal["history", "rule", "ai"] | None
+    can_ask: bool = False
+
+
+class AiUpdate(In):
+    enabled: bool
+    model: str
+    api_key: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300, pattern=r"^[\x21-\x7e]*$")] | None = None
+
+
+class AiSettings(BaseModel):
+    enabled: bool
+    model: str
+    has_key: bool
+    models: list[dict[str, str]]
+    last_error: str
 
 
 class DownloadRequest(In):
@@ -172,6 +202,8 @@ class BookmarkOut(BaseModel):
     check_enabled: bool
     state: Literal["ok", "limited", "gone", "down", "unknown"]
     reason: str
+    # 한 번 실패해 잠시 뒤 다시 확인할 예정
+    retrying: bool
     checked_at: UtcTime | None
 
 

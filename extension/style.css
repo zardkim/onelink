@@ -21,6 +21,8 @@ body {
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+/* 팝업 창은 내용 크기를 따라 커진다. 스크롤 막대 폭까지 더해지며 흔들리지 않게 폭을 고정한다. */
+html:has(body.popup) { width: 380px; overflow-x: hidden; scrollbar-width: none; }
 body.popup { width: 380px; padding: 20px; }
 body.page { max-width: 480px; margin: 0 auto; padding: 48px 20px; }
 form { display: flex; flex-direction: column; gap: 16px; }
@@ -58,6 +60,7 @@ button:disabled { opacity: 0.55; cursor: default; }
 .site img { width: 32px; height: 32px; margin-bottom: 6px; object-fit: contain; }
 .site label { flex: 1; min-width: 0; }
 .hint { color: var(--muted); font-size: 13px; font-weight: 400; }
+#auto { margin-top: -8px; }
 .address { overflow: hidden; margin-top: -10px; text-overflow: ellipsis; white-space: nowrap; }
 .warn { color: var(--warn); font-weight: 600; }
 .bad { color: var(--bad); font-weight: 600; }

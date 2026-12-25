@@ -36,6 +36,7 @@ class _Head(HTMLParser):
         super().__init__()
         self.title = ""
         self.site_name = ""
+        self.description = ""
         self.base = ""
         self.icons: list[tuple[int, str]] = []
         self._in_title = False
@@ -44,8 +45,12 @@ class _Head(HTMLParser):
         a = {k: v or "" for k, v in attrs}
         if tag == "title":
             self._in_title = not self.title
-        elif tag == "meta" and (a.get("property") or a.get("name", "")).lower() in ("og:site_name", "application-name"):
-            self.site_name = self.site_name or a.get("content", "")
+        elif tag == "meta":
+            name = (a.get("property") or a.get("name", "")).lower()
+            if name in ("og:site_name", "application-name"):
+                self.site_name = self.site_name or a.get("content", "")
+            elif name in ("description", "og:description"):
+                self.description = self.description or a.get("content", "")
         elif tag == "base" and not self.base:
             self.base = a.get("href", "")
         elif tag == "link" and a.get("href"):
@@ -66,7 +71,7 @@ class _Head(HTMLParser):
             self.title += data
 
 
-def parse_page(body: bytes, content_type: str, url: str, is_home: bool = False) -> tuple[str, list[str]]:
+def _parse(body: bytes, content_type: str) -> _Head:
     declared = re.search(rb"<meta[^>]+charset=[\"']?([\w-]+)", body[:4096], re.I)
     header = re.search(r"charset=[\"']?([\w-]+)", content_type, re.I)
     charset = header[1] if header else declared[1].decode() if declared else "utf-8"
@@ -76,6 +81,23 @@ def parse_page(body: bytes, content_type: str, url: str, is_home: bool = False) 
         text = body.decode("utf-8", "replace")
     head = _Head()
     head.feed(text)
+    return head
+
+
+def describe(url: str, allow_lan: bool) -> tuple[str, str]:
+    """분류에 쓸 제목과 설명. 읽지 못하면 빈 값이다."""
+    try:
+        page = fetch(url, allow_lan=allow_lan, limit=PAGE_LIMIT, accept="text/html,*/*;q=0.5", seconds=5)
+    except FetchError:
+        return "", ""
+    if page.status >= 400 or "html" not in page.content_type.lower():
+        return "", ""
+    head = _parse(page.body, page.content_type)
+    return " ".join(head.title.split()), " ".join(head.description.split())
+
+
+def parse_page(body: bytes, content_type: str, url: str, is_home: bool = False) -> tuple[str, list[str]]:
+    head = _parse(body, content_type)
     base = urljoin(url, head.base)
     # 화면에 쓰는 크기 이상 중 가장 작은 것부터, 그다음 작은 것들 순서로 시도한다.
     ranked = sorted(head.icons, key=lambda i: (i[0] < 32, abs(i[0] - ICON_SIZE)))

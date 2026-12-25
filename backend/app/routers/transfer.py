@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Body, HTTPException, Response
 from sqlalchemy import select
 
-from .. import config, favicons, schemas, transfer
+from .. import config, favicons, schemas, status, transfer
 from ..auth import DB, CurrentUser
 from ..db import utcnow
 from ..models import Bookmark, Category, Favicon
@@ -94,6 +94,7 @@ def import_bookmarks(data: Annotated[bytes, Body(media_type="text/html")], user:
     for row in rows:
         if row.site_checked_at is None:
             favicons.enqueue(row.id)
+    status.wake()
     return {"added": len(rows), "duplicates": duplicates, "skipped": skipped, "categories": len(categories) - before}
 
 

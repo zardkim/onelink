@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { api, type ServerSettings, type User } from '../api';
 import AddUserDialog from '../components/AddUserDialog.vue';
+import AiSettings from '../components/AiSettings.vue';
 import BrandMark from '../components/BrandMark.vue';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
 import MoreMenu, { type MenuItem } from '../components/MoreMenu.vue';
@@ -112,6 +113,10 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
       <p class="text-muted">{{ store.me?.work_enabled ? '메인 화면 위쪽에 개인·업무 전환 버튼이 나타납니다.' : '꺼도 업무 북마크는 지워지지 않고 숨겨집니다.' }}</p>
     </SettingsSection>
 
+    <SettingsSection title="자동 분류" text="북마크를 추가할 때 카테고리를 골라 줍니다.">
+      <label class="flex min-h-11 items-center gap-3.5 font-medium"><input type="checkbox" class="check" :checked="store.me?.auto_category" @change="saveMe({ auto_category: checked($event) }).catch(notify)" />자동 분류 사용</label>
+      <p class="text-muted">내 북마크와 사이트 종류를 보고 고릅니다. 그래도 정하지 못하면, 관리자가 AI를 켠 경우에만 사이트의 주소, 제목, 설명과 내 카테고리 이름을 Anthropic의 Claude에 보내 고릅니다. 주소에서 물음표 뒷부분은 빼고 보내며, 내부망 주소는 보내지 않습니다.</p>
+    </SettingsSection>
     <SettingsSection title="사이트 상태" text="등록한 사이트에 접속되는지 확인합니다.">
       <div><RouterLink to="/status" class="btn">사이트 상태 보기</RouterLink></div>
     </SettingsSection>
@@ -133,6 +138,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
         </ul>
         <div><button type="button" class="btn" @click="dialog = { kind: 'add' }">사용자 추가</button></div>
       </SettingsSection>
+      <AiSettings />
       <SettingsSection title="상태 자동 확인" text="관리자에게만 보입니다.">
         <div role="group" aria-label="확인 주기" class="flex flex-wrap gap-2">
           <button v-for="[hours, name] in HOURS" :key="hours" type="button" class="chip" :aria-pressed="server.check_hours === hours" @click="setServer({ check_hours: hours })">{{ name }}</button>

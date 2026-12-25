@@ -23,7 +23,7 @@ def clean(monkeypatch):
     monkeypatch.setattr(favicons, "enqueue", lambda _id: None)
     auth.login_limit.clear()
     auth.signup_limit.clear()
-    for limit in (auth.pairing_limit, auth.check_limit, auth.check_all_limit):
+    for limit in (auth.pairing_limit, auth.check_limit, auth.ai_limit, auth.check_all_limit):
         limit.clear()
     yield
     with engine.begin() as conn:

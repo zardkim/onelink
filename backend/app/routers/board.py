@@ -56,7 +56,7 @@ def _out(b: Bookmark, digest: str | None, check: SiteCheck | None) -> schemas.Bo
         id=b.id, category_id=b.category_id, title=b.title, url=b.url, is_favorite=b.is_favorite,
         icon=f"/api/v1/favicons/{digest}.png" if digest else None, pending=b.site_checked_at is None,
         check_enabled=b.check_enabled, state=check.state if check else "unknown",
-        reason=check.reason if check else "", checked_at=check.checked_at if check else None,
+        reason=check.reason if check else "", retrying=bool(check and check.fail_count == 1), checked_at=check.checked_at if check else None,
     )
 
 
@@ -150,6 +150,7 @@ def add_bookmark(body: schemas.BookmarkCreate, user: WebOrExtensionUser, db: DB)
     db.add(row)
     db.commit()
     favicons.enqueue(row.id)
+    status.wake()
     return _one(db, row)
 
 
@@ -220,6 +221,7 @@ def update_bookmark(bookmark_id: int, body: schemas.BookmarkUpdate, user: Curren
     db.commit()
     if changed:
         favicons.enqueue(row.id)
+        status.wake()
     return _one(db, row)
 
 

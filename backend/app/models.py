@@ -22,6 +22,7 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(default=True)
     theme: Mapped[str] = mapped_column(String(32), default="system")
     work_enabled: Mapped[bool] = mapped_column(default=False)
+    auto_category: Mapped[bool] = mapped_column(default=True, server_default="1")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 

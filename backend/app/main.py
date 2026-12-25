@@ -11,7 +11,7 @@ from sqlalchemy import text
 from . import config, favicons, status
 from .auth import DB, bearer
 from .db import migrate
-from .routers import account, admin, board, extension, transfer
+from .routers import account, admin, board, classify, extension, transfer
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -24,7 +24,7 @@ HEADERS = {
     "Referrer-Policy": "same-origin",
 }
 LABELS = {"username": "아이디", "password": "비밀번호", "new": "새 비밀번호", "name": "이름",
-          "title": "이름", "url": "주소", "color": "색상"}
+          "title": "이름", "url": "주소", "color": "색상", "api_key": "API 키"}
 
 
 @asynccontextmanager
@@ -38,7 +38,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="OneLink", version=config.VERSION, docs_url=None, redoc_url=None, openapi_url=None,
               lifespan=lifespan)
-for module in (account, admin, board, extension, transfer):
+for module in (account, admin, board, classify, extension, transfer):
     app.include_router(module.router, prefix="/api/v1")
 
 

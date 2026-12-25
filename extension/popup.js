@@ -2,7 +2,8 @@ import { $, api, applyTheme, chip, load, save } from './common.js';
 
 const COLORS = ['#2f6fde', '#6d4bd1', '#be185d', '#c62f2f', '#c2410c', '#a16207', '#15803d', '#0f766e'];
 const NEW = 0;
-const state = { settings: null, tab: null, categories: [], space: 'personal', category: NEW };
+const state = { settings: null, tab: null, categories: [], space: 'personal', category: NEW, picked: false, thinking: null, release: () => {} };
+const SOURCES = { history: '같은 사이트를 담아 둔 카테고리를 골랐습니다.', rule: '사이트 종류에 맞춰 골랐습니다.', ai: 'AI가 골랐습니다.' };
 
 function show(id, text) {
   $(id).textContent = text;
@@ -27,13 +28,43 @@ function pickSpace(space) {
   state.space = space;
   const last = state.settings.lastCategory[space];
   state.category = visible().find((c) => c.id === last)?.id ?? visible()[0]?.id ?? NEW;
+  state.picked = false;
+  $('new-name').value = '';
   render();
   checkDuplicate();
+  state.release();
+  state.thinking = Promise.race([suggest(), new Promise((done) => (state.release = done))]);
+}
+
+/** 자동 분류. 사용자가 직접 고른 뒤에는 바꾸지 않는다. */
+async function suggest() {
+  const { space } = state;
+  const stale = () => space !== state.space || state.picked;
+  const ask = (more) =>
+    api(state.settings, 'POST', '/bookmarks/suggest', { url: state.tab.url, title: (state.tab.title || '').slice(0, 300), space, ask: more });
+  try {
+    let answer = await ask(false);
+    if (answer.can_ask && !stale()) {
+      show('auto', '어울리는 카테고리를 찾고 있습니다.');
+      answer = await ask(true);
+    }
+    if (stale()) return;
+    show('auto', SOURCES[answer.source] ?? '');
+    if (!answer.source) return;
+    state.category = answer.category_id ?? NEW;
+    $('new-name').value = answer.new_name ?? '';
+    render();
+  } catch {
+    if (!stale()) show('auto', '');
+  }
 }
 
 function render() {
   const pick = (id) => {
     state.category = id;
+    state.picked = true;
+    state.release();
+    show('auto', '');
     render();
     if (id === NEW) $('new-name').focus();
   };
@@ -45,7 +76,6 @@ function render() {
     chip('새 카테고리', state.category === NEW, () => pick(NEW)),
   );
   $('new').hidden = state.category !== NEW;
-  $('new-name').required = state.category === NEW;
 }
 
 async function checkDuplicate() {
@@ -62,7 +92,9 @@ async function submit(event) {
   $('save').disabled = true;
   show('error', '');
   try {
+    if (!state.picked) await state.thinking;
     if (state.category === NEW) {
+      if (!$('new-name').value.trim()) throw new Error('카테고리를 고르거나 새 카테고리 이름을 입력해 주세요.');
       const used = visible().map((c) => c.color);
       const color = COLORS.find((c) => !used.includes(c)) ?? COLORS[used.length % COLORS.length];
       const made = await api(state.settings, 'POST', '/categories', { name: $('new-name').value, color, space: state.space });
@@ -116,6 +148,10 @@ async function start() {
     $('icon').addEventListener('load', () => ($('icon').hidden = false));
     $('icon').src = favIconUrl;
   }
+  $('new-name').addEventListener('input', () => {
+    state.picked = true;
+    state.release();
+  });
   $('form').addEventListener('submit', submit);
   show('message', '');
   $('form').hidden = false;

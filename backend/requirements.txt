@@ -7,3 +7,4 @@ httpcore==1.0.9
 certifi==2026.11.20
 pillow==13.0.0
 idna==3.22
+anthropic==2.25.0

@@ -1,17 +1,19 @@
 export type Space = 'personal' | 'work';
 export interface User { id: number; username: string; role: 'admin' | 'user'; is_active: boolean }
-export interface Me extends User { theme: string; work_enabled: boolean }
+export interface Me extends User { theme: string; work_enabled: boolean; auto_category: boolean }
 export interface AuthConfig { needs_setup: boolean; signup_enabled: boolean }
 export interface ServerSettings { signup_enabled: boolean; allow_lan: boolean; check_hours: 0 | 1 | 6 | 24 }
 export type State = 'ok' | 'limited' | 'gone' | 'down' | 'unknown';
 export interface Category { id: number; space: Space; name: string; color: string; is_collapsed: boolean }
 export interface Bookmark {
   id: number; category_id: number; title: string; url: string; icon: string | null; is_favorite: boolean; pending: boolean;
-  check_enabled: boolean; state: State; reason: string; checked_at: string | null;
+  check_enabled: boolean; state: State; reason: string; retrying: boolean; checked_at: string | null;
 }
 export interface Board { categories: Category[]; bookmarks: Bookmark[] }
 
 export interface Device { id: number; name: string; created_at: string; last_used_at: string | null }
+export interface Suggestion { category_id: number | null; new_name: string | null; source: 'history' | 'rule' | 'ai' | null; can_ask: boolean }
+export interface AiSettings { enabled: boolean; model: string; has_key: boolean; models: { id: string; name: string }[]; last_error: string }
 export interface ImportResult { added: number; duplicates: number; skipped: number; categories: number }
 
 export class ApiError extends Error {

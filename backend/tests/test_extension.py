@@ -57,9 +57,10 @@ def test_token_cannot_do_anything_else(admin):
     category = cat(admin)
     b = mark(admin, category)
     ext, _ = connect(admin)
+    assert ext.post(f"{V}/bookmarks/suggest", json={"url": "https://github.com"}).status_code == 200
     ext.cookies.update(admin.cookies)  # 쿠키가 함께 와도 권한이 늘지 않는다
     for method, path in [
-        ("get", "board"), ("get", "auth/me"), ("get", "export"), ("get", "tokens"), ("get", "admin/users"),
+        ("get", "board"), ("get", "auth/me"), ("get", "export"), ("get", "tokens"), ("get", "admin/users"), ("get", "admin/ai"), ("put", "admin/ai"),
         ("delete", f"bookmarks/{b}"), ("patch", f"bookmarks/{b}"), ("delete", f"categories/{category}"),
         ("patch", "me/settings"), ("put", "me/password"), ("post", "extension/pairing-code"), ("post", "import"),
         ("post", f"bookmarks/{b}/check"), ("post", "status/check-all"), ("get", "status"),

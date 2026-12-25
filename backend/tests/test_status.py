@@ -131,11 +131,12 @@ def test_sweep_checks_each_url_once(admin, other, site):
 def test_down_needs_two_failures(admin, site):
     b = mark(admin, cat(admin), site("/code/500"))
     status.sweep()
-    assert rows(admin)["code/500"]["state"] == "unknown"
+    row = rows(admin)["code/500"]
+    assert row["state"] == "unknown" and row["retrying"] and "500" in row["reason"]
     age(minutes=6)
     status.sweep()
     row = rows(admin)["code/500"]
-    assert row["state"] == "down" and "500" in row["reason"] and row["checked_at"].endswith("Z")
+    assert row["state"] == "down" and not row["retrying"] and "500" in row["reason"] and row["checked_at"].endswith("Z")
     admin.patch(f"{V}/bookmarks/{b}", json={"url": site("/")})
     assert rows(admin)[""]["state"] == "unknown"  # 주소를 고치면 이전 결과는 보이지 않는다
 
