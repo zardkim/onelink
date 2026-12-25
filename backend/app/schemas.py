@@ -86,6 +86,11 @@ class ServerSettings(In):
     check_hours: Literal[0, 1, 6, 24]
 
 
+class BackupStatus(BaseModel):
+    last: UtcTime | None
+    error: str
+
+
 class CategoryCreate(In):
     name: CategoryName
     color: Color

@@ -1,7 +1,10 @@
+import sqlite3
+
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 
-from .. import favicons, schemas, status
+from .. import backups, favicons, schemas, status
 from ..auth import DB, AdminUser, end_sessions, hash_password
 from ..models import Bookmark, User
 from ..settings import DEFAULTS, get_bool, get_int, put
@@ -77,3 +80,19 @@ def update_settings(body: schemas.ServerSettings, _: AdminUser, db: DB):
         for bookmark_id in db.scalars(select(Bookmark.id).where(Bookmark.favicon_id.is_(None))):
             favicons.enqueue(bookmark_id)
     return body
+
+
+@router.get("/backup", response_model=schemas.BackupStatus)
+def backup_status(_: AdminUser):
+    recent = backups.found("daily")
+    return {"last": backups.taken_at(recent[-1]) if recent else None, "error": backups.last_error}
+
+
+@router.post("/backup")
+def backup_now(_: AdminUser):
+    """새 사본을 만들어 내려준다. 비밀번호 해시와 API 키가 들어 있다."""
+    try:
+        path = backups.create("manual")
+    except (OSError, sqlite3.Error, backups.BadBackup) as exc:
+        raise HTTPException(500, "백업하지 못했습니다. 디스크 공간과 폴더 권한을 확인해 주세요.") from exc
+    return FileResponse(path, media_type="application/octet-stream", filename=path.name)

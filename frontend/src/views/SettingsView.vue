@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import { api, type ServerSettings, type User } from '../api';
 import AddUserDialog from '../components/AddUserDialog.vue';
 import AiSettings from '../components/AiSettings.vue';
+import BackupSettings from '../components/BackupSettings.vue';
 import BrandMark from '../components/BrandMark.vue';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
 import InstallSettings from '../components/InstallSettings.vue';
@@ -150,6 +151,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
         </div>
         <p class="text-muted">{{ server.check_hours ? '모든 사용자의 사이트를 이 주기로 확인합니다.' : '사용자가 직접 확인할 때만 접속합니다.' }}</p>
       </SettingsSection>
+      <BackupSettings />
       <SettingsSection title="내부망 접속" text="관리자에게만 보입니다.">
         <label class="flex min-h-11 items-center gap-3.5 font-medium"><input type="checkbox" class="check" :checked="server.allow_lan" @change="setServer({ allow_lan: checked($event) })" />공유기·NAS 같은 내부망 사이트에도 접속</label>
         <p class="text-muted">켜면 모든 사용자가 등록한 내부망 주소에 이 서버가 접속해 제목과 아이콘을 가져오고 상태를 확인합니다. 믿을 수 있는 사람만 쓸 때 켜세요.</p>

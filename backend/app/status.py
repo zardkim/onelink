@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 import httpcore
 from sqlalchemy import and_, delete, exists, func, insert, or_, select, update
 
-from . import favicons
+from . import backups, favicons
 from .classify import host_of, is_private
 from .db import SessionLocal, utcnow
 from .models import Bookmark, Category, SiteCheck, User
@@ -244,6 +244,7 @@ def _loop() -> None:
             more = sweep()
             if utcnow() >= next_tidy:
                 next_tidy = utcnow() + timedelta(hours=1)
+                backups.daily()
                 tidy()
         except Exception:
             log.exception("상태 검사를 마치지 못함")
