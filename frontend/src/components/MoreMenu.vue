@@ -45,8 +45,8 @@ function pick(item: MenuItem) {
   }
   .more:focus-visible,
   .more[aria-expanded='true'],
-  :global(.row:hover > .more),
-  :global(.row:focus-within > .more) {
+  :global(.row:hover .more),
+  :global(.row:focus-within .more) {
     opacity: 1;
   }
 }

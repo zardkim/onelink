@@ -24,8 +24,8 @@ function cancel() {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-[480px] flex-col gap-5 px-5 py-6">
-    <BrandMark />
+  <header class="bar px-4 py-3"><BrandMark /></header>
+  <main class="mx-auto max-w-[500px] p-3"><div class="card flex flex-col gap-5 p-4">
     <template v-if="saved">
       <h1 class="text-2xl">{{ t('저장했습니다') }}</h1>
       <p class="text-muted">{{ t('이 화면은 닫아도 됩니다.') }}</p>
@@ -37,5 +37,5 @@ function cancel() {
       <SpaceChips />
       <BookmarkForm :key="store.space" :initial="initial" @saved="saved = true" @cancel="cancel" />
     </template>
-  </main>
+  </div></main>
 </template>

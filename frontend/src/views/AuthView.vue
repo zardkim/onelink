@@ -53,8 +53,8 @@ async function submit() {
 </script>
 
 <template>
-  <main class="grid min-h-dvh place-items-center bg-soft px-5 py-10 text-base">
-    <form class="flex w-full max-w-[440px] flex-col gap-[18px] rounded-2xl bg-bg px-6 py-8 sm:px-8 sm:py-9" @submit.prevent="submit">
+  <main class="grid min-h-dvh place-items-center bar-page px-5 py-10 text-base">
+    <form class="flex w-full max-w-[440px] flex-col gap-[18px] rounded-2xl bg-bg shadow-xl px-6 py-8 sm:px-8 sm:py-9" @submit.prevent="submit">
       <BrandMark />
       <div>
         <h1 class="text-[26px] leading-tight">{{ TEXT[mode]?.heading }}</h1>

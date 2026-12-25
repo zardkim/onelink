@@ -55,18 +55,18 @@ const keepAll = (g: Group) =>
 
 <template>
   <TidyHeader />
-  <main v-if="groups" class="mx-auto flex max-w-[920px] flex-col gap-6 px-4 pt-8 pb-24 text-base md:px-6">
+  <main v-if="groups" class="mx-auto flex max-w-[1100px] flex-col gap-4 px-4 pt-8 pb-24 text-base md:px-6">
     <h1 class="text-3xl">{{ t('중복 북마크') }}</h1>
     <SpaceChips />
     <p v-if="shown.length" class="text-muted">{{ t('남길 북마크를 고르세요. 나머지는 삭제되고, 즐겨찾기 표시는 남긴 북마크로 옮겨집니다.') }}</p>
-    <p v-else class="text-muted">{{ t('중복된 북마크가 없습니다.') }}</p>
-    <section v-for="(g, n) in shown" :key="g.id" class="flex flex-col gap-3 border-t border-line pt-6">
-      <div>
+    <p v-else class="card p-5">{{ t('중복된 북마크가 없습니다.') }}</p>
+    <section v-for="(g, n) in shown" :key="g.id" class="card">
+      <div class="card-head">
         <h2 :id="`group-${n}`" class="text-lg">{{ t('{title} {count}개', { title: g.kind === 'same' ? t('같은 주소') : t('비슷한 주소'), count: g.rows.length }) }}</h2>
         <p v-if="g.kind === 'similar'" class="text-muted">{{ t('http와 https 또는 www.만 다릅니다. 서로 다른 사이트일 수도 있으니 열어서 확인해 보세요.') }}</p>
       </div>
-      <ul role="radiogroup" :aria-labelledby="`group-${n}`">
-        <li v-for="r in g.rows" :key="r.bookmark.id" class="flex items-center gap-2 rounded-lg hover:bg-soft md:-mx-2 md:px-2">
+      <ul class="rows" role="radiogroup" :aria-labelledby="`group-${n}`">
+        <li v-for="r in g.rows" :key="r.bookmark.id" class="flex items-center gap-2 pr-2 pl-4 md:pl-5">
           <label class="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2">
             <input type="radio" class="check" :name="g.id" :checked="r.bookmark.id === g.chosen?.id" @change="keeping[g.id] = r.bookmark.id" />
             <SiteIcon :bookmark="r.bookmark" :size="24" />
@@ -79,7 +79,7 @@ const keepAll = (g: Group) =>
           <a :href="r.bookmark.url" target="_blank" rel="noopener noreferrer" :aria-label="t('{name} 열기', { name: r.bookmark.title })" class="flex min-h-11 flex-none items-center px-2 font-semibold text-accent">{{ t('열기') }}</a>
         </li>
       </ul>
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap gap-2 border-t border-line bg-soft px-4 py-3 md:px-5">
         <button type="button" class="btn btn-main" :disabled="busy" @click="merge(g, g.chosen!)">{{ t('나머지 {count}개 삭제', { count: g.rows.length - 1 }) }}</button>
         <button type="button" class="btn" :disabled="busy" @click="keepAll(g)">{{ t('모두 유지') }}</button>
       </div>

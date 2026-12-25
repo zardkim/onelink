@@ -5,9 +5,15 @@ export interface Theme {
   /** 설정 화면에 보이는 순서 */
   order: number;
   scheme: 'light' | 'dark';
+  /** 위쪽 막대. 색을 여러 개 적으면 이어지는 그라데이션이 된다. 글자는 흰색이다. */
+  bar: [string, ...string[]];
+  /** 카드 뒤의 바탕. 여러 개 적으면 그라데이션이 된다. */
+  page: [string, ...string[]];
+  /** 카드 아래로 카테고리 색이 비친다. */
+  glow?: boolean;
   colors: {
-    /** 바탕 */ bg: string;
-    /** 검색창, 보조 버튼, 마우스를 올린 줄 */ soft: string;
+    /** 카드와 대화상자 */ bg: string;
+    /** 카드 머리, 보조 버튼, 마우스를 올린 줄 */ soft: string;
     /** 본문 글자 */ ink: string;
     /** 보조 글자 */ muted: string;
     /** 구분선 */ line: string;

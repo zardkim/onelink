@@ -15,7 +15,7 @@ A self-hosted bookmark page that runs in Docker on your NAS or Linux server. Kee
 - **Multiple users:** each user has separate bookmarks, and can turn on a work space next to the personal one.
 - **Installable app (PWA):** install it on phones and computers, and see your last list even when the server is unreachable.
 - **Your data:** automatic daily backups, plus import and export of browser bookmark HTML files.
-- Light and dark themes, in English and Korean
+- Light, dark and neon themes, in English and Korean
 
 ## Installation
 

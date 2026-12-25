@@ -13,7 +13,7 @@ async function retry() {
 </script>
 
 <template>
-  <div role="status" class="flex flex-wrap items-center gap-x-4 bg-soft px-4 py-2 md:px-10">
+  <div role="status" class="flex flex-wrap items-center gap-x-4 border-b border-l-4 border-b-line border-l-warn bg-bg px-4 py-2 md:px-8">
     <p class="min-w-0 flex-[1_1_220px]"><strong class="font-semibold">{{ t('서버에 연결되지 않았습니다.') }}</strong> {{ t('{time}에 받은 목록이며, 연결되면 수정할 수 있습니다.', { time }) }}</p>
     <button type="button" class="min-h-11 font-semibold text-accent" :disabled="busy" @click="retry">{{ t('다시 연결') }}</button>
   </div>

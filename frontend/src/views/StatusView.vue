@@ -28,6 +28,9 @@ const names = computed(() => new Map(store.board?.categories.map((c) => [c.id, c
 const mine = computed(() => (store.board?.bookmarks ?? []).filter((b) => names.value.get(b.category_id)?.space === store.space));
 const groups = computed(() => GROUPS.map((g) => ({ ...g, rows: mine.value.filter(g.has) })).filter((g) => g.rows.length));
 const count = (state: State) => mine.value.filter(is(state)).length;
+const totals = computed(() => [
+  [t('전체'), mine.value.length, ''], [t('정상'), count('ok'), ''], [t('장애'), count('down'), 'text-bad'], [t('없음'), count('gone'), 'text-warn'], [t('제한'), count('limited'), ''],
+] as const);
 
 let timer = 0;
 let alive = true;
@@ -71,33 +74,52 @@ function menu(bookmark: Bookmark): MenuItem[] {
 
 <template>
   <TidyHeader />
-  <main v-if="store.board" class="mx-auto flex max-w-[920px] flex-col gap-6 px-4 pt-8 pb-14 text-base md:px-6">
+  <main v-if="store.board" class="mx-auto flex max-w-[1100px] flex-col gap-4 px-4 pt-8 pb-14 text-base md:px-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-3xl">{{ t('사이트 상태') }}</h1>
       <button type="button" class="btn" :disabled="waiting > 0" @click="checkAll">{{ waiting ? t('{count}개 확인 중', { count: waiting }) : t('모두 다시 확인') }}</button>
     </div>
     <SpaceChips />
-    <div>
-      <p role="status" class="font-medium">{{ t('전체 {total}개 중 정상 {ok}개, 장애 {down}개, 없음 {gone}개, 제한 {limited}개', { total: mine.length, ok: count('ok'), down: count('down'), gone: count('gone'), limited: count('limited') }) }}</p>
-      <p class="text-muted">{{ t('OneLink 서버에서 접속한 결과입니다. 지금 쓰는 기기에서는 다를 수 있습니다.') }}</p>
-    </div>
-    <section v-for="g in groups" :key="g.title" class="border-t border-line pt-6">
-      <h2 class="text-lg">{{ t('{title} {count}개', { title: g.title, count: g.rows.length }) }}</h2>
-      <p class="mb-3 text-muted">{{ g.text }}</p>
-      <ul>
-        <li v-for="b in g.rows" :key="b.id" class="row flex min-h-14 items-center gap-3 rounded-lg hover:bg-soft md:-mx-2 md:px-2">
-          <a :href="b.url" target="_blank" rel="noopener noreferrer" class="flex min-w-0 flex-1 items-center gap-3 py-1.5">
-            <SiteIcon :bookmark="b" :size="24" />
-            <span class="min-w-0">
-              <span class="block truncate font-medium">{{ b.title }}</span>
-              <span class="block truncate text-sm text-muted">{{ [b.check_enabled && b.reason, names.get(b.category_id)?.name, b.check_enabled && when(b)].filter(Boolean).join(', ') }}</span>
-            </span>
-          </a>
-          <MoreMenu :label="t('{name} 메뉴', { name: b.title })" :items="menu(b)" />
-        </li>
-      </ul>
+    <p role="status" class="sr-only">{{ t('전체 {total}개 중 정상 {ok}개, 장애 {down}개, 없음 {gone}개, 제한 {limited}개', { total: mine.length, ok: count('ok'), down: count('down'), gone: count('gone'), limited: count('limited') }) }}</p>
+    <dl aria-hidden="true" class="card grid grid-cols-5 divide-x divide-line text-center">
+      <div v-for="[name, n, color] in totals" :key="name" class="py-3"><dt class="text-sm text-muted">{{ name }}</dt><dd class="text-2xl font-bold" :class="n ? color : 'text-muted'">{{ n }}</dd></div>
+    </dl>
+    <p class="text-muted">{{ t('OneLink 서버에서 접속한 결과입니다. 지금 쓰는 기기에서는 다를 수 있습니다.') }}</p>
+    <section v-for="g in groups" :key="g.title" class="card">
+      <div class="card-head">
+        <h2 class="text-lg">{{ t('{title} {count}개', { title: g.title, count: g.rows.length }) }}</h2>
+        <p class="text-muted">{{ g.text }}</p>
+      </div>
+      <table class="w-full text-left md:table-fixed">
+        <thead class="border-b border-line text-sm text-muted max-md:sr-only">
+          <tr>
+            <th scope="col" class="px-5 py-2 font-semibold">{{ t('사이트') }}</th>
+            <th scope="col" class="w-[28%] px-3 font-semibold">{{ t('이유') }}</th>
+            <th scope="col" class="w-[16%] px-3 font-semibold">{{ t('카테고리') }}</th>
+            <th scope="col" class="w-[170px] px-3 font-semibold">{{ t('확인한 시각') }}</th>
+            <td class="w-14" />
+          </tr>
+        </thead>
+        <tbody class="rows">
+          <tr v-for="b in g.rows" :key="b.id" class="row">
+            <td class="pl-4 max-md:w-full max-md:max-w-0 md:pl-5">
+              <a :href="b.url" target="_blank" rel="noopener noreferrer" class="flex min-h-14 items-center gap-3 py-1.5">
+                <SiteIcon :bookmark="b" :size="24" />
+                <span class="min-w-0">
+                  <span class="block truncate font-medium">{{ b.title }}</span>
+                  <span class="block truncate text-sm text-muted md:hidden">{{ [b.check_enabled && b.reason, names.get(b.category_id)?.name, b.check_enabled && when(b)].filter(Boolean).join(', ') }}</span>
+                </span>
+              </a>
+            </td>
+            <td class="px-3 text-sm max-md:hidden">{{ b.check_enabled ? b.reason : '' }}</td>
+            <td class="truncate px-3 text-sm max-md:hidden">{{ names.get(b.category_id)?.name }}</td>
+            <td class="px-3 text-sm text-muted max-md:hidden">{{ b.check_enabled ? when(b) : '' }}</td>
+            <td class="w-14 px-1"><MoreMenu :label="t('{name} 메뉴', { name: b.title })" :items="menu(b)" /></td>
+          </tr>
+        </tbody>
+      </table>
     </section>
-    <p v-if="!groups.length && !waiting" class="text-muted">{{ t('문제가 있는 사이트가 없습니다.') }}</p>
+    <p v-if="!groups.length && !waiting" class="card p-5">{{ t('문제가 있는 사이트가 없습니다.') }}</p>
   </main>
   <template v-if="dialog && store.board">
     <BookmarkDialog v-if="dialog.kind === 'edit'" :bookmark="dialog.bookmark" @close="dialog = null" />

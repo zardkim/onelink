@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { textOn } from '../color';
 import { t } from '../i18n';
 import type { Bookmark, Category } from '../api';
 import { shift } from '../ordering';
@@ -51,11 +52,11 @@ function menu(b: Bookmark): MenuItem[] {
 </script>
 
 <template>
-  <section :data-id="category.id" class="break-inside-avoid pb-2 md:pb-8">
-    <div class="row flex items-center rounded-lg md:-ml-1.5 md:pl-1.5">
-      <h2 class="handle flex min-w-0 flex-1 items-center gap-2.5 text-[17px] md:min-h-[38px] md:cursor-grab">
-        <span aria-hidden="true" class="h-[18px] w-1 flex-none rounded-xs" :style="{ background: category.color }" />
+  <section :data-id="category.id" class="card cat mb-3 break-inside-avoid md:mb-4" :style="{ '--cat': category.color, '--cat-ink': textOn(category.color) }">
+    <div class="row cat-head flex items-center pl-4 pr-1">
+      <h2 class="handle flex min-w-0 flex-1 items-center gap-2.5 text-[17px] md:min-h-11 md:cursor-grab">
         <span class="hidden truncate md:block">{{ category.name }}</span>
+        <span aria-hidden="true" class="ml-auto hidden flex-none text-sm font-medium md:block">{{ bookmarks.length }}</span>
         <button type="button" class="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left md:hidden" :aria-expanded="open" @click="toggle">
           <span class="truncate">{{ category.name }}</span>
           <span class="ml-auto flex-none text-sm font-medium text-muted">{{ open ? t('접기') : t('{count}개', { count: bookmarks.length }) }}</span>
@@ -64,9 +65,9 @@ function menu(b: Bookmark): MenuItem[] {
       <DragGrip v-if="touch && ordering" class="category-grip" />
       <MoreMenu v-else-if="!store.offline" :label="t('{name} 카테고리 메뉴', { name: category.name })" :items="categoryMenu" />
     </div>
-    <ul ref="list" :data-category="category.id" class="min-h-3 md:block" :class="{ hidden: !open }">
-      <li v-for="b in bookmarks" :key="b.id" :data-id="b.id" class="row flex items-center rounded-lg hover:bg-soft md:-ml-1.5 md:pl-1.5">
-        <a :href="b.url" target="_blank" rel="noopener noreferrer" draggable="false" :title="b.reason ? `${b.title}\n${b.reason}` : b.title" class="flex min-h-[46px] min-w-0 flex-1 items-center gap-2.5 md:min-h-[38px] pointer-coarse:min-h-[46px]" :class="{ 'pointer-events-none': touch && ordering }">
+    <ul ref="list" :data-category="category.id" class="rows min-h-11 md:block" :class="{ hidden: !open }">
+      <li v-for="b in bookmarks" :key="b.id" :data-id="b.id" class="row flex items-center pr-1 pl-4">
+        <a :href="b.url" target="_blank" rel="noopener noreferrer" draggable="false" :title="b.reason ? `${b.title}\n${b.reason}` : b.title" class="flex min-h-[46px] min-w-0 flex-1 items-center gap-2.5 md:min-h-[42px] pointer-coarse:min-h-[46px]" :class="{ 'pointer-events-none': touch && ordering }">
           <SiteIcon :bookmark="b" :size="20" />
           <span class="truncate">{{ b.title }}</span>
           <span v-if="STATES[b.state]" class="ml-auto flex-none text-[13px] font-medium" :class="STATES[b.state]!.color">{{ t(STATES[b.state]!.label) }}</span>

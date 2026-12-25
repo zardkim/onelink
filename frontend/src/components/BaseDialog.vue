@@ -16,13 +16,13 @@ const outside = (e: Event) => e.target === el.value;
   <dialog
     ref="el"
     :aria-labelledby="id"
-    class="m-auto max-h-[92dvh] w-[calc(100%-32px)] max-w-[440px] overflow-y-auto rounded-2xl bg-bg text-ink backdrop:bg-shade max-sm:mb-0 max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none"
+    class="m-auto max-h-[92dvh] w-[calc(100%-32px)] max-w-[440px] overflow-y-auto rounded-2xl border border-line bg-bg text-ink backdrop:bg-shade max-sm:mb-0 max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none"
     @cancel.prevent="emit('close')"
     @pointerdown="pressedOutside = outside($event)"
     @click="pressedOutside && outside($event) && emit('close')"
   >
-    <div class="flex flex-col gap-4 p-6 max-sm:px-4 max-sm:pb-[calc(32px+env(safe-area-inset-bottom))]">
-      <h2 :id="id" class="text-xl">{{ title }}</h2>
+    <h2 :id="id" class="card-head text-xl max-sm:px-4!">{{ title }}</h2>
+    <div class="flex flex-col gap-4 p-5 max-sm:px-4 max-sm:pb-[calc(32px+env(safe-area-inset-bottom))]">
       <slot />
     </div>
   </dialog>

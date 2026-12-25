@@ -15,7 +15,7 @@ import ExtensionSettings from '../components/ExtensionSettings.vue';
 import SettingsSection from '../components/SettingsSection.vue';
 import TransferSettings from '../components/TransferSettings.vue';
 import { notify, saveMe, signedOut, store } from '../store';
-import { resolve, themes } from '../themes';
+import { paint, resolve, themes } from '../themes';
 
 const route = useRoute();
 const router = useRouter();
@@ -36,11 +36,10 @@ watchEffect(() => {
   if (route.path.startsWith('/settings') && !title.value) router.replace('/settings');
 });
 
-const choices = computed(() => {
-  const [light, dark] = [resolve('light').colors, resolve('dark').colors];
-  const system = { id: 'system', name: t('시스템 설정'), bg: `linear-gradient(90deg, ${light.bg} 50%, ${dark.bg} 50%)`, ink: '#7d818b' };
-  return [system, ...themes.map(({ id, name, colors }) => ({ id, name: t(name), bg: colors.bg, ink: colors.ink }))];
-});
+const choices = computed(() => [
+  { id: 'system', name: t('시스템 설정'), looks: [resolve('light'), resolve('dark')] },
+  ...themes.map((theme) => ({ id: theme.id, name: t(theme.name), looks: [theme] })),
+]);
 
 async function loadUsers() {
   users.value = await api<User[]>('GET', '/admin/users');
@@ -98,17 +97,17 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
 </script>
 
 <template>
-  <header class="flex items-center gap-4 border-b border-line px-4 py-3 md:px-10 md:py-4">
+  <header class="flex bar items-center gap-4 px-4 py-3 md:px-8">
     <RouterLink to="/" class="flex min-h-11 items-center"><BrandMark /></RouterLink>
     <RouterLink to="/" class="ml-auto flex min-h-11 items-center font-semibold text-accent">{{ t('북마크로 돌아가기') }}</RouterLink>
   </header>
   <main class="mx-auto max-w-[1120px] px-4 pt-6 pb-14 text-base md:px-10 md:pt-8">
     <h1 class="mb-4 text-3xl md:mb-7" :class="{ 'max-md:hidden': chosen }">{{ t('설정') }}</h1>
-    <div class="md:flex md:gap-14">
-      <nav :aria-label="t('설정')" class="md:w-[190px] md:flex-none" :class="{ 'max-md:hidden': chosen }">
-        <div v-for="g in groups" :key="g.name" class="mb-6">
-          <h2 v-if="g.name" class="mb-1 px-3 text-sm text-muted">{{ g.name }}</h2>
-          <RouterLink v-for="[id, name] in g.items" :key="id" :to="`/settings/${id}`" class="flex min-h-12 items-center rounded-[10px] px-3 font-medium hover:bg-soft md:min-h-11" :class="{ 'md:bg-soft md:font-semibold': section === id }" :aria-current="section === id ? 'page' : undefined">
+    <div class="md:flex md:items-start md:gap-6">
+      <nav :aria-label="t('설정')" class="card md:w-[210px] md:flex-none" :class="{ 'max-md:hidden': chosen }">
+        <div v-for="g in groups" :key="g.name" class="rows not-first:border-t not-first:border-line">
+          <h2 v-if="g.name" class="bg-soft px-4 py-2 text-sm text-muted">{{ g.name }}</h2>
+          <RouterLink v-for="[id, name] in g.items" :key="id" :to="`/settings/${id}`" class="flex min-h-12 items-center border-l-4 border-l-transparent px-3 font-medium" :class="{ 'md:border-l-accent md:bg-soft md:font-semibold': section === id }" :aria-current="section === id ? 'page' : undefined">
             <span class="flex-1">{{ name }}</span>
             <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 fill-none stroke-muted stroke-2 md:hidden"><path d="m9 5 7 7-7 7" /></svg>
           </RouterLink>
@@ -131,9 +130,13 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
           <SettingsSection :title="t('테마')" :text="t('이 계정으로 로그인한 모든 기기에 적용됩니다.')">
             <div role="group" :aria-label="t('테마')" class="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-3">
               <button v-for="c in choices" :key="c.id" type="button" :aria-pressed="store.me?.theme === c.id" class="overflow-hidden rounded-xl bg-soft pb-2.5 font-semibold ring-line ring-1 aria-pressed:ring-2 aria-pressed:ring-accent" @click="saveMe({ theme: c.id }).catch(notify)">
-                <span aria-hidden="true" class="mb-2.5 flex h-[84px] gap-2.5 p-4" :style="{ background: c.bg, color: c.ink }">
-                  <span class="h-[18px] w-1 rounded-xs bg-[#2f6fde]" />
-                  <span class="flex flex-1 flex-col gap-2 pt-1.5 *:rounded-full *:bg-current"><span class="h-2 w-3/5" /><span class="h-1.5 w-5/6 opacity-40" /><span class="h-1.5 w-2/3 opacity-40" /></span>
+                <span aria-hidden="true" class="mb-2.5 flex h-[84px]">
+                  <span v-for="look in c.looks" :key="look.id" class="flex-1" :style="{ background: paint(look.page), color: look.colors.ink }">
+                    <span class="block h-4" :style="{ background: paint(look.bar) }" />
+                    <span class="m-2.5 block overflow-hidden rounded-md border border-[#2f6fde]" :style="{ background: look.colors.bg }">
+                      <span class="block h-3 bg-[#2f6fde]" /><span class="m-1.5 block h-1.5 rounded-full bg-current opacity-60" /><span class="m-1.5 block h-1.5 w-2/3 rounded-full bg-current opacity-60" />
+                    </span>
+                  </span>
                 </span>
                 {{ c.name }}
               </button>
@@ -173,13 +176,18 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
               <label class="flex min-h-11 items-center gap-3.5 font-medium"><input type="checkbox" class="check" :checked="server.signup_enabled" @change="setServer({ signup_enabled: checked($event) })" />{{ t('회원가입 허용') }}</label>
               <p class="text-muted">{{ server.signup_enabled ? t('로그인 화면에 회원가입이 나타나고, 가입하면 일반 사용자가 됩니다.') : t('새 가입을 받지 않습니다. 이미 가입한 사용자는 계속 쓸 수 있습니다.') }}</p>
             </div>
-            <ul>
-              <li v-for="u in users" :key="u.id" class="row flex min-h-12 items-center gap-3">
-                <span class="min-w-0 flex-1 truncate font-medium" :class="{ 'text-muted': !u.is_active }">{{ u.username }}</span>
-                <span class="text-muted">{{ u.is_active ? (u.role === 'admin' ? t('관리자') : t('일반 사용자')) : t('중지됨') }}</span>
-                <MoreMenu :label="t('{name} 메뉴', { name: u.username })" :items="menu(u)" />
-              </li>
-            </ul>
+            <table class="w-full overflow-hidden rounded-lg border border-line text-left">
+              <thead class="border-b border-line bg-soft text-sm text-muted">
+                <tr><th scope="col" class="px-4 py-2.5 font-semibold">{{ t('아이디') }}</th><th scope="col" class="px-2 font-semibold">{{ t('권한') }}</th><td /></tr>
+              </thead>
+              <tbody class="rows">
+                <tr v-for="u in users" :key="u.id" class="row">
+                  <td class="w-full max-w-0 truncate px-4 font-medium" :class="{ 'text-muted': !u.is_active }">{{ u.username }}</td>
+                  <td class="px-2 whitespace-nowrap text-muted">{{ u.is_active ? (u.role === 'admin' ? t('관리자') : t('일반 사용자')) : t('중지됨') }}</td>
+                  <td class="px-1 py-0.5"><MoreMenu :label="t('{name} 메뉴', { name: u.username })" :items="menu(u)" /></td>
+                </tr>
+              </tbody>
+            </table>
             <div><button type="button" class="btn" @click="dialog = { kind: 'add' }">{{ t('사용자 추가') }}</button></div>
           </SettingsSection>
         </div>
