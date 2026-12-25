@@ -141,17 +141,27 @@ class Suggestion(BaseModel):
     can_ask: bool = False
 
 
-class AiUpdate(In):
-    enabled: bool
+class AiTarget(In):
+    provider: Annotated[str, Field(max_length=20)]
+    model: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200, pattern=r"^[\w.:/@+-]*$")] = ""
+    api_key: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300, pattern=r"^[\x21-\x7e]*$")] = ""
+    url: Annotated[str, Field(max_length=300)] = ""
+
+
+class AiProvider(BaseModel):
+    id: str
+    name: str
     model: str
-    api_key: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300, pattern=r"^[\x21-\x7e]*$")] | None = None
+    url: str
+    has_key: bool
+    key_lost: bool  # 저장했지만 이 서버에서 풀 수 없다
+    models: list[dict[str, str]]
 
 
 class AiSettings(BaseModel):
     enabled: bool
-    model: str
-    has_key: bool
-    models: list[dict[str, str]]
+    provider: str
+    providers: list[AiProvider]
     last_error: str
 
 

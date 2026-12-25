@@ -71,22 +71,27 @@ MESSAGES: dict[str, dict[str, str]] = {"en": {
     "보안 정책상 서버가 접속하지 않는 주소입니다": "The server doesn't connect to this address for security reasons",
     "로그인이 필요한 사이트로 보입니다": "Seems to need a login",
     # AI
-    "고를 수 없는 모델입니다.": "This model can't be selected.",
+    "모델": "Model", "로컬 LLM": "Local LLM",
+    "고를 수 없는 AI입니다.": "This AI can't be selected.",
+    "모델을 골라 주세요.": "Choose a model.",
     "API 키를 입력해 주세요.": "Enter an API key.",
     "API 키가 맞지 않습니다.": "The API key is incorrect.",
     "API 키의 형식이 맞지 않습니다.": "The API key isn't in the right format.",
     "이 API 키로는 고른 모델을 쓸 수 없습니다.": "This API key can't use the selected model.",
     "고른 모델을 찾을 수 없습니다.": "The selected model was not found.",
-    "Claude 사용 한도를 넘었습니다. 잠시 후 다시 하거나 Console에서 한도를 확인해 주세요.":
-        "The Claude usage limit was exceeded. Try again later or check your limits in the Console.",
-    "Claude 계정의 크레딧이 부족합니다.": "The Claude account doesn't have enough credits.",
-    "Claude가 요청을 처리하지 못했습니다. ({})": "Claude couldn't process the request. ({})",
-    "Claude의 응답이 늦어 중단했습니다.": "Claude took too long to respond.",
-    "Claude에 연결할 수 없습니다. 서버의 인터넷 연결을 확인해 주세요.":
-        "Can't connect to Claude. Check the server's internet connection.",
-    "Claude를 호출하지 못했습니다.": "The request to Claude failed.",
-    "Claude의 답을 읽지 못했습니다.": "Claude's answer couldn't be read.",
-    "Claude가 분류를 마치지 못했습니다. ({})": "Claude couldn't finish categorizing. ({})",
+    "LLM 서버 주소를 http://192.168.0.10:11434 형식으로 적어 주세요.": "Enter the LLM server address like http://192.168.0.10:11434.",
+    "이 주소에서 모델 목록을 찾을 수 없습니다. OpenAI 호환 API의 주소인지 확인해 주세요.":
+        "No model list was found at this address. Check that it's the address of an OpenAI-compatible API.",
+    "AI 사용 한도를 넘었습니다. 잠시 후 다시 하거나 제공사 콘솔에서 한도를 확인해 주세요.":
+        "The AI usage limit was exceeded. Try again later or check your limits in the provider's console.",
+    "AI 계정의 크레딧이 부족합니다.": "The AI account doesn't have enough credits.",
+    "AI가 요청을 처리하지 못했습니다. ({})": "The AI couldn't process the request. ({})",
+    "AI의 응답이 늦어 중단했습니다.": "The AI took too long to respond.",
+    "AI 서버에 연결할 수 없습니다. 주소와 네트워크 연결을 확인해 주세요.":
+        "Can't connect to the AI server. Check the address and the network connection.",
+    "AI를 호출하지 못했습니다.": "The request to the AI failed.",
+    "AI의 답을 읽지 못했습니다.": "The AI's answer couldn't be read.",
+    "AI가 분류를 마치지 못했습니다. ({})": "The AI couldn't finish categorizing. ({})",
     # 확장 프로그램
     "이 서버에는 확장 프로그램 파일이 없습니다.": "This server doesn't have the extension files.",
     "연결 코드가 맞지 않거나 시간이 지났습니다. 새 코드를 만들어 주세요.":

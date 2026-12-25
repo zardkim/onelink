@@ -12,7 +12,7 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', component: BoardView },
-    { path: '/settings', component: () => import('./views/SettingsView.vue') },
+    { path: '/settings/:section?', component: () => import('./views/SettingsView.vue') },
     { path: '/status', component: () => import('./views/StatusView.vue') },
     { path: '/duplicates', component: () => import('./views/DuplicatesView.vue') },
     { path: '/add', component: () => import('./views/AddView.vue') },

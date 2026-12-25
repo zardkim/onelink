@@ -9,9 +9,9 @@ from starlette.exceptions import HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
 
-from . import config, favicons, i18n, status
+from . import config, favicons, i18n, status, vault
 from .auth import DB, bearer
-from .db import migrate
+from .db import SessionLocal, migrate
 from .routers import account, admin, board, classify, duplicates, extension, transfer
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -25,12 +25,14 @@ HEADERS = {
     "Referrer-Policy": "same-origin",
 }
 LABELS = {"username": "아이디", "password": "비밀번호", "new": "새 비밀번호", "name": "이름",
-          "title": "이름", "url": "주소", "color": "색상", "api_key": "API 키"}
+          "title": "이름", "url": "주소", "color": "색상", "api_key": "API 키", "model": "모델"}
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     migrate()
+    with SessionLocal() as db:
+        vault.prepare(db)
     favicons.resume()
     status.start()
     yield

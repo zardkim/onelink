@@ -96,7 +96,7 @@
     "message": "Connection code"
   },
   "codeHint": {
-    "message": "In OneLink, go to Settings → Browser extension and click “Create connection code”."
+    "message": "In OneLink, go to Settings → App and extension and click “Create connection code”."
   },
   "connect": {
     "message": "Connect"

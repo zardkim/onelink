@@ -96,7 +96,7 @@
     "message": "연결 코드"
   },
   "codeHint": {
-    "message": "OneLink의 설정 → 브라우저 확장에서 ‘연결 코드 만들기’를 누르면 나옵니다."
+    "message": "OneLink의 설정 → 앱과 확장에서 ‘연결 코드 만들기’를 누르면 나옵니다."
   },
   "connect": {
     "message": "연결"

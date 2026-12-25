@@ -17,7 +17,8 @@ export interface Found { id: number; category_id: number; category: string; titl
 export interface DuplicateGroup { key: string; kind: 'same' | 'similar'; space: Space; items: { id: number; created_at: string }[] }
 export interface Device { id: number; name: string; created_at: string; last_used_at: string | null }
 export interface Suggestion { category_id: number | null; new_name: string | null; source: 'history' | 'rule' | 'ai' | null; can_ask: boolean }
-export interface AiSettings { enabled: boolean; model: string; has_key: boolean; models: { id: string; name: string }[]; last_error: string }
+export interface AiProvider { id: string; name: string; model: string; url: string; has_key: boolean; key_lost: boolean; models: { id: string; name: string }[] }
+export interface AiSettings { enabled: boolean; provider: string; providers: AiProvider[]; last_error: string }
 export interface ImportResult { added: number; duplicates: number; skipped: number; categories: number }
 
 export class ApiError extends Error {

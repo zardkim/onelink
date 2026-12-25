@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from app import ai, classify, favicons
+from app import ai, classify, favicons, vault
 
 from test_board import V, cat, mark
 
@@ -93,7 +93,6 @@ def claude(monkeypatch):
     server = ThreadingHTTPServer(("127.0.0.1", 0), Claude)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     monkeypatch.setenv("ANTHROPIC_BASE_URL", f"http://127.0.0.1:{server.server_port}")
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setattr(favicons, "describe", lambda *_: ("뜨개질 도안", "손뜨개 모음"))
     Claude.requests, Claude.stop, Claude.status, ai.last_error = [], "end_turn", 200, ""
     yield Claude
@@ -101,11 +100,15 @@ def claude(monkeypatch):
 
 
 def turn_on(c, key="sk-good", model="claude-opus-5-6"):
-    return c.put(f"{V}/admin/ai", json={"enabled": True, "model": model, "api_key": key})
+    return c.put(f"{V}/admin/ai", json={"provider": "claude", "model": model, "api_key": key})
 
 
 def ask(c, url="https://knit.example.com/a?token=secret", **extra):
     return c.post(f"{V}/bookmarks/suggest", json={"url": url, **extra}).json()
+
+
+def provider(r, name="claude"):
+    return next(p for p in r.json()["providers"] if p["id"] == name)
 
 
 def test_key_is_checked_and_never_returned(admin, other, claude):
@@ -113,15 +116,41 @@ def test_key_is_checked_and_never_returned(admin, other, claude):
     assert not admin.get(f"{V}/admin/ai").json()["enabled"]
     assert turn_on(admin, "키").status_code == 422
     r = turn_on(admin)
-    assert r.json()["has_key"] and "sk-good" not in r.text + admin.get(f"{V}/admin/settings").text
+    assert r.json()["enabled"] and provider(r)["has_key"]
+    assert "sk-good" not in r.text + admin.get(f"{V}/admin/settings").text + admin.get(f"{V}/admin/ai").text
     # 키를 보내지 않으면 저장된 것을 그대로 쓴다
-    r = admin.put(f"{V}/admin/ai", json={"enabled": True, "model": "claude-haiku-5-5"})
-    assert r.json()["has_key"] and r.json()["model"] == "claude-haiku-5-5"
-    assert other.get(f"{V}/admin/ai").status_code == 403 and turn_on(other).status_code == 403
-    assert admin.put(f"{V}/admin/ai", json={"enabled": False, "model": "claude-opus-5-6", "api_key": ""}).json()["has_key"] is False
+    r = turn_on(admin, "", "claude-haiku-5-5")
+    assert provider(r)["has_key"] and provider(r)["model"] == "claude-haiku-5-5"
+    for call in (lambda: other.get(f"{V}/admin/ai"), lambda: turn_on(other), lambda: other.delete(f"{V}/admin/ai"),
+                 lambda: other.delete(f"{V}/admin/ai/claude/key"),
+                 lambda: other.post(f"{V}/admin/ai/models", json={"provider": "local", "url": "http://a"})):
+        assert call().status_code == 403
+    assert not admin.delete(f"{V}/admin/ai").json()["enabled"]
+    assert turn_on(admin, "").json()["enabled"]
+    r = admin.delete(f"{V}/admin/ai/claude/key")
+    assert not r.json()["enabled"] and not provider(r)["has_key"]
 
 
-@pytest.mark.parametrize("model", list(ai.MODELS))
+def test_settings_from_before_other_providers(admin, claude):
+    """0.6.0에서 켜 둔 Claude 설정이 그대로 이어진다."""
+    from app.db import SessionLocal
+    from app.settings import get_text, put
+    with SessionLocal() as db:
+        for key, value in {"ai_enabled": "1", "ai_key": "sk-good", "ai_model": "claude-sonnet-5-6"}.items():
+            put(db, key, value)
+        db.commit()
+        vault.prepare(db)
+        saved = get_text(db, "ai_key")
+        assert saved.startswith("enc:") and "sk-good" not in saved
+        vault.prepare(db)
+        assert get_text(db, "ai_key") == saved  # 두 번 암호화하지 않는다
+    r = admin.get(f"{V}/admin/ai")
+    assert r.json()["enabled"] and r.json()["provider"] == "claude" and provider(r)["model"] == "claude-sonnet-5-6"
+    claude.answer = {"category": "new", "new_name": "뜨개질"}
+    assert ask(admin, ask=True)["new_name"] == "뜨개질"
+
+
+@pytest.mark.parametrize("model", list(ai.PROVIDERS["claude"].models))
 def test_ai_picks_category(admin, claude, model):
     hobby = cat(admin, "취미")
     assert ask(admin) == {"category_id": None, "new_name": None, "source": None, "can_ask": False}
