@@ -69,10 +69,10 @@ def site(port, monkeypatch):
     def resolve(host, *args, **kwargs):
         if host.endswith(".missing"):
             raise socket.gaierror("no such host")
-        return real("127.0.0.1" if host.endswith(".test") else host, *args, **kwargs)
+        return real("127.0.0.1" if host.endswith(".example") else host, *args, **kwargs)
 
     monkeypatch.setattr(socket, "getaddrinfo", resolve)
-    return lambda path, host="a.test": f"http://{host}:{port}{path}"
+    return lambda path, host="a.example": f"http://{host}:{port}{path}"
 
 
 @pytest.mark.parametrize("path, state", [
@@ -88,7 +88,7 @@ def test_connection_failures(site):
     assert "이름" in status.probe("http://x.missing/", False).reason
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
-        assert "거부" in status.probe(f"http://a.test:{s.getsockname()[1]}/", False).reason
+        assert "거부" in status.probe(f"http://a.example:{s.getsockname()[1]}/", False).reason
 
 
 def test_drip_is_cut_off(site):
@@ -116,7 +116,7 @@ def age(**delta):
 def test_sweep_checks_each_url_once(admin, other, site):
     for c in (admin, other):
         mark(c, cat(c), site("/shared"))
-    mark(admin, cat(admin), site("/code/404", "b.test"))
+    mark(admin, cat(admin), site("/code/404", "b.example"))
     assert not status.sweep()
     assert [p for _, p in seen].count("/shared") == 1
     assert rows(other)["shared"]["state"] == "ok" and rows(admin)["code/404"]["state"] == "gone"
@@ -214,3 +214,46 @@ def test_lan_switch_rechecks_and_tidy(admin, site, monkeypatch):
     status.tidy()
     with SessionLocal() as db:
         assert db.scalars(select(SiteCheck)).all() == []
+
+
+@pytest.fixture
+def cut(monkeypatch):
+    """이 이름들로는 접속할 수 없게 만든다."""
+    names, real = set(), socket.getaddrinfo
+
+    def resolve(host, *args, **kwargs):
+        if host in names:
+            raise socket.gaierror("no such host")
+        return real(host, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", resolve)
+    monkeypatch.setattr(status, "RECHECK", timedelta(0))
+    return names
+
+
+def fails():
+    with SessionLocal() as db:
+        return {c.url.split("//")[1].split(":")[0]: (c.state, c.fail_count) for c in db.scalars(select(SiteCheck))}
+
+
+@pytest.mark.parametrize("with_lan", [False, True])
+def test_outage_when_everything_is_due_together(admin, site, cut, with_lan):
+    a = cat(admin)
+    for host in ["a.example", "b.example"] + ["localhost"] * with_lan:
+        mark(admin, a, site("/", host))
+    status.sweep()
+    age(hours=7)
+    cut |= {"a.example", "b.example"}
+    status.sweep()
+    assert {k: v for k, v in fails().items() if k != "localhost"} == {"a.example": ("ok", 0), "b.example": ("ok", 0)}
+
+
+def test_single_failure_is_recorded_when_others_answer(admin, site, cut):
+    a = cat(admin)
+    for host in ("a.example", "b.example"):
+        mark(admin, a, site("/", host))
+    status.sweep()
+    age(hours=7)
+    cut.add("a.example")
+    status.sweep()
+    assert fails() == {"a.example": ("ok", 1), "b.example": ("ok", 0)}

@@ -8,7 +8,6 @@ from collections import defaultdict
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import timedelta
-from itertools import islice
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
@@ -16,6 +15,7 @@ import httpcore
 from sqlalchemy import and_, delete, exists, func, insert, or_, select, update
 
 from . import favicons
+from .classify import host_of, is_private
 from .db import SessionLocal, utcnow
 from .models import Bookmark, Category, SiteCheck, User
 from .safe_http import Blocked, FetchError, TooManyRedirects, fetch
@@ -164,13 +164,18 @@ def _host(url: str) -> str:
     return urlsplit(url).netloc.lower()
 
 
-def _server_offline(allow_lan: bool, tried: set[str]) -> bool:
-    """전부 실패했을 때, 얼마 전까지 정상이던 다른 사이트도 안 되면 이 서버의 인터넷이 끊긴 것으로 본다."""
+def _server_offline(allow_lan: bool, failed: list[str]) -> bool:
+    """인터넷 사이트가 하나도 응답하지 않았을 때, 이 서버의 인터넷이 끊긴 것인지 판단한다."""
     with SessionLocal() as db:
         good = db.scalars(select(SiteCheck.url).where(SiteCheck.state == "ok", SiteCheck.fail_count == 0)
-                          .order_by(SiteCheck.checked_at.desc()).limit(200))
-        others = list(islice({_host(u): u for u in good if _host(u) not in tried}.values(), 3))
-    return bool(others) and not any(probe(u, allow_lan).answered for u in others)
+                          .order_by(SiteCheck.checked_at.desc()).limit(500))
+        known = {_host(u): u for u in good if not is_private(host_of(u))}
+    tried = {_host(u) for u in failed}
+    others = [u for host, u in known.items() if host not in tried][:3]
+    if others:  # 이번에 검사하지 않은, 얼마 전까지 정상이던 사이트에 물어본다
+        return not any(probe(u, allow_lan).answered for u in others)
+    # 모두 함께 검사했다면, 정상이던 사이트 여럿이 동시에 죽는 것보다 서버 쪽 문제일 가능성이 크다.
+    return len(known.keys() & tried) >= 2
 
 
 def sweep() -> bool:
@@ -195,18 +200,20 @@ def sweep() -> bool:
             if result.state == "down" and not result.answered:
                 failed.append((url, result))
             else:
-                answered.append(result.answered)
+                if result.answered and not is_private(host_of(url)):
+                    answered.append(url)
                 record(url, result)
         return failed
 
-    answered: list[bool] = []
+    answered: list[str] = []  # 응답한 인터넷 사이트. 내부망은 인터넷이 끊겨도 응답하므로 세지 않는다.
     failures: list[tuple[str, Result]] = []
     with ThreadPoolExecutor(WORKERS, thread_name_prefix="check") as pool:
         for done in as_completed([pool.submit(run, group) for group in hosts.values()]):
             failures += done.result()
     if _stop.is_set():
         return False
-    if failures and not any(answered) and _server_offline(allow_lan, set(hosts)):
+    outside = [url for url, _ in failures if not is_private(host_of(url))]
+    if outside and not answered and _server_offline(allow_lan, outside):
         log.warning("이 서버의 인터넷 연결이 끊긴 것으로 보여 검사 결과를 버립니다.")
         with SessionLocal() as db:
             db.execute(update(SiteCheck).where(SiteCheck.requested).values(requested=False))
