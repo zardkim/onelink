@@ -12,6 +12,7 @@ export const router = createRouter({
   routes: [
     { path: '/', component: BoardView },
     { path: '/settings', component: () => import('./views/SettingsView.vue') },
+    { path: '/status', component: () => import('./views/StatusView.vue') },
     { path: '/add', component: () => import('./views/AddView.vue') },
     { path: '/login', component: AuthView, meta: { guest: true } },
     { path: '/signup', component: AuthView, meta: { guest: true } },

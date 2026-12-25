@@ -80,6 +80,8 @@ class UserUpdate(In):
 class ServerSettings(In):
     signup_enabled: bool
     allow_lan: bool
+    # 자동 검사 주기(시간). 0이면 끈다.
+    check_hours: Literal[0, 1, 6, 24]
 
 
 class CategoryCreate(In):
@@ -151,6 +153,7 @@ class BookmarkUpdate(In):
     url: Url | None = None
     title: Title | None = None
     is_favorite: bool | None = None
+    check_enabled: bool | None = None
 
 
 class BookmarkOrder(In):
@@ -166,6 +169,10 @@ class BookmarkOut(BaseModel):
     icon: str | None
     is_favorite: bool
     pending: bool
+    check_enabled: bool
+    state: Literal["ok", "limited", "gone", "down", "unknown"]
+    reason: str
+    checked_at: UtcTime | None
 
 
 class Board(BaseModel):

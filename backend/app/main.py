@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
 
-from . import config, favicons
+from . import config, favicons, status
 from .auth import DB, bearer
 from .db import migrate
 from .routers import account, admin, board, extension, transfer
@@ -31,7 +31,9 @@ LABELS = {"username": "아이디", "password": "비밀번호", "new": "새 비�
 async def lifespan(_: FastAPI):
     migrate()
     favicons.resume()
+    status.start()
     yield
+    status.stop()
 
 
 app = FastAPI(title="OneLink", version=config.VERSION, docs_url=None, redoc_url=None, openapi_url=None,

@@ -40,6 +40,10 @@ class Blocked(FetchError):
     pass
 
 
+class TooManyRedirects(FetchError):
+    pass
+
+
 @dataclass
 class Response:
     url: str
@@ -61,9 +65,38 @@ def is_allowed(address: str, allow_lan: bool) -> bool:
     return ip.is_global
 
 
+class _DeadlineStream(httpcore.NetworkStream):
+    """응답을 한 글자씩 흘려 보내며 작업 스레드를 붙잡아 두는 사이트를 끊는다."""
+
+    def __init__(self, inner: httpcore.NetworkStream, deadline: float):
+        self.inner, self.deadline = inner, deadline
+
+    def _left(self, timeout, error):
+        left = self.deadline - time.monotonic()
+        if left <= 0:
+            raise error("응답 시간이 초과되었습니다.")
+        return left if timeout is None else min(left, timeout)
+
+    def read(self, max_bytes, timeout=None):
+        return self.inner.read(max_bytes, self._left(timeout, httpcore.ReadTimeout))
+
+    def write(self, buffer, timeout=None):
+        self.inner.write(buffer, self._left(timeout, httpcore.WriteTimeout))
+
+    def close(self):
+        self.inner.close()
+
+    def start_tls(self, ssl_context, server_hostname=None, timeout=None):
+        left = self._left(timeout, httpcore.ConnectTimeout)
+        return _DeadlineStream(self.inner.start_tls(ssl_context, server_hostname, left), self.deadline)
+
+    def get_extra_info(self, info):
+        return self.inner.get_extra_info(info)
+
+
 class _GuardedBackend(httpcore.NetworkBackend):
-    def __init__(self, allow_lan: bool):
-        self.allow_lan = allow_lan
+    def __init__(self, allow_lan: bool, deadline: float):
+        self.allow_lan, self.deadline = allow_lan, deadline
         self.inner = httpcore.SyncBackend()
 
     def connect_tcp(self, host, port, timeout=None, local_address=None, socket_options=None):
@@ -78,7 +111,8 @@ class _GuardedBackend(httpcore.NetworkBackend):
         allowed.sort(key=lambda a: ":" in a)
         for index, address in enumerate(allowed[:3]):
             try:
-                return self.inner.connect_tcp(address, port, timeout, local_address, socket_options)
+                stream = self.inner.connect_tcp(address, port, timeout, local_address, socket_options)
+                return _DeadlineStream(stream, self.deadline)
             except (httpcore.ConnectError, httpcore.ConnectTimeout):
                 if index == min(len(allowed), 3) - 1:
                     raise
@@ -101,12 +135,13 @@ def _read(response, limit: int, deadline: float) -> bytes:
     return body[:limit]
 
 
-def fetch(url: str, *, allow_lan: bool, limit: int, accept: str = "*/*", seconds: float = 12) -> Response:
-    """본문은 limit 바이트까지만 읽는다. 어떤 실패든 FetchError로 알린다."""
+def fetch(url: str, *, allow_lan: bool, limit: int, accept: str = "*/*", seconds: float = 12,
+          method: str = "GET") -> Response:
+    """본문은 limit 바이트까지만 읽고, 0이면 읽지 않는다. 어떤 실패든 FetchError로 알린다."""
     deadline = time.monotonic() + seconds
     context = ssl.create_default_context(cafile=certifi.where())
     try:
-        with httpcore.ConnectionPool(ssl_context=context, network_backend=_GuardedBackend(allow_lan)) as pool:
+        with httpcore.ConnectionPool(ssl_context=context, network_backend=_GuardedBackend(allow_lan, deadline)) as pool:
             for _ in range(MAX_REDIRECTS + 1):
                 left = deadline - time.monotonic()
                 if left <= 0:
@@ -127,13 +162,14 @@ def fetch(url: str, *, allow_lan: bool, limit: int, accept: str = "*/*", seconds
                     "Accept-Language": "ko,en;q=0.8",
                 }
                 timeout = dict.fromkeys(("connect", "read", "write", "pool"), min(left, 6))
-                with pool.stream("GET", target, headers=headers, extensions={"timeout": timeout}) as response:
+                with pool.stream(method, target, headers=headers, extensions={"timeout": timeout}) as response:
                     got = {k.lower(): v.decode("latin-1") for k, v in response.headers}
                     if response.status in (301, 302, 303, 307, 308) and b"location" in got:
                         url = urljoin(url, got[b"location"])
                         continue
-                    return Response(url, response.status, got.get(b"content-type", ""), _read(response, limit, deadline))
-            raise FetchError("리다이렉트가 너무 많습니다.")
+                    return Response(url, response.status, got.get(b"content-type", ""),
+                                    _read(response, limit, deadline) if limit else b"")
+            raise TooManyRedirects("리다이렉트가 너무 많습니다.")
     except FetchError:
         raise
     except (httpcore.NetworkError, httpcore.TimeoutException, httpcore.ProtocolError,

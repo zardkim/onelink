@@ -4,9 +4,9 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 
-from .. import config, favicons, schemas
-from ..auth import DB, CurrentUser, WebOrExtensionUser
-from ..models import Bookmark, Category, Favicon, User
+from .. import config, favicons, schemas, status
+from ..auth import DB, CurrentUser, WebOrExtensionUser, check_all_limit, check_limit
+from ..models import Bookmark, Category, Favicon, SiteCheck, User
 from ..urls import InvalidUrl, clean, normalize
 
 router = APIRouter()
@@ -50,26 +50,31 @@ def _categories(db, user: User) -> list[Category]:
     ))
 
 
-def _out(b: Bookmark, digest: str | None) -> schemas.BookmarkOut:
+def _out(b: Bookmark, digest: str | None, check: SiteCheck | None) -> schemas.BookmarkOut:
+    check = check if b.check_enabled else None
     return schemas.BookmarkOut(
         id=b.id, category_id=b.category_id, title=b.title, url=b.url, is_favorite=b.is_favorite,
         icon=f"/api/v1/favicons/{digest}.png" if digest else None, pending=b.site_checked_at is None,
+        check_enabled=b.check_enabled, state=check.state if check else "unknown",
+        reason=check.reason if check else "", checked_at=check.checked_at if check else None,
     )
 
 
 def _one(db, b: Bookmark) -> schemas.BookmarkOut:
-    return _out(b, db.scalar(select(Favicon.content_hash).where(Favicon.id == b.favicon_id)))
+    digest = db.scalar(select(Favicon.content_hash).where(Favicon.id == b.favicon_id))
+    return _out(b, digest, db.get(SiteCheck, b.url, populate_existing=True))
 
 
 @router.get("/board", response_model=schemas.Board)
 def board(user: CurrentUser, db: DB):
     categories = _categories(db, user)
     rows = db.execute(
-        select(Bookmark, Favicon.content_hash).outerjoin(Favicon, Favicon.id == Bookmark.favicon_id)
+        select(Bookmark, Favicon.content_hash, SiteCheck)
+        .outerjoin(Favicon, Favicon.id == Bookmark.favicon_id).outerjoin(SiteCheck, SiteCheck.url == Bookmark.url)
         .where(Bookmark.user_id == user.id, Bookmark.category_id.in_([c.id for c in categories]))
         .order_by(Bookmark.category_id, Bookmark.position, Bookmark.id)
     )
-    return {"categories": categories, "bookmarks": [_out(b, digest) for b, digest in rows]}
+    return {"categories": categories, "bookmarks": [_out(*row) for row in rows]}
 
 
 # --- 카테고리 ---
@@ -201,6 +206,8 @@ def update_bookmark(bookmark_id: int, body: schemas.BookmarkUpdate, user: Curren
         row.category_id = target.id
     if body.is_favorite is not None:
         row.is_favorite = body.is_favorite
+    if body.check_enabled is not None:
+        row.check_enabled = body.check_enabled
     changed = body.url is not None and body.url != row.url
     if changed:
         row.url, row.normalized_url = body.url, normalize(body.url)
@@ -220,6 +227,31 @@ def update_bookmark(bookmark_id: int, body: schemas.BookmarkUpdate, user: Curren
 def delete_bookmark(bookmark_id: int, user: CurrentUser, db: DB):
     db.delete(_bookmark(db, user, bookmark_id))
     db.commit()
+
+
+# --- 상태 검사 ---
+
+@router.post("/bookmarks/{bookmark_id}/check", response_model=schemas.BookmarkOut)
+def check_bookmark(bookmark_id: int, user: CurrentUser, db: DB):
+    row = _bookmark(db, user, bookmark_id)
+    if not row.check_enabled:
+        raise HTTPException(409, "검사에서 제외한 사이트입니다.")
+    check_limit.hit(str(user.id))
+    db.commit()  # 접속을 기다리는 동안 DB 연결을 붙잡지 않는다
+    status.check_now(row.url)
+    return _one(db, row)
+
+
+@router.get("/status")
+def check_progress(user: CurrentUser, db: DB):
+    return {"waiting": status.waiting(db, user)}
+
+
+@router.post("/status/check-all", status_code=202)
+def check_all(user: CurrentUser, db: DB):
+    check_all_limit.hit(str(user.id))
+    status.request_all(db, user)
+    return {"waiting": status.waiting(db, user)}
 
 
 @router.get("/favicons/{digest}.png")

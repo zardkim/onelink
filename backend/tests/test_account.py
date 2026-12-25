@@ -31,7 +31,7 @@ def test_signup_is_optional_and_never_admin(admin):
     assert r.status_code == 201 and r.json()["role"] == "user"
     assert c.get(f"{V}/admin/users").status_code == 403
     assert c.post(f"{V}/auth/signup", json={"username": "GUEST", "password": PASSWORD}).status_code == 409
-    admin.put(f"{V}/admin/settings", json={"signup_enabled": False, "allow_lan": False})
+    admin.put(f"{V}/admin/settings", json={"signup_enabled": False, "allow_lan": False, "check_hours": 6})
     assert TestClient(app).post(f"{V}/auth/signup", json={"username": "late", "password": PASSWORD}).status_code == 403
     assert c.get(f"{V}/auth/me").status_code == 200  # 이미 가입한 사람은 계속 쓴다
     assert admin.post(f"{V}/admin/users", json={"username": "added", "password": PASSWORD}).status_code == 201

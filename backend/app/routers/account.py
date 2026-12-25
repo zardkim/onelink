@@ -11,7 +11,7 @@ from ..auth import (
     is_https, login_limit, signup_limit, start_session, username_key,
 )
 from ..models import User
-from ..settings import get_bool, set_bool
+from ..settings import get_bool, put
 
 router = APIRouter()
 _setup_lock = threading.Lock()
@@ -46,7 +46,7 @@ def setup(body: schemas.Setup, request: Request, response: Response, db: DB):
         if not needs_setup(db):
             raise HTTPException(409, "이미 관리자 계정이 있습니다.")
         user = create_user(db, body.username, body.password, "admin")
-        set_bool(db, "signup_enabled", body.signup_enabled)
+        put(db, "signup_enabled", body.signup_enabled)
         db.commit()
     start_session(db, user, request, response)
     return user

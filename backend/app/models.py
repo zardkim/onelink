@@ -98,9 +98,25 @@ class Bookmark(Base):
     # 확장이 알려 준 아이콘 주소. 서버가 페이지를 읽지 못할 때 쓴다.
     icon_hint: Mapped[str | None] = mapped_column(Text)
     site_checked_at: Mapped[datetime | None]
+    check_enabled: Mapped[bool] = mapped_column(default=True, server_default="1")
     is_favorite: Mapped[bool] = mapped_column(default=False)
     position: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class SiteCheck(Base):
+    """주소별 마지막 검사 결과. 여러 사용자가 같은 주소를 등록해도 한 번만 검사한다."""
+
+    __tablename__ = "site_checks"
+
+    url: Mapped[str] = mapped_column(Text, primary_key=True)
+    state: Mapped[str] = mapped_column(String(10), default="unknown")  # ok, limited, gone, down, unknown
+    reason: Mapped[str] = mapped_column(String(200), default="")
+    fail_count: Mapped[int] = mapped_column(default=0)
+    # 사용자가 검사를 요청했지만 아직 하지 않았다
+    requested: Mapped[bool] = mapped_column(default=False)
+    checked_at: Mapped[datetime | None]
+    changed_at: Mapped[datetime | None]
 
 
 class Setting(Base):

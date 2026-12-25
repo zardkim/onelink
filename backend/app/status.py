@@ -1,0 +1,251 @@
+"""등록한 사이트에 접속되는지 확인한다. 결과는 '이 서버에서 본 상태'다."""
+
+import logging
+import socket
+import ssl
+import threading
+from collections import defaultdict
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import timedelta
+from itertools import islice
+from typing import NamedTuple
+from urllib.parse import urlsplit
+
+import httpcore
+from sqlalchemy import and_, delete, exists, func, insert, or_, select, update
+
+from . import favicons
+from .db import SessionLocal, utcnow
+from .models import Bookmark, Category, SiteCheck, User
+from .safe_http import Blocked, FetchError, TooManyRedirects, fetch
+from .settings import get_bool, get_int
+
+log = logging.getLogger("onelink.status")
+WORKERS = 10
+SECONDS = 10
+RECHECK = timedelta(minutes=5)
+ICON_AGE = timedelta(days=30)
+BATCH = 100
+PER_HOST = 10  # 한 사이트의 주소가 많아도 다른 사이트가 오래 기다리지 않게 나눠서 한다
+
+
+class Result(NamedTuple):
+    state: str
+    reason: str
+    answered: bool  # 사이트가 어떤 식으로든 응답했다
+
+
+def _causes(exc: BaseException | None) -> Iterator[BaseException]:
+    while exc:
+        yield exc
+        exc = exc.__cause__ or exc.__context__
+
+
+def _why(exc: FetchError) -> str:
+    causes = list(_causes(exc))
+    if any(isinstance(c, ssl.SSLCertVerificationError) for c in causes):
+        return "인증서에 문제가 있습니다"
+    if any(isinstance(c, socket.gaierror) for c in causes):
+        return "사이트 이름을 찾을 수 없습니다"
+    if any(isinstance(c, (httpcore.TimeoutException, TimeoutError)) for c in causes) or "초과" in str(exc):
+        return "응답이 없습니다"
+    if any(isinstance(c, ConnectionRefusedError) for c in causes):
+        return "연결을 거부했습니다"
+    return "연결할 수 없습니다"
+
+
+def _judge(code: int) -> Result:
+    if code in (404, 410):
+        return Result("gone", f"페이지가 없습니다 ({code})", True)
+    if 500 <= code < 600:
+        return Result("down", f"사이트 오류 ({code})", True)
+    if code >= 400:
+        return Result("limited", f"로그인이 필요하거나 서버의 접속을 막습니다 ({code})", True)
+    return Result("ok", "", True)
+
+
+def probe(url: str, allow_lan: bool) -> Result:
+    # HEAD를 제대로 처리하지 못하는 사이트가 많아, 정상이 아니면 GET의 결과로 판단한다.
+    for method in ("HEAD", "GET"):
+        try:
+            result = _judge(fetch(url, allow_lan=allow_lan, limit=0, accept="text/html,*/*;q=0.5",
+                                  seconds=SECONDS, method=method).status)
+        except Blocked:
+            return Result("unknown", "보안 정책상 서버가 접속하지 않는 주소입니다", False)
+        except TooManyRedirects:  # 로그인 쿠키가 없으면 제자리를 도는 사이트가 많다
+            result = Result("limited", "로그인이 필요한 사이트로 보입니다", True)
+        except FetchError as exc:
+            result = Result("down", _why(exc), False)
+        if result.state == "ok":
+            break
+    return result
+
+
+def record(url: str, result: Result, manual: bool = False) -> None:
+    with SessionLocal() as db:
+        db.execute(insert(SiteCheck).prefix_with("OR IGNORE").values(
+            url=url, state="unknown", reason="", fail_count=0, requested=False))
+        row = db.get(SiteCheck, url)
+        state, reason = result.state, result.reason
+        row.fail_count = row.fail_count + 1 if state == "down" else 0
+        if state == "down" and row.fail_count == 1 and not manual:
+            # 잠깐의 끊김일 수 있어 5분 뒤 다시 확인할 때까지 이전 상태를 둔다.
+            state, reason = row.state, row.reason
+        elif state == "down":
+            row.fail_count = max(row.fail_count, 2)
+        if state != row.state:
+            row.changed_at = utcnow()
+        row.state, row.reason, row.requested, row.checked_at = state, reason, False, utcnow()
+        db.commit()
+
+
+def check_now(url: str) -> None:
+    with SessionLocal() as db:
+        allow_lan = get_bool(db, "allow_lan")
+    record(url, probe(url, allow_lan), manual=True)
+
+
+# --- 검사할 주소 고르기 ---
+
+def _watched(*where):
+    """검사 대상 주소. 숨긴 업무 공간과 중지된 사용자의 것은 뺀다."""
+    return (
+        select(Bookmark.url).distinct().join(Category, Category.id == Bookmark.category_id)
+        .join(User, User.id == Bookmark.user_id).outerjoin(SiteCheck, SiteCheck.url == Bookmark.url)
+        .where(User.is_active, Bookmark.check_enabled, or_(Category.space == "personal", User.work_enabled), *where)
+    )
+
+
+def _due(db):
+    hours, now = get_int(db, "check_hours"), utcnow()
+    rules = [SiteCheck.requested, and_(SiteCheck.fail_count == 1, SiteCheck.checked_at < now - RECHECK)]
+    if hours:
+        rules += [SiteCheck.checked_at.is_(None), SiteCheck.checked_at < now - timedelta(hours=hours)]
+    return or_(*rules)
+
+
+def waiting(db, user: User) -> int:
+    urls = _watched(_due(db), Bookmark.user_id == user.id).subquery()
+    return db.scalar(select(func.count()).select_from(urls))
+
+
+def request_all(db, user: User) -> None:
+    urls = list(db.scalars(_watched(Bookmark.user_id == user.id)))
+    if urls:
+        db.execute(insert(SiteCheck).prefix_with("OR IGNORE"), [
+            {"url": u, "state": "unknown", "reason": "", "fail_count": 0, "requested": True} for u in urls])
+    db.execute(update(SiteCheck).where(SiteCheck.url.in_(_watched(Bookmark.user_id == user.id))).values(requested=True))
+    db.commit()
+    _wake.set()
+
+
+def forget_lan(db) -> None:
+    """내부망 접속 설정이 바뀌면 이전 결과가 맞지 않으므로 다시 검사한다."""
+    db.execute(update(SiteCheck).values(requested=True))
+    _wake.set()
+
+
+# --- 예약 검사 ---
+
+_wake = threading.Event()
+_stop = threading.Event()
+_thread: threading.Thread | None = None
+
+
+def _host(url: str) -> str:
+    return urlsplit(url).netloc.lower()
+
+
+def _server_offline(allow_lan: bool, tried: set[str]) -> bool:
+    """전부 실패했을 때, 얼마 전까지 정상이던 다른 사이트도 안 되면 이 서버의 인터넷이 끊긴 것으로 본다."""
+    with SessionLocal() as db:
+        good = db.scalars(select(SiteCheck.url).where(SiteCheck.state == "ok", SiteCheck.fail_count == 0)
+                          .order_by(SiteCheck.checked_at.desc()).limit(200))
+        others = list(islice({_host(u): u for u in good if _host(u) not in tried}.values(), 3))
+    return bool(others) and not any(probe(u, allow_lan).answered for u in others)
+
+
+def sweep() -> bool:
+    """차례가 된 주소를 한 묶음 검사한다. 이어서 할 것이 남았으면 True."""
+    with SessionLocal() as db:
+        urls = list(db.scalars(_watched(_due(db)).limit(BATCH + 1)))
+        allow_lan = get_bool(db, "allow_lan")
+    if not urls:
+        return False
+    hosts: dict[str, list[str]] = defaultdict(list)
+    for url in urls[:BATCH]:
+        if len(hosts[_host(url)]) < PER_HOST:
+            hosts[_host(url)].append(url)
+
+    def run(group: list[str]) -> list[tuple[str, Result]]:
+        failed = []
+        for url in group:
+            if _stop.is_set():
+                break
+            result = probe(url, allow_lan)
+            # 연결 실패는 서버 쪽 문제일 수도 있어 묶음이 끝난 뒤 판단한다.
+            if result.state == "down" and not result.answered:
+                failed.append((url, result))
+            else:
+                answered.append(result.answered)
+                record(url, result)
+        return failed
+
+    answered: list[bool] = []
+    failures: list[tuple[str, Result]] = []
+    with ThreadPoolExecutor(WORKERS, thread_name_prefix="check") as pool:
+        for done in as_completed([pool.submit(run, group) for group in hosts.values()]):
+            failures += done.result()
+    if _stop.is_set():
+        return False
+    if failures and not any(answered) and _server_offline(allow_lan, set(hosts)):
+        log.warning("이 서버의 인터넷 연결이 끊긴 것으로 보여 검사 결과를 버립니다.")
+        with SessionLocal() as db:
+            db.execute(update(SiteCheck).where(SiteCheck.requested).values(requested=False))
+            db.commit()
+        _stop.wait(RECHECK.total_seconds())
+        return False
+    for url, result in failures:
+        record(url, result)
+    return len(urls) > sum(map(len, hosts.values()))
+
+
+def tidy() -> None:
+    """쓰지 않는 결과를 지우고, 오래된 아이콘을 조금씩 다시 가져온다."""
+    with SessionLocal() as db:
+        db.execute(delete(SiteCheck).where(~exists().where(Bookmark.url == SiteCheck.url)))
+        db.commit()
+        old = select(Bookmark.id).where(Bookmark.site_checked_at < utcnow() - ICON_AGE)
+        for bookmark_id in db.scalars(old.order_by(Bookmark.site_checked_at).limit(50)):
+            favicons.enqueue(bookmark_id)
+
+
+def _loop() -> None:
+    next_tidy = utcnow()
+    while not _stop.is_set():
+        _wake.clear()
+        more = False
+        try:
+            more = sweep()
+            if utcnow() >= next_tidy:
+                next_tidy = utcnow() + timedelta(hours=1)
+                tidy()
+        except Exception:
+            log.exception("상태 검사를 마치지 못함")
+        if not more:
+            _wake.wait(30)
+
+
+def start() -> None:
+    global _thread
+    _stop.clear()
+    _thread = threading.Thread(target=_loop, name="status", daemon=True)
+    _thread.start()
+
+
+def stop() -> None:
+    _stop.set()
+    _wake.set()
+    if _thread:
+        _thread.join(SECONDS)

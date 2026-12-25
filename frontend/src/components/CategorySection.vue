@@ -3,7 +3,8 @@ import { computed, ref } from 'vue';
 import type { Bookmark, Category } from '../api';
 import { shift } from '../ordering';
 import { useSortable } from '../sortable';
-import { change } from '../store';
+import { STATES } from '../states';
+import { change, checkSite } from '../store';
 import MoreMenu, { type MenuItem } from './MoreMenu.vue';
 import SiteIcon from './SiteIcon.vue';
 
@@ -31,6 +32,8 @@ function menu(b: Bookmark): MenuItem[] {
     { label: '수정', run: () => emit('edit', b) },
     { label: b.is_favorite ? '즐겨찾기에서 빼기' : '즐겨찾기에 추가', run: () => change('PATCH', `/bookmarks/${b.id}`, { is_favorite: !b.is_favorite }) },
     ...(props.searching ? [] : order),
+    ...(b.check_enabled ? [{ label: '접속 확인', run: () => checkSite(b) }] : []),
+    { label: b.check_enabled ? '접속 확인에서 제외' : '접속 확인에 포함', run: () => change('PATCH', `/bookmarks/${b.id}`, { check_enabled: !b.check_enabled }) },
     { label: '삭제', bad: true, run: () => emit('remove', b) },
   ];
 }
@@ -51,9 +54,10 @@ function menu(b: Bookmark): MenuItem[] {
     </div>
     <ul ref="list" :data-category="category.id" class="min-h-3 md:block" :class="{ hidden: !open }">
       <li v-for="b in bookmarks" :key="b.id" :data-id="b.id" class="row flex items-center rounded-lg hover:bg-soft md:-ml-1.5 md:pl-1.5">
-        <a :href="b.url" target="_blank" rel="noopener noreferrer" draggable="false" :title="b.title" class="flex min-h-[46px] min-w-0 flex-1 items-center gap-2.5 md:min-h-[38px]">
+        <a :href="b.url" target="_blank" rel="noopener noreferrer" draggable="false" :title="b.reason ? `${b.title}\n${b.reason}` : b.title" class="flex min-h-[46px] min-w-0 flex-1 items-center gap-2.5 md:min-h-[38px]">
           <SiteIcon :bookmark="b" :size="20" />
           <span class="truncate">{{ b.title }}</span>
+          <span v-if="STATES[b.state]" class="ml-auto flex-none text-[13px] font-medium" :class="STATES[b.state]!.color">{{ STATES[b.state]!.label }}</span>
         </a>
         <MoreMenu :label="`${b.title} 메뉴`" :items="menu(b)" />
       </li>

@@ -76,6 +76,7 @@ async function logOut() {
     notify(e);
   }
 }
+const HOURS = [[1, '1시간마다'], [6, '6시간마다'], [24, '하루에 한 번'], [0, '끄기']] as const;
 const checked = (e: Event) => (e.target as HTMLInputElement).checked;
 </script>
 
@@ -111,6 +112,9 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
       <p class="text-muted">{{ store.me?.work_enabled ? '메인 화면 위쪽에 개인·업무 전환 버튼이 나타납니다.' : '꺼도 업무 북마크는 지워지지 않고 숨겨집니다.' }}</p>
     </SettingsSection>
 
+    <SettingsSection title="사이트 상태" text="등록한 사이트에 접속되는지 확인합니다.">
+      <div><RouterLink to="/status" class="btn">사이트 상태 보기</RouterLink></div>
+    </SettingsSection>
     <ExtensionSettings />
     <TransferSettings />
 
@@ -129,9 +133,15 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
         </ul>
         <div><button type="button" class="btn" @click="dialog = { kind: 'add' }">사용자 추가</button></div>
       </SettingsSection>
+      <SettingsSection title="상태 자동 확인" text="관리자에게만 보입니다.">
+        <div role="group" aria-label="확인 주기" class="flex flex-wrap gap-2">
+          <button v-for="[hours, name] in HOURS" :key="hours" type="button" class="chip" :aria-pressed="server.check_hours === hours" @click="setServer({ check_hours: hours })">{{ name }}</button>
+        </div>
+        <p class="text-muted">{{ server.check_hours ? '모든 사용자의 사이트를 이 주기로 확인합니다.' : '사용자가 직접 확인할 때만 접속합니다.' }}</p>
+      </SettingsSection>
       <SettingsSection title="내부망 접속" text="관리자에게만 보입니다.">
-        <label class="flex min-h-11 items-center gap-3.5 font-medium"><input type="checkbox" class="check" :checked="server.allow_lan" @change="setServer({ allow_lan: checked($event) })" />공유기·NAS 같은 내부망 사이트의 제목과 아이콘 가져오기</label>
-        <p class="text-muted">켜면 모든 사용자가 등록한 내부망 주소에 이 서버가 접속합니다. 믿을 수 있는 사람만 쓸 때 켜세요.</p>
+        <label class="flex min-h-11 items-center gap-3.5 font-medium"><input type="checkbox" class="check" :checked="server.allow_lan" @change="setServer({ allow_lan: checked($event) })" />공유기·NAS 같은 내부망 사이트에도 접속</label>
+        <p class="text-muted">켜면 모든 사용자가 등록한 내부망 주소에 이 서버가 접속해 제목과 아이콘을 가져오고 상태를 확인합니다. 믿을 수 있는 사람만 쓸 때 켜세요.</p>
       </SettingsSection>
     </template>
   </main>

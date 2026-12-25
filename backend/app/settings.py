@@ -2,13 +2,23 @@ from sqlalchemy.orm import Session
 
 from .models import Setting
 
-DEFAULTS = {"signup_enabled": False, "allow_lan": False}
+# 값의 종류는 기본값을 따른다. 비밀 값은 여기 넣지 않는다(관리자 화면에 그대로 나간다).
+DEFAULTS: dict[str, bool | int] = {"signup_enabled": False, "allow_lan": False, "check_hours": 6}
+
+
+def get_text(db: Session, key: str) -> str | None:
+    row = db.get(Setting, key)
+    return row.value if row else None
+
+
+def get_int(db: Session, key: str) -> int:
+    value = get_text(db, key)
+    return int(DEFAULTS[key]) if value is None else int(value)
 
 
 def get_bool(db: Session, key: str) -> bool:
-    row = db.get(Setting, key)
-    return row.value == "1" if row else DEFAULTS[key]
+    return bool(get_int(db, key))
 
 
-def set_bool(db: Session, key: str, value: bool) -> None:
-    db.merge(Setting(key=key, value="1" if value else "0"))
+def put(db: Session, key: str, value: bool | int | str) -> None:
+    db.merge(Setting(key=key, value=value if isinstance(value, str) else str(int(value))))

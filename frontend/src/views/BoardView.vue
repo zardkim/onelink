@@ -35,6 +35,10 @@ const sections = computed(() =>
     .map((category) => ({ category, bookmarks: matches.value.filter((b) => b.category_id === category.id) }))
     .filter((s) => !searching.value || s.bookmarks.length),
 );
+const broken = computed(() => {
+  const here = new Set(categories.value.map((c) => c.id));
+  return (store.board?.bookmarks ?? []).filter((b) => (b.state === 'gone' || b.state === 'down') && here.has(b.category_id)).length;
+});
 const favorites = computed(() => {
   const here = new Set(categories.value.map((c) => c.id));
   return (store.board?.bookmarks ?? []).filter((b) => b.is_favorite && here.has(b.category_id));
@@ -95,6 +99,7 @@ onBeforeUnmount(() => removeEventListener('keydown', shortcut));
       </a>
     </nav>
 
+    <RouterLink v-if="broken && !searching" to="/status" class="mb-4 inline-flex min-h-11 items-center font-semibold text-accent md:mb-6">열리지 않는 사이트 {{ broken }}개 확인하기</RouterLink>
     <div ref="grid" class="gap-x-9 md:columns-[250px]">
       <CategorySection
         v-for="s in sections" :key="s.category.id" :category="s.category" :bookmarks="s.bookmarks" :searching="searching"

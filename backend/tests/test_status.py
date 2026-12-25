@@ -1,0 +1,215 @@
+import socket
+import threading
+import time
+from datetime import timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import pytest
+from sqlalchemy import select, update
+
+from app import favicons, safe_http, status
+from app.db import SessionLocal, utcnow
+from app.models import Bookmark, SiteCheck, User
+from app.safe_http import FetchError, fetch
+
+from test_board import V, cat, mark
+
+seen: list[tuple[str, str]] = []
+
+
+class Site(BaseHTTPRequestHandler):
+    def reply(self, code, **headers):
+        self.send_response(code)
+        for key, value in headers.items():
+            self.send_header(key.replace("_", "-"), value)
+        self.end_headers()
+
+    def answer(self):
+        path = self.path
+        seen.append((self.command, path))
+        if path.startswith("/code/"):
+            return self.reply(int(path.split("/")[2]), Content_Length="0")
+        if path == "/no-head":
+            return self.reply(405 if self.command == "HEAD" else 200, Content_Encoding="br", Content_Length="0")
+        if path == "/moved":
+            return self.reply(302, Location="/code/404")
+        if path == "/loop":
+            return self.reply(302, Location="/loop")
+        if path == "/drip":
+            try:
+                for _ in range(200):
+                    self.wfile.write(b"H")
+                    time.sleep(0.05)
+            except OSError:
+                pass
+            return
+        self.reply(200, Content_Length="0")
+
+    do_GET = do_HEAD = answer
+
+    def log_message(self, *_):
+        pass
+
+
+@pytest.fixture(scope="module")
+def port():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Site)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield server.server_port
+    server.shutdown()
+
+
+@pytest.fixture
+def site(port, monkeypatch):
+    seen.clear()
+    monkeypatch.setattr(safe_http, "is_allowed", lambda *_: True)
+    monkeypatch.setattr(status, "SECONDS", 1)
+    real = socket.getaddrinfo
+
+    def resolve(host, *args, **kwargs):
+        if host.endswith(".missing"):
+            raise socket.gaierror("no such host")
+        return real("127.0.0.1" if host.endswith(".test") else host, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", resolve)
+    return lambda path, host="a.test": f"http://{host}:{port}{path}"
+
+
+@pytest.mark.parametrize("path, state", [
+    ("/", "ok"), ("/no-head", "ok"), ("/code/204", "ok"), ("/code/401", "limited"), ("/code/403", "limited"),
+    ("/code/429", "limited"), ("/code/999", "limited"), ("/loop", "limited"), ("/code/404", "gone"),
+    ("/code/410", "gone"), ("/moved", "gone"), ("/code/500", "down"), ("/code/503", "down"), ("/drip", "down"),
+])
+def test_states(site, path, state):
+    assert status.probe(site(path), False).state == state
+
+
+def test_connection_failures(site):
+    assert "이름" in status.probe("http://x.missing/", False).reason
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        assert "거부" in status.probe(f"http://a.test:{s.getsockname()[1]}/", False).reason
+
+
+def test_drip_is_cut_off(site):
+    started = time.monotonic()
+    with pytest.raises(FetchError):
+        fetch(site("/drip"), allow_lan=True, limit=0, seconds=0.5)
+    assert time.monotonic() - started < 2
+
+
+def test_blocked_address_is_unknown():
+    result = status.probe("http://127.0.0.1/", True)
+    assert result.state == "unknown" and "보안" in result.reason
+
+
+def rows(c):
+    return {b["url"].split("/", 3)[3]: b for b in c.get(f"{V}/board").json()["bookmarks"]}
+
+
+def age(**delta):
+    with SessionLocal() as db:
+        db.execute(update(SiteCheck).values(checked_at=utcnow() - timedelta(**delta)))
+        db.commit()
+
+
+def test_sweep_checks_each_url_once(admin, other, site):
+    for c in (admin, other):
+        mark(c, cat(c), site("/shared"))
+    mark(admin, cat(admin), site("/code/404", "b.test"))
+    assert not status.sweep()
+    assert [p for _, p in seen].count("/shared") == 1
+    assert rows(other)["shared"]["state"] == "ok" and rows(admin)["code/404"]["state"] == "gone"
+    seen.clear()
+    status.sweep()
+    assert seen == []  # 아직 다음 차례가 아니다
+    age(hours=7)
+    status.sweep()
+    assert len(seen) == 3
+
+
+def test_down_needs_two_failures(admin, site):
+    b = mark(admin, cat(admin), site("/code/500"))
+    status.sweep()
+    assert rows(admin)["code/500"]["state"] == "unknown"
+    age(minutes=6)
+    status.sweep()
+    row = rows(admin)["code/500"]
+    assert row["state"] == "down" and "500" in row["reason"] and row["checked_at"].endswith("Z")
+    admin.patch(f"{V}/bookmarks/{b}", json={"url": site("/")})
+    assert rows(admin)[""]["state"] == "unknown"  # 주소를 고치면 이전 결과는 보이지 않는다
+
+
+def test_manual_check_and_exclude(admin, other, site):
+    b = mark(admin, cat(admin), site("/code/500"))
+    assert admin.post(f"{V}/bookmarks/{b}/check").json()["state"] == "down"
+    assert other.post(f"{V}/bookmarks/{b}/check").status_code == 404
+    assert admin.patch(f"{V}/bookmarks/{b}", json={"check_enabled": False}).json()["state"] == "unknown"
+    assert admin.post(f"{V}/bookmarks/{b}/check").status_code == 409
+    age(hours=48)
+    seen.clear()
+    status.sweep()
+    assert seen == []
+
+
+def test_check_all_only_mine_and_works_when_schedule_is_off(admin, other, site):
+    settings = {"signup_enabled": True, "allow_lan": False, "check_hours": 0}
+    assert admin.put(f"{V}/admin/settings", json=settings).status_code == 200
+    mark(admin, cat(admin), site("/mine"))
+    mark(other, cat(other), site("/theirs"))
+    status.sweep()
+    assert seen == []
+    assert admin.post(f"{V}/status/check-all").json() == {"waiting": 1}
+    status.sweep()
+    assert {p for _, p in seen} == {"/mine"}
+    assert admin.get(f"{V}/status").json() == {"waiting": 0}
+
+
+def test_hidden_work_space_and_stopped_user_are_skipped(admin, other, site):
+    admin.patch(f"{V}/me/settings", json={"work_enabled": True})
+    mark(admin, cat(admin, space="work"), site("/work"))
+    admin.patch(f"{V}/me/settings", json={"work_enabled": False})
+    mark(other, cat(other), site("/stopped"))
+    with SessionLocal() as db:
+        db.execute(update(User).where(User.username == "guest").values(is_active=False))
+        db.commit()
+    status.sweep()
+    assert seen == []
+
+
+def test_server_offline_keeps_old_states(admin, site, monkeypatch):
+    a = cat(admin)
+    mark(admin, a, site("/good"))
+    status.sweep()
+    mark(admin, a, "http://x.missing/new")
+    # 다른 사이트는 여전히 되므로 진짜 장애다
+    status.sweep()
+    with SessionLocal() as db:
+        assert db.get(SiteCheck, "http://x.missing/new").fail_count == 1
+    mark(admin, a, "http://y.missing/other")
+    monkeypatch.setattr(status, "RECHECK", timedelta(0))
+    real = status.probe
+    monkeypatch.setattr(status, "probe", lambda *_: status.Result("down", "연결할 수 없습니다", False))
+    status.sweep()
+    with SessionLocal() as db:
+        assert db.get(SiteCheck, "http://y.missing/other") is None
+        assert db.get(SiteCheck, "http://x.missing/new").fail_count == 1
+    monkeypatch.setattr(status, "probe", real)
+
+
+def test_lan_switch_rechecks_and_tidy(admin, site, monkeypatch):
+    b = mark(admin, cat(admin), site("/"))
+    status.sweep()
+    admin.put(f"{V}/admin/settings", json={"signup_enabled": False, "allow_lan": True, "check_hours": 6})
+    assert admin.get(f"{V}/status").json() == {"waiting": 1}
+    queued = []
+    monkeypatch.setattr(favicons, "enqueue", queued.append)
+    with SessionLocal() as db:
+        db.execute(update(Bookmark).values(site_checked_at=utcnow() - timedelta(days=31)))
+        db.commit()
+    status.tidy()
+    assert queued == [b]
+    admin.delete(f"{V}/bookmarks/{b}")
+    status.tidy()
+    with SessionLocal() as db:
+        assert db.scalars(select(SiteCheck)).all() == []

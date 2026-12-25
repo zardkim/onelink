@@ -172,6 +172,8 @@ class RateLimit:
 login_limit = RateLimit(10, 300)
 signup_limit = RateLimit(20, 3600)
 pairing_limit = RateLimit(20, 300)
+check_limit = RateLimit(60, 300)
+check_all_limit = RateLimit(5, 600)
 
 
 def client_ip(request: Request) -> str:
