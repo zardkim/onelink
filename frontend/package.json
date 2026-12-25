@@ -1,0 +1,28 @@
+{
+  "name": "onelink-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "check": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-sans-kr": "^5.3.1",
+    "sortablejs": "^1.15.7",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/sortablejs": "^1.15.9",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.4"
+  }
+}

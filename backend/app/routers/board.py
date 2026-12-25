@@ -1,0 +1,226 @@
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
+from sqlalchemy import func, select
+
+from .. import config, favicons, schemas
+from ..auth import DB, CurrentUser
+from ..models import Bookmark, Category, Favicon, User
+from ..urls import InvalidUrl, clean, normalize
+
+router = APIRouter()
+
+
+# --- 소유자 확인: 남의 항목은 없는 것과 똑같이 404로 답한다. ---
+
+def _category(db, user: User, category_id: int) -> Category:
+    row = db.scalar(select(Category).where(Category.id == category_id, Category.user_id == user.id))
+    if not row or (row.space == "work" and not user.work_enabled):
+        raise HTTPException(404, "카테고리를 찾을 수 없습니다.")
+    return row
+
+
+def _bookmark(db, user: User, bookmark_id: int) -> Bookmark:
+    row = db.scalar(select(Bookmark).where(Bookmark.id == bookmark_id, Bookmark.user_id == user.id))
+    if not row:
+        raise HTTPException(404, "북마크를 찾을 수 없습니다.")
+    _category(db, user, row.category_id)
+    return row
+
+
+def _check_space(user: User, space: str) -> None:
+    if space == "work" and not user.work_enabled:
+        raise HTTPException(403, "설정에서 업무 공간을 먼저 켜 주세요.")
+
+
+def _next(db, column, *where) -> int:
+    last = db.scalar(select(func.max(column)).where(*where))
+    return 0 if last is None else last + 1
+
+
+def _spaces(user: User) -> list[str]:
+    return ["personal", "work"] if user.work_enabled else ["personal"]
+
+
+def _categories(db, user: User) -> list[Category]:
+    return list(db.scalars(
+        select(Category).where(Category.user_id == user.id, Category.space.in_(_spaces(user)))
+        .order_by(Category.space, Category.position, Category.id)
+    ))
+
+
+def _out(b: Bookmark, digest: str | None) -> schemas.BookmarkOut:
+    return schemas.BookmarkOut(
+        id=b.id, category_id=b.category_id, title=b.title, url=b.url, is_favorite=b.is_favorite,
+        icon=f"/api/v1/favicons/{digest}.png" if digest else None, pending=b.site_checked_at is None,
+    )
+
+
+def _one(db, b: Bookmark) -> schemas.BookmarkOut:
+    return _out(b, db.scalar(select(Favicon.content_hash).where(Favicon.id == b.favicon_id)))
+
+
+@router.get("/board", response_model=schemas.Board)
+def board(user: CurrentUser, db: DB):
+    categories = _categories(db, user)
+    rows = db.execute(
+        select(Bookmark, Favicon.content_hash).outerjoin(Favicon, Favicon.id == Bookmark.favicon_id)
+        .where(Bookmark.user_id == user.id, Bookmark.category_id.in_([c.id for c in categories]))
+        .order_by(Bookmark.category_id, Bookmark.position, Bookmark.id)
+    )
+    return {"categories": categories, "bookmarks": [_out(b, digest) for b, digest in rows]}
+
+
+# --- 카테고리 ---
+
+@router.get("/categories", response_model=list[schemas.CategoryOut])
+def categories(user: CurrentUser, db: DB):
+    return _categories(db, user)
+
+
+@router.post("/categories", status_code=201, response_model=schemas.CategoryOut)
+def add_category(body: schemas.CategoryCreate, user: CurrentUser, db: DB):
+    _check_space(user, body.space)
+    position = _next(db, Category.position, Category.user_id == user.id, Category.space == body.space)
+    row = Category(user_id=user.id, is_collapsed=False, position=position, **body.model_dump())
+    db.add(row)
+    db.commit()
+    return row
+
+
+@router.put("/categories/order", status_code=204)
+def order_categories(body: schemas.CategoryOrder, user: CurrentUser, db: DB):
+    _check_space(user, body.space)
+    rows = {c.id: c for c in _categories(db, user) if c.space == body.space}
+    if len(set(body.ids)) != len(body.ids) or not set(body.ids) <= rows.keys():
+        raise HTTPException(404, "카테고리를 찾을 수 없습니다.")
+    # 다른 기기에서 막 추가한 항목이 목록에 없어도 뒤에 그대로 남긴다.
+    for position, id_ in enumerate([*body.ids, *(i for i in rows if i not in body.ids)]):
+        rows[id_].position = position
+    db.commit()
+
+
+@router.patch("/categories/{category_id}", response_model=schemas.CategoryOut)
+def update_category(category_id: int, body: schemas.CategoryUpdate, user: CurrentUser, db: DB):
+    row = _category(db, user, category_id)
+    values = body.model_dump(exclude_none=True)
+    if values.get("space", row.space) != row.space:
+        _check_space(user, values["space"])
+        row.position = _next(db, Category.position, Category.user_id == user.id, Category.space == values["space"])
+    for key, value in values.items():
+        setattr(row, key, value)
+    db.commit()
+    return row
+
+
+@router.delete("/categories/{category_id}", status_code=204)
+def delete_category(category_id: int, user: CurrentUser, db: DB, move_to: int | None = None):
+    """move_to를 주면 안의 북마크를 그 카테고리로 옮기고, 없으면 함께 지운다."""
+    row = _category(db, user, category_id)
+    if move_to is not None:
+        target = _category(db, user, move_to)
+        if target.id == row.id:
+            raise HTTPException(400, "다른 카테고리를 골라 주세요.")
+        start = _next(db, Bookmark.position, Bookmark.category_id == target.id)
+        moved = db.scalars(select(Bookmark).where(Bookmark.category_id == row.id).order_by(Bookmark.position, Bookmark.id))
+        for offset, bookmark in enumerate(moved.all()):
+            bookmark.category_id, bookmark.position = target.id, start + offset
+        db.flush()
+    db.delete(row)
+    db.commit()
+
+
+# --- 북마크 ---
+
+@router.post("/bookmarks", status_code=201, response_model=schemas.BookmarkOut)
+def add_bookmark(body: schemas.BookmarkCreate, user: CurrentUser, db: DB):
+    category = _category(db, user, body.category_id)
+    row = Bookmark(
+        user_id=user.id, category_id=category.id, url=body.url, normalized_url=normalize(body.url),
+        title=body.title or _host_title(body.url), title_auto=not body.title, is_favorite=body.is_favorite,
+        position=_next(db, Bookmark.position, Bookmark.category_id == category.id),
+    )
+    db.add(row)
+    db.commit()
+    favicons.enqueue(row.id)
+    return _one(db, row)
+
+
+def _host_title(url: str) -> str:
+    return url.split("://", 1)[1].split("/")[0].split("?")[0].split("#")[0].removeprefix("www.")[:300]
+
+
+@router.get("/bookmarks/lookup", response_model=list[schemas.Lookup])
+def lookup(url: str, user: CurrentUser, db: DB, space: Literal["personal", "work"] = "personal"):
+    try:
+        key = normalize(clean(url))
+    except InvalidUrl:
+        return []
+    rows = db.execute(
+        select(Category.name, Bookmark.title).join(Category, Category.id == Bookmark.category_id)
+        .where(Bookmark.user_id == user.id, Bookmark.normalized_url == key,
+               Category.space == space, Category.space.in_(_spaces(user)))
+        .order_by(Bookmark.id)
+    )
+    return [{"category": name, "title": title} for name, title in rows]
+
+
+@router.put("/bookmarks/order", status_code=204)
+def order_bookmarks(body: schemas.BookmarkOrder, user: CurrentUser, db: DB):
+    """카테고리의 새 순서. 다른 카테고리에 있던 항목이 들어 있으면 이리로 옮긴다."""
+    category = _category(db, user, body.category_id)
+    visible = [c.id for c in _categories(db, user)]
+    rows = {b.id: b for b in db.scalars(
+        select(Bookmark).where(Bookmark.user_id == user.id, Bookmark.category_id.in_(visible))
+        .order_by(Bookmark.position, Bookmark.id)
+    )}
+    if len(set(body.ids)) != len(body.ids) or not set(body.ids) <= rows.keys():
+        raise HTTPException(404, "북마크를 찾을 수 없습니다.")
+    rest = [i for i, b in rows.items() if b.category_id == category.id and i not in body.ids]
+    for position, id_ in enumerate([*body.ids, *rest]):
+        rows[id_].category_id, rows[id_].position = category.id, position
+    db.commit()
+
+
+@router.patch("/bookmarks/{bookmark_id}", response_model=schemas.BookmarkOut)
+def update_bookmark(bookmark_id: int, body: schemas.BookmarkUpdate, user: CurrentUser, db: DB):
+    row = _bookmark(db, user, bookmark_id)
+    if body.category_id is not None and body.category_id != row.category_id:
+        target = _category(db, user, body.category_id)
+        row.position = _next(db, Bookmark.position, Bookmark.category_id == target.id)
+        row.category_id = target.id
+    if body.is_favorite is not None:
+        row.is_favorite = body.is_favorite
+    changed = body.url is not None and body.url != row.url
+    if changed:
+        row.url, row.normalized_url = body.url, normalize(body.url)
+        row.favicon_id = row.site_checked_at = None
+    if body.title:
+        row.title, row.title_auto = body.title, False
+    elif body.title == "":
+        row.title, row.title_auto, row.site_checked_at = _host_title(row.url), True, None
+        changed = True
+    db.commit()
+    if changed:
+        favicons.enqueue(row.id)
+    return _one(db, row)
+
+
+@router.delete("/bookmarks/{bookmark_id}", status_code=204)
+def delete_bookmark(bookmark_id: int, user: CurrentUser, db: DB):
+    db.delete(_bookmark(db, user, bookmark_id))
+    db.commit()
+
+
+@router.get("/favicons/{digest}.png")
+def favicon(digest: str, user: CurrentUser, db: DB):
+    owned = db.scalar(
+        select(Favicon.content_hash).join(Bookmark, Bookmark.favicon_id == Favicon.id)
+        .where(Favicon.content_hash == digest, Bookmark.user_id == user.id).limit(1)
+    )
+    path = config.FAVICON_DIR / f"{owned}.png"
+    if not owned or not path.is_file():
+        raise HTTPException(404, "아이콘이 없습니다.")
+    return FileResponse(path, media_type="image/png",
+                        headers={"Cache-Control": "private, max-age=31536000, immutable"})

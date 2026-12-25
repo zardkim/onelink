@@ -1,0 +1,145 @@
+import re
+from typing import Annotated, Literal
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+
+from . import urls
+
+
+def _username(value: str) -> str:
+    if not re.fullmatch(r"[\w.-]{2,32}", value):
+        raise ValueError("아이디는 2~32자의 글자, 숫자, 점, 밑줄, 빼기만 쓸 수 있습니다.")
+    return value
+
+
+Space = Literal["personal", "work"]
+Username = Annotated[str, StringConstraints(strip_whitespace=True), AfterValidator(_username)]
+Password = Annotated[str, Field(min_length=10, max_length=128)]
+Color = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
+CategoryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+Title = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
+Url = Annotated[str, AfterValidator(urls.clean)]
+
+
+class In(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+
+class Out(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class Login(In):
+    username: Annotated[str, Field(max_length=64)]
+    password: Annotated[str, Field(max_length=128)]
+
+
+class SignUp(In):
+    username: Username
+    password: Password
+
+
+class Setup(SignUp):
+    signup_enabled: bool = False
+
+
+class PasswordChange(In):
+    current: Annotated[str, Field(max_length=128)]
+    new: Password
+
+
+class UserOut(Out):
+    id: int
+    username: str
+    role: Literal["admin", "user"]
+    is_active: bool
+
+
+class Me(UserOut):
+    theme: str
+    work_enabled: bool
+
+
+class MySettings(In):
+    theme: Annotated[str, Field(pattern=r"^[a-z0-9-]{1,32}$")] | None = None
+    work_enabled: bool | None = None
+
+
+class UserCreate(SignUp):
+    role: Literal["admin", "user"] = "user"
+
+
+class UserUpdate(In):
+    role: Literal["admin", "user"] | None = None
+    is_active: bool | None = None
+    password: Password | None = None
+
+
+class ServerSettings(In):
+    signup_enabled: bool
+    allow_lan: bool
+
+
+class CategoryCreate(In):
+    name: CategoryName
+    color: Color
+    space: Space = "personal"
+
+
+class CategoryUpdate(In):
+    name: CategoryName | None = None
+    color: Color | None = None
+    space: Space | None = None
+    is_collapsed: bool | None = None
+
+
+class CategoryOrder(In):
+    space: Space
+    ids: list[int]
+
+
+class CategoryOut(Out):
+    id: int
+    space: Space
+    name: str
+    color: str
+    is_collapsed: bool
+
+
+class BookmarkCreate(In):
+    category_id: int
+    url: Url
+    title: Title = ""
+    is_favorite: bool = False
+
+
+class BookmarkUpdate(In):
+    category_id: int | None = None
+    url: Url | None = None
+    title: Title | None = None
+    is_favorite: bool | None = None
+
+
+class BookmarkOrder(In):
+    category_id: int
+    ids: list[int]
+
+
+class BookmarkOut(BaseModel):
+    id: int
+    category_id: int
+    title: str
+    url: str
+    icon: str | None
+    is_favorite: bool
+    pending: bool
+
+
+class Board(BaseModel):
+    categories: list[CategoryOut]
+    bookmarks: list[BookmarkOut]
+
+
+class Lookup(BaseModel):
+    category: str
+    title: str

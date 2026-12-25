@@ -1,0 +1,87 @@
+from datetime import datetime
+
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .db import Base, utcnow
+
+def _owner() -> ForeignKey:
+    return ForeignKey("users.id", ondelete="CASCADE")
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (CheckConstraint("role in ('admin','user')", name="ck_users_role"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(32))
+    # 대소문자만 다른 아이디가 생기지 않도록 비교용 값을 따로 둔다.
+    username_key: Mapped[str] = mapped_column(String(64), unique=True)
+    password_hash: Mapped[str] = mapped_column(Text)
+    role: Mapped[str] = mapped_column(String(8), default="user")
+    is_active: Mapped[bool] = mapped_column(default=True)
+    theme: Mapped[str] = mapped_column(String(32), default="system")
+    work_enabled: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class LoginSession(Base):
+    __tablename__ = "sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(_owner(), index=True)
+    expires_at: Mapped[datetime] = mapped_column(index=True)
+
+
+class Category(Base):
+    __tablename__ = "categories"
+    __table_args__ = (
+        CheckConstraint("space in ('personal','work')", name="ck_categories_space"),
+        Index("ix_categories_owner", "user_id", "space", "position"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(_owner())
+    space: Mapped[str] = mapped_column(String(8), default="personal")
+    name: Mapped[str] = mapped_column(String(60))
+    color: Mapped[str] = mapped_column(String(7))
+    position: Mapped[int] = mapped_column(default=0)
+    is_collapsed: Mapped[bool] = mapped_column(default=False)
+
+
+class Favicon(Base):
+    __tablename__ = "favicons"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    content_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    fetched_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class Bookmark(Base):
+    __tablename__ = "bookmarks"
+    __table_args__ = (
+        # 같은 주소를 일부러 두 번 넣을 수 있으므로 고유 제약은 걸지 않는다.
+        Index("ix_bookmarks_url", "user_id", "normalized_url"),
+        Index("ix_bookmarks_category", "category_id", "position"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(_owner())
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(300))
+    # 제목을 입력하지 않은 경우에만 사이트에서 가져온 제목으로 바꾼다.
+    title_auto: Mapped[bool] = mapped_column(default=False)
+    url: Mapped[str] = mapped_column(Text)
+    normalized_url: Mapped[str] = mapped_column(Text)
+    favicon_id: Mapped[int | None] = mapped_column(ForeignKey("favicons.id", ondelete="SET NULL"))
+    site_checked_at: Mapped[datetime | None]
+    is_favorite: Mapped[bool] = mapped_column(default=False)
+    position: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class Setting(Base):
+    __tablename__ = "settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(Text)
