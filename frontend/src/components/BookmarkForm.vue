@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { api, message, type Bookmark, type Category, type Suggestion } from '../api';
+import { api, message, type Bookmark, type Category, type Found, type Suggestion } from '../api';
 import { loadBoard, notify, store } from '../store';
 import ColorPicker, { suggestColor } from './ColorPicker.vue';
 
@@ -21,7 +21,8 @@ const newColor = ref(suggestColor(categories.value.map((c) => c.color)));
 const error = ref('');
 const busy = ref(false);
 
-const found = ref<string[]>([]);
+const found = ref<Found[]>([]);
+const same = computed(() => found.value.some((f) => !f.similar));
 let timer = 0;
 let turn = 0;
 watch(url, (value) => {
@@ -31,8 +32,8 @@ watch(url, (value) => {
   if (props.bookmark || !value.includes('.')) return;
   timer = window.setTimeout(async () => {
     const query = new URLSearchParams({ url: value, space: store.space });
-    const rows = await api<{ category: string }[]>('GET', `/bookmarks/lookup?${query}`).catch(() => []);
-    if (mine === turn) found.value = [...new Set(rows.map((r) => r.category))];
+    const rows = await api<Found[]>('GET', `/bookmarks/lookup?${query}`).catch(() => []);
+    if (mine === turn) found.value = rows;
   }, 300);
 }, { immediate: true });
 
@@ -91,7 +92,8 @@ onBeforeUnmount(() => {
   suggestTurn++;
 });
 
-async function save() {
+/** moving을 주면 새로 추가하지 않고, 이미 있는 북마크를 고른 카테고리로 옮긴다. */
+async function save(moving?: Found) {
   if (busy.value) return;
   busy.value = true;
   error.value = '';
@@ -105,7 +107,8 @@ async function save() {
       category.value = made.id;
     }
     const body = { url: url.value, title: title.value, category_id: category.value, is_favorite: favorite.value };
-    if (props.bookmark) await api('PATCH', `/bookmarks/${props.bookmark.id}`, body);
+    if (moving) await api('PATCH', `/bookmarks/${moving.id}`, { category_id: category.value });
+    else if (props.bookmark) await api('PATCH', `/bookmarks/${props.bookmark.id}`, body);
     else await api('POST', '/bookmarks', body);
     sessionStorage.setItem(`onelink.category.${store.space}`, String(category.value));
     emit('saved');
@@ -119,9 +122,18 @@ async function save() {
 </script>
 
 <template>
-  <form class="flex flex-col gap-4" @submit.prevent="save">
+  <form class="flex flex-col gap-4" @submit.prevent="save()">
     <label class="field">주소<input v-model="url" class="input" required autofocus inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://" /></label>
-    <p v-if="found.length" class="font-medium text-warn">이미 등록된 주소입니다: {{ found.join(', ') }}</p>
+    <div v-if="found.length" role="status">
+      <p class="font-medium text-warn">{{ same ? '이미 등록된 주소입니다.' : 'http·https나 www.만 다른 비슷한 주소가 있습니다.' }}</p>
+      <ul>
+        <li v-for="f in found.slice(0, 3)" :key="f.id" class="flex flex-wrap items-center gap-x-4">
+          <span class="min-w-0 flex-1 truncate">{{ f.category }}의 {{ f.title }}</span>
+          <a :href="f.url" target="_blank" rel="noopener noreferrer" class="flex min-h-11 items-center font-semibold text-accent">열기</a>
+          <button v-if="f.category_id !== category" type="button" class="min-h-11 font-semibold text-accent" :disabled="busy" @click="save(f)">고른 카테고리로 이동</button>
+        </li>
+      </ul>
+    </div>
     <label class="field">이름<input v-model="title" class="input" maxlength="300" placeholder="비워 두면 사이트 제목을 가져옵니다" /></label>
     <div role="group" aria-label="카테고리" class="field gap-2">
       카테고리
@@ -139,7 +151,7 @@ async function save() {
     <p v-if="error" role="alert" class="font-medium text-bad">{{ error }}</p>
     <div class="flex justify-end gap-2 max-sm:*:flex-1">
       <button type="button" class="btn" @click="emit('cancel')">취소</button>
-      <button class="btn btn-main" :disabled="busy">{{ busy && thinking && !picked ? '분류 중' : found.length ? '그래도 추가' : '저장' }}</button>
+      <button class="btn btn-main" :disabled="busy">{{ busy && thinking && !picked ? '분류 중' : same ? '그래도 추가' : '저장' }}</button>
     </div>
   </form>
 </template>

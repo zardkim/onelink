@@ -78,13 +78,20 @@ function render() {
   $('new').hidden = state.category !== NEW;
 }
 
+function notice(found) {
+  const same = found.filter((f) => !f.similar);
+  const names = (rows) => [...new Set(rows.map((f) => f.category))].join(', ');
+  if (same.length) return `이미 등록된 주소입니다: ${names(same)}`;
+  return found.length ? `비슷한 주소가 있습니다: ${names(found)}` : '';
+}
+
 async function checkDuplicate() {
   const { space } = state;
   const query = new URLSearchParams({ url: state.tab.url, space });
   const found = await api(state.settings, 'GET', `/bookmarks/lookup?${query}`).catch(() => []);
   if (space !== state.space) return;
-  show('duplicate', found.length ? `이미 등록된 주소입니다: ${[...new Set(found.map((f) => f.category))].join(', ')}` : '');
-  $('save').textContent = found.length ? '그래도 추가' : '저장';
+  show('duplicate', notice(found));
+  $('save').textContent = found.some((f) => !f.similar) ? '그래도 추가' : '저장';
 }
 
 async function submit(event) {

@@ -11,6 +11,8 @@ export interface Bookmark {
 }
 export interface Board { categories: Category[]; bookmarks: Bookmark[] }
 
+export interface Found { id: number; category_id: number; category: string; title: string; url: string; similar: boolean }
+export interface DuplicateGroup { key: string; kind: 'same' | 'similar'; space: Space; items: { id: number; created_at: string }[] }
 export interface Device { id: number; name: string; created_at: string; last_used_at: string | null }
 export interface Suggestion { category_id: number | null; new_name: string | null; source: 'history' | 'rule' | 'ai' | null; can_ask: boolean }
 export interface AiSettings { enabled: boolean; model: string; has_key: boolean; models: { id: string; name: string }[]; last_error: string }

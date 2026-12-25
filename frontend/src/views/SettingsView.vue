@@ -117,8 +117,11 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
       <label class="flex min-h-11 items-center gap-3.5 font-medium"><input type="checkbox" class="check" :checked="store.me?.auto_category" @change="saveMe({ auto_category: checked($event) }).catch(notify)" />자동 분류 사용</label>
       <p class="text-muted">내 북마크와 사이트 종류를 보고 고릅니다. 그래도 정하지 못하면, 관리자가 AI를 켠 경우에만 사이트의 주소, 제목, 설명과 내 카테고리 이름을 Anthropic의 Claude에 보내 고릅니다. 주소에서 물음표 뒷부분은 빼고 보내며, 내부망 주소는 보내지 않습니다.</p>
     </SettingsSection>
-    <SettingsSection title="사이트 상태" text="등록한 사이트에 접속되는지 확인합니다.">
-      <div><RouterLink to="/status" class="btn">사이트 상태 보기</RouterLink></div>
+    <SettingsSection title="북마크 정리" text="열리지 않는 사이트와 중복된 북마크를 찾습니다.">
+      <div class="flex flex-wrap gap-2">
+        <RouterLink to="/status" class="btn">사이트 상태</RouterLink>
+        <RouterLink to="/duplicates" class="btn">중복 북마크</RouterLink>
+      </div>
     </SettingsSection>
     <ExtensionSettings />
     <TransferSettings />

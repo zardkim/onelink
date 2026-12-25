@@ -105,6 +105,17 @@ class Bookmark(Base):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
+class DuplicateIgnore(Base):
+    """'모두 유지'를 고른 묶음. 그때 없던 북마크가 더해지면 다시 보여 준다."""
+
+    __tablename__ = "duplicate_ignores"
+
+    user_id: Mapped[int] = mapped_column(_owner(), primary_key=True)
+    space: Mapped[str] = mapped_column(String(8), primary_key=True)
+    group_key: Mapped[str] = mapped_column(Text, primary_key=True)
+    members: Mapped[str] = mapped_column(Text)
+
+
 class SiteCheck(Base):
     """주소별 마지막 검사 결과. 여러 사용자가 같은 주소를 등록해도 한 번만 검사한다."""
 

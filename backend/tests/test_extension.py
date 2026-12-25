@@ -64,6 +64,7 @@ def test_token_cannot_do_anything_else(admin):
         ("delete", f"bookmarks/{b}"), ("patch", f"bookmarks/{b}"), ("delete", f"categories/{category}"),
         ("patch", "me/settings"), ("put", "me/password"), ("post", "extension/pairing-code"), ("post", "import"),
         ("post", f"bookmarks/{b}/check"), ("post", "status/check-all"), ("get", "status"),
+        ("get", "duplicates"), ("post", "duplicates/merge"), ("post", "duplicates/keep-all"),
     ]:
         assert ext.request(method, f"{V}/{path}", json={}).status_code == 401, path
 

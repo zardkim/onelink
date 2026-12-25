@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from .. import config, favicons, schemas, status
 from ..auth import DB, CurrentUser, WebOrExtensionUser, check_all_limit, check_limit
 from ..models import Bookmark, Category, Favicon, SiteCheck, User
-from ..urls import InvalidUrl, clean, normalize
+from ..urls import InvalidUrl, clean, normalize, variants
 
 router = APIRouter()
 
@@ -173,12 +173,14 @@ def lookup(url: str, user: WebOrExtensionUser, db: DB, space: Literal["personal"
     except InvalidUrl:
         return []
     rows = db.execute(
-        select(Category.name, Bookmark.title).join(Category, Category.id == Bookmark.category_id)
-        .where(Bookmark.user_id == user.id, Bookmark.normalized_url == key,
+        select(Bookmark, Category.name).join(Category, Category.id == Bookmark.category_id)
+        .where(Bookmark.user_id == user.id, Bookmark.normalized_url.in_(variants(key)),
                Category.space == space, Category.space.in_(_spaces(user)))
         .order_by(Bookmark.id)
     )
-    return [{"category": name, "title": title} for name, title in rows]
+    found = [{"id": b.id, "category_id": b.category_id, "category": name, "title": b.title, "url": b.url,
+              "similar": b.normalized_url != key} for b, name in rows]
+    return sorted(found, key=lambda f: f["similar"])
 
 
 @router.put("/bookmarks/order", status_code=204)

@@ -213,5 +213,34 @@ class Board(BaseModel):
 
 
 class Lookup(BaseModel):
+    id: int
+    category_id: int
     category: str
     title: str
+    url: str
+    # http와 https, www. 유무만 다르다
+    similar: bool
+
+
+class DuplicateItem(BaseModel):
+    id: int
+    created_at: UtcTime
+
+
+class DuplicateGroup(BaseModel):
+    key: str
+    kind: Literal["same", "similar"]
+    space: Space
+    # 먼저 등록한 것부터
+    items: list[DuplicateItem]
+
+
+class Merge(In):
+    keep: int
+    remove: Annotated[list[int], Field(min_length=1, max_length=1000)]
+
+
+class KeepAll(In):
+    key: str
+    space: Space
+    ids: list[int]

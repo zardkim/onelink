@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { api, type Bookmark, type Space, type State } from '../api';
+import { api, type Bookmark, type State } from '../api';
 import BookmarkDialog from '../components/BookmarkDialog.vue';
-import BrandMark from '../components/BrandMark.vue';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
 import MoreMenu, { type MenuItem } from '../components/MoreMenu.vue';
+import SpaceChips from '../components/SpaceChips.vue';
 import SiteIcon from '../components/SiteIcon.vue';
+import TidyHeader from '../components/TidyHeader.vue';
 import { change, checkSite, loadBoard, notify, store } from '../store';
 
 const GROUPS: { title: string; text: string; has: (b: Bookmark) => boolean }[] = [
@@ -65,22 +66,16 @@ function menu(bookmark: Bookmark): MenuItem[] {
     { label: '삭제', bad: true, run: () => (dialog.value = { kind: 'remove', bookmark }) },
   ];
 }
-const SPACES: [Space, string][] = [['personal', '개인'], ['work', '업무']];
 </script>
 
 <template>
-  <header class="flex items-center gap-4 border-b border-line px-4 py-3 md:px-10 md:py-4">
-    <RouterLink to="/" class="flex min-h-11 items-center"><BrandMark /></RouterLink>
-    <RouterLink to="/" class="ml-auto flex min-h-11 items-center font-semibold text-accent">북마크로 돌아가기</RouterLink>
-  </header>
+  <TidyHeader />
   <main v-if="store.board" class="mx-auto flex max-w-[920px] flex-col gap-6 px-4 pt-8 pb-14 text-base md:px-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-3xl">사이트 상태</h1>
       <button type="button" class="btn" :disabled="waiting > 0" @click="checkAll">{{ waiting ? `${waiting}개 확인 중` : '모두 다시 확인' }}</button>
     </div>
-    <div v-if="store.me?.work_enabled" role="group" aria-label="공간" class="flex gap-2">
-      <button v-for="[id, name] in SPACES" :key="id" type="button" class="chip" :aria-pressed="store.space === id" @click="store.space = id">{{ name }}</button>
-    </div>
+    <SpaceChips />
     <div>
       <p role="status" class="font-medium">전체 {{ mine.length }}개 중 정상 {{ count('ok') }}개, 장애 {{ count('down') }}개, 없음 {{ count('gone') }}개, 제한 {{ count('limited') }}개</p>
       <p class="text-muted">OneLink 서버에서 접속한 결과입니다. 지금 쓰는 기기에서는 다를 수 있습니다.</p>

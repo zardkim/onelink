@@ -11,7 +11,7 @@ from sqlalchemy import text
 from . import config, favicons, status
 from .auth import DB, bearer
 from .db import migrate
-from .routers import account, admin, board, classify, extension, transfer
+from .routers import account, admin, board, classify, duplicates, extension, transfer
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -38,7 +38,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="OneLink", version=config.VERSION, docs_url=None, redoc_url=None, openapi_url=None,
               lifespan=lifespan)
-for module in (account, admin, board, classify, extension, transfer):
+for module in (account, admin, board, classify, duplicates, extension, transfer):
     app.include_router(module.router, prefix="/api/v1")
 
 
