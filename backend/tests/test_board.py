@@ -103,7 +103,7 @@ def test_favicon_is_only_for_owner(admin, other):
     from app.models import Bookmark
     b = mark(admin, cat(admin))
     with SessionLocal() as db:
-        db.get(Bookmark, b).favicon_id = favicons._store(db, b"png-bytes")
+        db.get(Bookmark, b).favicon_id = favicons.store(db, b"png-bytes")
         db.commit()
     icon = admin.get(f"{V}/board").json()["bookmarks"][0]["icon"]
     assert admin.get(icon).content == b"png-bytes"

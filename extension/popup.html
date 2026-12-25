@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>OneLink에 추가</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body class="popup">
+    <header>
+      <h1><img src="icons/icon-128.png" alt="" />OneLink에 추가</h1>
+      <a id="home" target="_blank" rel="noopener">내 페이지 열기</a>
+    </header>
+    <p id="update" class="warn" hidden>새 확장 프로그램이 있습니다. OneLink 설정에서 다시 내려받아 주세요.</p>
+    <p id="message" class="hint">불러오는 중입니다.</p>
+    <button id="reconnect" type="button" hidden>연결 설정 열기</button>
+    <form id="form" hidden>
+      <div class="site"><img id="icon" alt="" hidden /><label>이름<input id="title" maxlength="300" /></label></div>
+      <p id="address" class="hint address"></p>
+      <p id="duplicate" class="warn" hidden></p>
+      <fieldset id="spaces" hidden><legend>공간</legend><div class="chips"></div></fieldset>
+      <fieldset id="categories"><legend>카테고리</legend><div class="chips"></div></fieldset>
+      <label id="new" hidden>새 카테고리 이름<input id="new-name" maxlength="60" /></label>
+      <label class="check"><input id="favorite" type="checkbox" />즐겨찾기에도 표시</label>
+      <p id="error" class="bad" role="alert" hidden></p>
+      <button id="save" class="main">저장</button>
+    </form>
+  </body>
+</html>

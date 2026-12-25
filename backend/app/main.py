@@ -9,9 +9,9 @@ from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
 
 from . import config, favicons
-from .auth import DB
+from .auth import DB, bearer
 from .db import migrate
-from .routers import account, admin, board
+from .routers import account, admin, board, extension, transfer
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -36,7 +36,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="OneLink", version=config.VERSION, docs_url=None, redoc_url=None, openapi_url=None,
               lifespan=lifespan)
-for module in (account, admin, board):
+for module in (account, admin, board, extension, transfer):
     app.include_router(module.router, prefix="/api/v1")
 
 
@@ -45,6 +45,9 @@ app.add_middleware(GZipMiddleware, minimum_size=2048)
 
 def _is_cross_site(request: Request) -> bool:
     """다른 사이트가 사용자의 쿠키로 요청을 보내는 것(CSRF)을 막는다."""
+    # 확장 프로그램의 요청은 쿠키를 전혀 쓰지 않으므로 해당하지 않는다.
+    if bearer(request) is not None or request.url.path == "/api/v1/extension/pair":
+        return False
     # HTTPS와 localhost에서는 브라우저가 직접 알려 준다. 프록시가 Host를 바꿔도 정확하다.
     site = request.headers.get("sec-fetch-site")
     if site:
@@ -60,6 +63,8 @@ def _is_cross_site(request: Request) -> bool:
 async def guard(request: Request, call_next):
     if request.method not in ("GET", "HEAD", "OPTIONS") and _is_cross_site(request):
         response = JSONResponse({"detail": "다른 사이트에서 보낸 요청은 처리하지 않습니다."}, 403)
+    elif int(request.headers.get("content-length") or 0) > config.MAX_BODY:
+        response = JSONResponse({"detail": "파일이 너무 큽니다. 20MB까지 올릴 수 있습니다."}, 413)
     else:
         response = await call_next(request)
     for key, value in HEADERS.items():

@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from . import config
 from .db import get_db, utcnow
-from .models import LoginSession, User
+from .models import ApiToken, LoginSession, PairingCode, User
 
 _hasher = PasswordHasher()
 # 없는 아이디로 로그인해도 같은 시간이 걸리게 해 아이디 존재 여부를 숨긴다.
@@ -44,7 +44,7 @@ def find_user(db: Session, username: str) -> User | None:
     return db.scalar(select(User).where(User.username_key == username_key(username)))
 
 
-def _digest(token: str) -> str:
+def digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
@@ -63,19 +63,21 @@ def _set_cookie(request: Request, response: Response, token: str) -> None:
 def start_session(db: Session, user: User, request: Request, response: Response) -> None:
     token = secrets.token_urlsafe(32)
     db.execute(delete(LoginSession).where(LoginSession.expires_at < utcnow()))
-    db.add(LoginSession(token_hash=_digest(token), user_id=user.id,
+    db.add(LoginSession(token_hash=digest(token), user_id=user.id,
                         expires_at=utcnow() + timedelta(days=config.SESSION_DAYS)))
     db.commit()
     _set_cookie(request, response, token)
 
 
 def end_sessions(db: Session, user_id: int) -> None:
-    db.execute(delete(LoginSession).where(LoginSession.user_id == user_id))
+    """모든 기기에서 로그아웃하고 확장 프로그램 연결도 끊는다."""
+    for table in (LoginSession, ApiToken, PairingCode):
+        db.execute(delete(table).where(table.user_id == user_id))
 
 
 def end_session(db: Session, token: str | None) -> None:
     if token:
-        db.execute(delete(LoginSession).where(LoginSession.token_hash == _digest(token)))
+        db.execute(delete(LoginSession).where(LoginSession.token_hash == digest(token)))
         db.commit()
 
 
@@ -83,7 +85,10 @@ def current_user(
     request: Request, response: Response, db: DB,
     token: Annotated[str | None, Cookie(alias=config.SESSION_COOKIE)] = None,
 ) -> User:
-    session = db.get(LoginSession, _digest(token)) if token else None
+    # 토큰은 허용한 기능에서만 통한다. 여기서 쿠키로 넘어가면 CSRF 검사를 피해 갈 수 있다.
+    if bearer(request) is not None:
+        raise HTTPException(401, "이 기능은 확장 프로그램에서 쓸 수 없습니다.")
+    session = db.get(LoginSession, digest(token)) if token else None
     user = db.get(User, session.user_id) if session and session.expires_at > utcnow() else None
     if not user or not user.is_active:
         raise HTTPException(401, "로그인이 필요합니다.")
@@ -96,6 +101,32 @@ def current_user(
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def bearer(request: Request) -> str | None:
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    return token.strip() if scheme.lower() == "bearer" else None
+
+
+def web_or_extension_user(
+    request: Request, response: Response, db: DB,
+    cookie: Annotated[str | None, Cookie(alias=config.SESSION_COOKIE)] = None,
+) -> User:
+    """확장 프로그램에도 열어 둘 기능에만 쓴다. 토큰이 있으면 쿠키는 보지 않는다."""
+    token = bearer(request)
+    if token is None:
+        return current_user(request, response, db, cookie)
+    row = db.scalar(select(ApiToken).where(ApiToken.token_hash == digest(token)))
+    user = db.get(User, row.user_id) if row else None
+    if not user or not user.is_active:
+        raise HTTPException(401, "연결이 끊어졌습니다. 다시 연결해 주세요.")
+    if not row.last_used_at or utcnow() - row.last_used_at > timedelta(hours=1):
+        row.last_used_at = utcnow()
+        db.commit()
+    return user
+
+
+WebOrExtensionUser = Annotated[User, Depends(web_or_extension_user)]
 
 
 def admin_user(user: CurrentUser) -> User:
@@ -140,6 +171,7 @@ class RateLimit:
 
 login_limit = RateLimit(10, 300)
 signup_limit = RateLimit(20, 3600)
+pairing_limit = RateLimit(20, 300)
 
 
 def client_ip(request: Request) -> str:

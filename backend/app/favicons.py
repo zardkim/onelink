@@ -24,6 +24,8 @@ PAGE_LIMIT = 1024 * 1024
 ICON_LIMIT = 1024 * 1024
 ICON_SIZE = 64
 # SVG는 스크립트를 담을 수 있어 받지 않는다. 나머지도 PNG로 다시 그려 저장한다.
+# Pillow는 망가진 이미지에 여러 종류의 예외를 낸다.
+BAD_IMAGE = (OSError, ValueError, SyntaxError, Image.DecompressionBombError, Image.DecompressionBombWarning)
 FORMATS = ["PNG", "ICO", "GIF", "JPEG", "WEBP", "BMP"]
 
 _pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="site")
@@ -96,7 +98,7 @@ def to_png(body: bytes) -> bytes:
     return out.getvalue()
 
 
-def look_up(url: str, allow_lan: bool) -> tuple[str, bytes | None]:
+def look_up(url: str, allow_lan: bool, hint: str | None = None) -> tuple[str, bytes | None]:
     title, icons = "", [urljoin(url, "/favicon.ico")]
     parts = urlsplit(url)
     is_home = parts.path in ("", "/") and not parts.query and not parts.fragment
@@ -108,18 +110,19 @@ def look_up(url: str, allow_lan: bool) -> tuple[str, bytes | None]:
             title = found if page.status < 400 else ""
     except FetchError as exc:
         log.info("페이지를 읽지 못함: %s", exc)
+    if hint and hint not in icons:
+        icons.insert(-1, hint)  # 페이지에 적힌 아이콘 다음, /favicon.ico 앞
     for icon in icons:
         try:
             got = fetch(icon, allow_lan=allow_lan, limit=ICON_LIMIT, accept="image/*", seconds=8)
             if got.status == 200:
                 return title, to_png(got.body)
-        except (FetchError, OSError, ValueError, SyntaxError, Image.DecompressionBombError,
-                Image.DecompressionBombWarning):
+        except (FetchError, *BAD_IMAGE):
             continue
     return title, None
 
 
-def _store(db, png: bytes) -> int:
+def store(db, png: bytes) -> int:
     digest = hashlib.sha256(png).hexdigest()
     config.FAVICON_DIR.mkdir(parents=True, exist_ok=True)
     path = config.FAVICON_DIR / f"{digest}.png"
@@ -137,14 +140,14 @@ def refresh(bookmark_id: int) -> None:
             bookmark = db.get(Bookmark, bookmark_id)
             if not bookmark:
                 return
-            url, allow_lan = bookmark.url, get_bool(db, "allow_lan")
-        title, png = look_up(url, allow_lan)
+            url, hint, allow_lan = bookmark.url, bookmark.icon_hint, get_bool(db, "allow_lan")
+        title, png = look_up(url, allow_lan, hint)
         with SessionLocal() as db:
             # 가져오는 동안 주소가 바뀌었거나 삭제됐으면 결과를 버린다.
             same = (Bookmark.id == bookmark_id, Bookmark.url == url)
             values = {"site_checked_at": utcnow()}
             if png:
-                values["favicon_id"] = _store(db, png)
+                values["favicon_id"] = store(db, png)
             db.execute(update(Bookmark).where(*same).values(values))
             if title:
                 db.execute(

@@ -10,3 +10,5 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 /docs/
+# 확장 프로그램을 내려받을 때 서버가 넣는 파일
+extension/config.json

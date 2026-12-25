@@ -65,6 +65,10 @@ def migrate() -> None:
         return
     if current is not None:
         backup("before-update")
-    with engine.begin() as conn:
+    with engine.connect() as conn:
+        # 테이블을 새로 만들어 바꾸는 변경에서 연결된 데이터가 함께 지워지지 않게 한다.
+        conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
         cfg.attributes["connection"] = conn
         command.upgrade(cfg, "head")
+        conn.commit()
+        conn.invalidate()  # 이 설정이 남은 연결을 다시 쓰지 않는다

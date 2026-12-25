@@ -3,6 +3,7 @@ from pathlib import Path
 
 VERSION = os.environ.get("APP_VERSION", "dev")
 DATA_DIR = Path(os.environ.get("DATA_DIR", "./data")).resolve()
+EXTENSION_DIR = Path(os.environ.get("EXTENSION_DIR", "../extension")).resolve()
 STATIC_DIR = Path(os.environ.get("STATIC_DIR", "./static")).resolve()
 
 DB_PATH = DATA_DIR / "onelink.db"
@@ -11,3 +12,4 @@ BACKUP_DIR = DATA_DIR / "backups"
 
 SESSION_COOKIE = "onelink_session"
 SESSION_DAYS = 30
+MAX_BODY = 20 * 1024 * 1024

@@ -7,7 +7,9 @@ import BrandMark from '../components/BrandMark.vue';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
 import MoreMenu, { type MenuItem } from '../components/MoreMenu.vue';
 import PasswordDialog from '../components/PasswordDialog.vue';
+import ExtensionSettings from '../components/ExtensionSettings.vue';
 import SettingsSection from '../components/SettingsSection.vue';
+import TransferSettings from '../components/TransferSettings.vue';
 import { notify, saveMe, signedOut, store } from '../store';
 import { resolve, themes } from '../themes';
 
@@ -108,6 +110,9 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
       <label class="flex min-h-11 items-center gap-3.5 font-medium"><input type="checkbox" class="check" :checked="store.me?.work_enabled" @change="saveMe({ work_enabled: checked($event) }).catch(notify)" />업무 공간 사용</label>
       <p class="text-muted">{{ store.me?.work_enabled ? '메인 화면 위쪽에 개인·업무 전환 버튼이 나타납니다.' : '꺼도 업무 북마크는 지워지지 않고 숨겨집니다.' }}</p>
     </SettingsSection>
+
+    <ExtensionSettings />
+    <TransferSettings />
 
     <template v-if="isAdmin && server">
       <SettingsSection title="사용자" text="관리자에게만 보입니다.">

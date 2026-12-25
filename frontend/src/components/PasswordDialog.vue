@@ -25,7 +25,7 @@ async function save() {
   <BaseDialog :title="user ? `${user.username} 비밀번호 재설정` : '비밀번호 변경'" @close="emit('close')">
     <form class="flex flex-col gap-4" @submit.prevent="save">
       <label v-if="!user" class="field">현재 비밀번호<input v-model="current" type="password" class="input" required autofocus autocomplete="current-password" /></label>
-      <label class="field">새 비밀번호<input v-model="next" type="password" class="input" required minlength="10" maxlength="128" autocomplete="new-password" /><span class="hint">10자 이상. 바꾸면 다른 기기에서는 로그아웃됩니다.</span></label>
+      <label class="field">새 비밀번호<input v-model="next" type="password" class="input" required minlength="10" maxlength="128" autocomplete="new-password" /><span class="hint">10자 이상. 바꾸면 다른 기기는 로그아웃되고 확장 프로그램 연결도 끊어집니다.</span></label>
       <p v-if="error" role="alert" class="font-medium text-bad">{{ error }}</p>
       <div class="flex justify-end gap-2 max-sm:*:flex-1">
         <button type="button" class="btn" @click="emit('close')">취소</button>

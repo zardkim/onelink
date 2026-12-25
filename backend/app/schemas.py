@@ -1,7 +1,8 @@
 import re
+from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PlainSerializer, StringConstraints
 
 from . import urls
 
@@ -12,6 +13,7 @@ def _username(value: str) -> str:
     return value
 
 
+UtcTime = Annotated[datetime, PlainSerializer(lambda t: t.isoformat(timespec="seconds") + "Z", return_type=str)]
 Space = Literal["personal", "work"]
 Username = Annotated[str, StringConstraints(strip_whitespace=True), AfterValidator(_username)]
 Password = Annotated[str, Field(min_length=10, max_length=128)]
@@ -111,6 +113,37 @@ class BookmarkCreate(In):
     url: Url
     title: Title = ""
     is_favorite: bool = False
+    icon_url: str | None = None
+
+
+class DownloadRequest(In):
+    server: Annotated[str, Field(max_length=300)]
+
+
+class PairRequest(In):
+    code: Annotated[str, Field(max_length=40)]
+    name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] = ""
+
+
+class TokenOut(Out):
+    id: int
+    name: str
+    created_at: UtcTime
+    last_used_at: UtcTime | None
+
+
+class ExtensionSession(BaseModel):
+    username: str
+    theme: str
+    work_enabled: bool
+    latest_version: str
+
+
+class ImportResult(BaseModel):
+    added: int
+    duplicates: int
+    skipped: int
+    categories: int
 
 
 class BookmarkUpdate(In):

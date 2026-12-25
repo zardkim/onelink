@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api, message, type Me } from '../api';
 import BrandMark from '../components/BrandMark.vue';
+import { nextPath } from '../router';
 import { signedIn, store } from '../store';
 
 const route = useRoute();
@@ -29,7 +30,7 @@ async function submit() {
   try {
     const path = mode.value === 'setup' ? '/setup' : `/auth/${mode.value}`;
     signedIn(await api<Me>('POST', path, { username: form.username, password: form.password, signup_enabled: form.signup_enabled }));
-    await router.replace('/');
+    await router.replace(nextPath(route.query.next));
   } catch (e) {
     error.value = message(e);
   } finally {
@@ -61,7 +62,7 @@ async function submit() {
       <button class="btn btn-main min-h-[50px]" :disabled="busy">{{ TEXT[mode]?.action }}</button>
       <p v-if="mode !== 'setup' && store.config?.signup_enabled" class="flex items-center justify-center gap-1 text-muted">
         {{ mode === 'login' ? '계정이 없나요?' : '이미 계정이 있나요?' }}
-        <RouterLink :to="mode === 'login' ? '/signup' : '/login'" class="flex min-h-11 items-center px-2 font-semibold text-accent">{{ mode === 'login' ? '회원가입' : '로그인' }}</RouterLink>
+        <RouterLink :to="{ path: mode === 'login' ? '/signup' : '/login', query: route.query }" class="flex min-h-11 items-center px-2 font-semibold text-accent">{{ mode === 'login' ? '회원가입' : '로그인' }}</RouterLink>
       </p>
     </form>
   </main>

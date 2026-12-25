@@ -4,11 +4,15 @@ import { signedOut, store } from './store';
 import AuthView from './views/AuthView.vue';
 import BoardView from './views/BoardView.vue';
 
+/** 로그인 뒤 돌아갈 곳. 앱 안의 추가 화면만 받는다. */
+export const nextPath = (next: unknown) => (typeof next === 'string' && /^\/add\?/.test(next) ? next : '/');
+
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', component: BoardView },
     { path: '/settings', component: () => import('./views/SettingsView.vue') },
+    { path: '/add', component: () => import('./views/AddView.vue') },
     { path: '/login', component: AuthView, meta: { guest: true } },
     { path: '/signup', component: AuthView, meta: { guest: true } },
     { path: '/setup', component: AuthView, meta: { guest: true } },
@@ -17,11 +21,12 @@ export const router = createRouter({
 });
 
 router.beforeEach(async (to) => {
-  if (store.me) return to.meta.guest ? '/' : true;
+  if (store.me) return to.meta.guest ? nextPath(to.query.next) : true;
   store.config ??= await api<AuthConfig>('GET', '/auth/config');
   if (store.config.needs_setup) return to.path === '/setup' || '/setup';
   if (to.path === '/setup' || (to.path === '/signup' && !store.config.signup_enabled)) return '/login';
-  return to.meta.guest ? true : '/login';
+  // 북마클릿으로 연 추가 화면은 로그인한 뒤 이어서 보여 준다.
+  return to.meta.guest ? true : { path: '/login', query: to.path === '/add' ? { next: to.fullPath } : {} };
 });
 
 whenExpired(() => {

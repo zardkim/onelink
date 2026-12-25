@@ -33,6 +33,27 @@ class LoginSession(Base):
     expires_at: Mapped[datetime] = mapped_column(index=True)
 
 
+class PairingCode(Base):
+    __tablename__ = "pairing_codes"
+
+    code_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(_owner(), index=True)
+    expires_at: Mapped[datetime]
+
+
+class ApiToken(Base):
+    """확장 프로그램용 토큰. 북마크 등록에 필요한 기능만 쓸 수 있다."""
+
+    __tablename__ = "api_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(_owner(), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    last_used_at: Mapped[datetime | None]
+
+
 class Category(Base):
     __tablename__ = "categories"
     __table_args__ = (
@@ -74,6 +95,8 @@ class Bookmark(Base):
     url: Mapped[str] = mapped_column(Text)
     normalized_url: Mapped[str] = mapped_column(Text)
     favicon_id: Mapped[int | None] = mapped_column(ForeignKey("favicons.id", ondelete="SET NULL"))
+    # 확장이 알려 준 아이콘 주소. 서버가 페이지를 읽지 못할 때 쓴다.
+    icon_hint: Mapped[str | None] = mapped_column(Text)
     site_checked_at: Mapped[datetime | None]
     is_favorite: Mapped[bool] = mapped_column(default=False)
     position: Mapped[int] = mapped_column(default=0)

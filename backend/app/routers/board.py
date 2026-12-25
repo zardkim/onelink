@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 
 from .. import config, favicons, schemas
-from ..auth import DB, CurrentUser
+from ..auth import DB, CurrentUser, WebOrExtensionUser
 from ..models import Bookmark, Category, Favicon, User
 from ..urls import InvalidUrl, clean, normalize
 
@@ -75,12 +75,12 @@ def board(user: CurrentUser, db: DB):
 # --- 카테고리 ---
 
 @router.get("/categories", response_model=list[schemas.CategoryOut])
-def categories(user: CurrentUser, db: DB):
+def categories(user: WebOrExtensionUser, db: DB):
     return _categories(db, user)
 
 
 @router.post("/categories", status_code=201, response_model=schemas.CategoryOut)
-def add_category(body: schemas.CategoryCreate, user: CurrentUser, db: DB):
+def add_category(body: schemas.CategoryCreate, user: WebOrExtensionUser, db: DB):
     _check_space(user, body.space)
     position = _next(db, Category.position, Category.user_id == user.id, Category.space == body.space)
     row = Category(user_id=user.id, is_collapsed=False, position=position, **body.model_dump())
@@ -134,11 +134,12 @@ def delete_category(category_id: int, user: CurrentUser, db: DB, move_to: int | 
 # --- 북마크 ---
 
 @router.post("/bookmarks", status_code=201, response_model=schemas.BookmarkOut)
-def add_bookmark(body: schemas.BookmarkCreate, user: CurrentUser, db: DB):
+def add_bookmark(body: schemas.BookmarkCreate, user: WebOrExtensionUser, db: DB):
     category = _category(db, user, body.category_id)
     row = Bookmark(
         user_id=user.id, category_id=category.id, url=body.url, normalized_url=normalize(body.url),
         title=body.title or _host_title(body.url), title_auto=not body.title, is_favorite=body.is_favorite,
+        icon_hint=_icon_hint(body.icon_url),
         position=_next(db, Bookmark.position, Bookmark.category_id == category.id),
     )
     db.add(row)
@@ -147,12 +148,20 @@ def add_bookmark(body: schemas.BookmarkCreate, user: CurrentUser, db: DB):
     return _one(db, row)
 
 
+def _icon_hint(raw: str | None) -> str | None:
+    """참고용 값이라 쓸 수 없으면(data: 주소 등) 오류 없이 버린다."""
+    try:
+        return clean(raw) if raw and raw.lower().startswith(("http://", "https://")) else None
+    except InvalidUrl:
+        return None
+
+
 def _host_title(url: str) -> str:
     return url.split("://", 1)[1].split("/")[0].split("?")[0].split("#")[0].removeprefix("www.")[:300]
 
 
 @router.get("/bookmarks/lookup", response_model=list[schemas.Lookup])
-def lookup(url: str, user: CurrentUser, db: DB, space: Literal["personal", "work"] = "personal"):
+def lookup(url: str, user: WebOrExtensionUser, db: DB, space: Literal["personal", "work"] = "personal"):
     try:
         key = normalize(clean(url))
     except InvalidUrl:
@@ -195,7 +204,7 @@ def update_bookmark(bookmark_id: int, body: schemas.BookmarkUpdate, user: Curren
     changed = body.url is not None and body.url != row.url
     if changed:
         row.url, row.normalized_url = body.url, normalize(body.url)
-        row.favicon_id = row.site_checked_at = None
+        row.favicon_id = row.site_checked_at = row.icon_hint = None
     if body.title:
         row.title, row.title_auto = body.title, False
     elif body.title == "":
