@@ -1,0 +1,67 @@
+# <img src="assets/brand/app-icon.svg" alt="" height="32"> OneLink
+
+[한국어](README.md) · **English**
+
+A self-hosted bookmark page that runs in Docker on your NAS or Linux server. Keep the sites you use on one screen and open the same list from any device.
+
+![OneLink board](assets/screenshots/board-en.png)
+
+## Features
+
+- **Everything on one page:** categories, favorites, search, and drag-to-reorder. Site titles and icons are fetched automatically.
+- **Add in one click:** save the page you are viewing with the Chrome and Edge extension or a bookmark button.
+- **Auto-categorize:** picks a category from your own bookmarks and built-in rules. Claude AI is optional.
+- **Bookmark cleanup:** finds sites that no longer open and duplicate bookmarks.
+- **Multiple users:** each user has separate bookmarks, and can turn on a work space next to the personal one.
+- **Installable app (PWA):** install it on phones and computers, and see your last list even when the server is unreachable.
+- **Your data:** automatic daily backups, plus import and export of browser bookmark HTML files.
+- Light and dark themes, in English and Korean
+
+## Installation
+
+**Requirements:** a Linux server or NAS (64-bit Intel/AMD or ARM) with Docker and Docker Compose
+
+1. Create a folder and download the files.
+
+   ```bash
+   mkdir onelink && cd onelink
+   curl -fO https://gitea.nurilab.pe.kr/nuricom/onelink/raw/branch/main/docker-compose.yml
+   curl -f -o .env https://gitea.nurilab.pe.kr/nuricom/onelink/raw/branch/main/.env.example
+   ```
+
+2. Edit `.env` to change the port or the folder owner. The defaults work as they are.
+
+   | Variable | Default | Description |
+   |---|---|---|
+   | `PORT` | `12700` | Port to open in the browser |
+   | `PUID`, `PGID` | `1000` | User and group IDs that own the `./data` folder. On a NAS, check them with `id username` |
+   | `TZ` | `Asia/Seoul` | Time zone |
+   | `ANTHROPIC_API_KEY` | none | Claude API key for AI categorization (optional) |
+
+3. Start it.
+
+   ```bash
+   docker compose up -d
+   ```
+
+4. Open `http://your-server:12700` and create an account. The first account becomes the administrator, so **create it before you expose the server to the internet.**
+
+All data is stored in the `./data` folder. Keep it on a local disk of the server. The database can be damaged on network shares (NFS or SMB).
+
+**Updating**
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+See the [User Guide](https://gitea.nurilab.pe.kr/nuricom/onelink/wiki/User-Guide) for installing from a NAS interface, HTTPS, the extension and app, backup and restore, and troubleshooting. Developer documentation is in the [wiki](https://gitea.nurilab.pe.kr/nuricom/onelink/wiki/Home) (in Korean).
+
+## Contact
+
+Please use [Issues](https://gitea.nurilab.pe.kr/nuricom/onelink/issues) for bug reports, feature requests, and questions. Posting requires an account on this Gitea server.
+
+For bugs, include the OneLink version (shown at `http://your-server:12700/healthz`), your device, and the output of `docker compose logs onelink`. Remove any addresses you do not want to make public.
+
+## License
+
+Released under the [MIT License](LICENSE). You are free to use, modify, and distribute it as long as you keep the copyright and license notice. Bundled open-source components and fonts are covered by their own licenses.
