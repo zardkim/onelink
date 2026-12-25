@@ -12,7 +12,7 @@ from contextlib import closing
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import config
+from . import config, i18n
 from .db import knows, utcnow
 
 log = logging.getLogger("onelink.backups")
@@ -105,17 +105,22 @@ def restore(name: str) -> Path:
     return source
 
 
+def both(text: str) -> str:
+    """명령줄에서는 사용자의 언어를 알 수 없어 둘 다 보여 준다."""
+    return f"{text}\n{i18n.t(text, 'en')}"
+
+
 def main(args: list[str]) -> int:
     if not args:
         names = [p.name for p in found()]
-        print("\n".join(names) if names else "백업 파일이 없습니다.")
+        print("\n".join(names) if names else both("백업 파일이 없습니다."))
         return 0
     try:
         source = restore(args[0])
     except BadBackup as exc:
-        print(exc, file=sys.stderr)
+        print(both(str(exc)), file=sys.stderr)
         return 1
-    print(f"{source.name}(으)로 되돌렸습니다. 서버를 다시 시작하고 로그인해 주세요.")
+    print(both(f"{source.name}(으)로 되돌렸습니다. 서버를 다시 시작하고 로그인해 주세요."))
     return 0
 
 

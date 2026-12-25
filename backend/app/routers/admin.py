@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 
-from .. import backups, favicons, schemas, status
+from .. import backups, favicons, i18n, schemas, status
 from ..auth import DB, AdminUser, end_sessions, hash_password
 from ..models import Bookmark, User
 from ..settings import DEFAULTS, get_bool, get_int, put
@@ -85,7 +85,7 @@ def update_settings(body: schemas.ServerSettings, _: AdminUser, db: DB):
 @router.get("/backup", response_model=schemas.BackupStatus)
 def backup_status(_: AdminUser):
     recent = backups.found("daily")
-    return {"last": backups.taken_at(recent[-1]) if recent else None, "error": backups.last_error}
+    return {"last": backups.taken_at(recent[-1]) if recent else None, "error": i18n.t(backups.last_error)}
 
 
 @router.post("/backup")

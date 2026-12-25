@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
-from .. import ai, classify, favicons, schemas
+from .. import ai, classify, favicons, i18n, schemas
 from ..auth import DB, AdminUser, WebOrExtensionUser, ai_limit
 from ..models import Bookmark, Category
 from ..settings import get_bool, get_text, put
@@ -24,6 +24,7 @@ def suggest(body: schemas.SuggestRequest, user: WebOrExtensionUser, db: DB):
                Bookmark.url.contains(host, autoescape=True))
     )
     choice = classify.by_rules(body.url, categories, [c for url, c in rows if classify.host_of(url) == host])
+    choice = choice._replace(new_name=choice.new_name and i18n.t(choice.new_name))
     unsure = choice.category_id is None and not classify.is_private(host) and ai.enabled(db)
     if not (unsure and body.ask):
         return {**choice._asdict(), "can_ask": unsure}
@@ -46,7 +47,7 @@ def suggest(body: schemas.SuggestRequest, user: WebOrExtensionUser, db: DB):
 
 def _settings(db) -> dict:
     return {"enabled": get_text(db, "ai_enabled") == "1", "model": ai.model(db), "has_key": bool(ai.api_key(db)),
-            "models": [{"id": k, "name": v} for k, v in ai.MODELS.items()], "last_error": ai.last_error}
+            "models": [{"id": k, "name": v} for k, v in ai.MODELS.items()], "last_error": i18n.t(ai.last_error)}
 
 
 @router.get("/admin/ai", response_model=schemas.AiSettings)

@@ -1,5 +1,10 @@
 export const $ = (id) => document.getElementById(id);
 
+/** _locales의 문구. 브라우저가 쓰는 언어를 따른다. */
+export const t = (key, ...values) => chrome.i18n.getMessage(key, values);
+document.documentElement.lang = t('language');
+for (const element of document.querySelectorAll('[data-t]')) element.textContent = t(element.dataset.t);
+
 export const load = () => chrome.storage.local.get({ server: '', token: '', username: '', lastCategory: {} });
 export const save = (values) => chrome.storage.local.set(values);
 
@@ -24,6 +29,7 @@ export async function api({ server, token }, method, path, body) {
       credentials: 'omit',
       cache: 'no-store',
       headers: {
+        'Accept-Language': t('language'),
         ...(token && { Authorization: `Bearer ${token}` }),
         ...(body && { 'Content-Type': 'application/json' }),
       },
@@ -31,13 +37,13 @@ export async function api({ server, token }, method, path, body) {
       signal: AbortSignal.timeout(15000),
     });
   } catch {
-    throw new ApiError(0, `${server}에 연결할 수 없습니다. 주소와 서버 상태를 확인해 주세요.`);
+    throw new ApiError(0, t('offline', server));
   }
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new ApiError(response.status, typeof data?.detail === 'string' ? data.detail : '서버가 요청을 처리하지 못했습니다.');
+    throw new ApiError(response.status, typeof data?.detail === 'string' ? data.detail : t('failed'));
   }
-  if (!data) throw new ApiError(0, '이 주소는 OneLink 서버가 아닌 것 같습니다.');
+  if (!data) throw new ApiError(0, t('notOneLink'));
   return data;
 }
 

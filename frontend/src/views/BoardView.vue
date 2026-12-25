@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { t } from '../i18n';
 import type { Bookmark, Category } from '../api';
 import BookmarkDialog from '../components/BookmarkDialog.vue';
 import BrandMark from '../components/BrandMark.vue';
@@ -75,33 +76,33 @@ onBeforeUnmount(() => removeEventListener('keydown', shortcut));
 <template>
   <header class="flex flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-3.5 md:border-b md:border-line md:px-10 md:py-4">
     <h1><BrandMark /></h1>
-    <div v-if="store.me?.work_enabled" role="group" aria-label="공간" class="flex gap-1 rounded-[10px] bg-soft p-[3px]">
-      <button v-for="[id, name] in [['personal', '개인'], ['work', '업무']] as const" :key="id" type="button" :aria-pressed="store.space === id" class="min-h-[38px] rounded-lg px-4 pointer-coarse:min-h-11 text-sm font-semibold text-muted aria-pressed:bg-bg aria-pressed:text-ink" @click="store.space = id">{{ name }}</button>
+    <div v-if="store.me?.work_enabled" role="group" :aria-label="t('공간')" class="flex gap-1 rounded-[10px] bg-soft p-[3px]">
+      <button v-for="[id, name] in [['personal', t('개인')], ['work', t('업무')]] as const" :key="id" type="button" :aria-pressed="store.space === id" class="min-h-[38px] rounded-lg px-4 pointer-coarse:min-h-11 text-sm font-semibold text-muted aria-pressed:bg-bg aria-pressed:text-ink" @click="store.space = id">{{ name }}</button>
     </div>
     <label class="flex h-[46px] items-center gap-2.5 rounded-[10px] bg-soft px-3.5 text-muted focus-within:outline-2 focus-within:outline-accent max-md:order-last max-md:w-full md:mx-auto md:w-full md:max-w-[480px] md:flex-1">
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.2" /><path d="M12 12l3.6 3.6" /></svg>
-      <input ref="search" v-model="query" type="search" aria-label="북마크 검색" placeholder="이름이나 주소로 검색" class="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted" @keydown.esc="query = ''" />
+      <input ref="search" v-model="query" type="search" :aria-label="t('북마크 검색')" :placeholder="t('이름이나 주소로 검색')" class="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted" @keydown.esc="query = ''" />
     </label>
     <div v-if="!store.offline" class="flex items-center gap-2 max-md:-mr-2.5 max-md:ml-auto max-md:gap-0">
-      <button type="button" class="btn btn-main max-md:hidden" @click="dialog = { kind: 'add' }">추가</button>
-      <button type="button" class="icon-btn" aria-label="라이트·다크 테마 전환" @click="flipTheme">
+      <button type="button" class="btn btn-main max-md:hidden" @click="dialog = { kind: 'add' }">{{ t('추가') }}</button>
+      <button type="button" class="icon-btn" :aria-label="t('라이트·다크 테마 전환')" @click="flipTheme">
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor" /></svg>
       </button>
-      <RouterLink to="/settings" class="icon-btn" aria-label="설정">
+      <RouterLink to="/settings" class="icon-btn" :aria-label="t('설정')">
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 6h7M14 6h3M3 14h3M10 14h7" /><circle cx="12" cy="6" r="2" /><circle cx="8" cy="14" r="2" /></svg>
       </RouterLink>
     </div>
   </header>
 
   <main class="mx-auto max-w-[1360px] px-4 pb-28 md:px-10 md:pt-7 md:pb-14">
-    <nav v-if="favorites.length && !searching" aria-label="즐겨찾기" class="-mx-4 mb-3 flex overflow-x-auto px-3 py-1 md:mx-0 md:mb-8 md:-ml-2.5 md:flex-wrap md:gap-x-2 md:overflow-visible md:p-0">
+    <nav v-if="favorites.length && !searching" :aria-label="t('즐겨찾기')" class="-mx-4 mb-3 flex overflow-x-auto px-3 py-1 md:mx-0 md:mb-8 md:-ml-2.5 md:flex-wrap md:gap-x-2 md:overflow-visible md:p-0">
       <a v-for="b in favorites" :key="b.id" :href="b.url" target="_blank" rel="noopener noreferrer" :title="b.title" class="flex items-center rounded-[10px] font-medium hover:bg-soft max-md:w-[76px] max-md:flex-none max-md:flex-col max-md:gap-1.5 max-md:p-1 max-md:text-[13px] md:min-h-12 md:max-w-60 md:gap-2.5 md:pr-3.5 md:pl-2.5">
         <SiteIcon :bookmark="b" :size="28" />
         <span class="max-w-full truncate">{{ b.title }}</span>
       </a>
     </nav>
 
-    <RouterLink v-if="broken && !searching && !store.offline" to="/status" class="mb-4 inline-flex min-h-11 items-center font-semibold text-accent md:mb-6">열리지 않는 사이트 {{ broken }}개 확인하기</RouterLink>
+    <RouterLink v-if="broken && !searching && !store.offline" to="/status" class="mb-4 inline-flex min-h-11 items-center font-semibold text-accent md:mb-6">{{ t('열리지 않는 사이트 {count}개 확인하기', { count: broken }) }}</RouterLink>
     <div ref="grid" class="gap-x-9 md:columns-[250px]">
       <CategorySection
         v-for="s in sections" :key="s.category.id" :category="s.category" :bookmarks="s.bookmarks" :searching="searching" :ordering="ordering"
@@ -114,26 +115,26 @@ onBeforeUnmount(() => removeEventListener('keydown', shortcut));
         @order="orderBookmarks"
       />
     </div>
-    <p v-if="searching && store.board && !sections.length" class="text-muted">검색 결과가 없습니다. 다른 이름이나 주소로 찾아보세요.</p>
+    <p v-if="searching && store.board && !sections.length" class="text-muted">{{ t('검색 결과가 없습니다. 다른 이름이나 주소로 찾아보세요.') }}</p>
     <div v-else-if="store.board && !categories.length" class="mx-auto flex max-w-sm flex-col items-center gap-4 py-24 text-center">
-      <h2 class="text-2xl">첫 북마크를 추가해 보세요</h2>
-      <p class="text-muted">자주 가는 사이트 주소를 넣고, 담아 둘 카테고리를 만들면 됩니다.</p>
-      <button v-if="!store.offline" type="button" class="btn btn-main" @click="dialog = { kind: 'add' }">북마크 추가</button>
+      <h2 class="text-2xl">{{ t('첫 북마크를 추가해 보세요') }}</h2>
+      <p class="text-muted">{{ t('자주 가는 사이트 주소를 넣고, 담아 둘 카테고리를 만들면 됩니다.') }}</p>
+      <button v-if="!store.offline" type="button" class="btn btn-main" @click="dialog = { kind: 'add' }">{{ t('북마크 추가') }}</button>
     </div>
   </main>
 
   <div v-if="touch && ordering" class="fixed inset-x-0 bottom-0 z-10 flex items-center gap-4 border-t border-line bg-bg px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
-    <p class="min-w-0 flex-1">손잡이를 끌어 순서를 바꾸세요.</p>
-    <button type="button" class="btn btn-main" @click="arranging = false">완료</button>
+    <p class="min-w-0 flex-1">{{ t('손잡이를 끌어 순서를 바꾸세요.') }}</p>
+    <button type="button" class="btn btn-main" @click="arranging = false">{{ t('완료') }}</button>
   </div>
-  <button v-else-if="store.board && !store.offline" type="button" aria-label="북마크 추가" class="fixed right-[calc(16px+env(safe-area-inset-right))] bottom-[calc(24px+env(safe-area-inset-bottom))] grid size-14 place-items-center rounded-2xl bg-accent text-on md:hidden" @click="dialog = { kind: 'add' }">
+  <button v-else-if="store.board && !store.offline" type="button" :aria-label="t('북마크 추가')" class="fixed right-[calc(16px+env(safe-area-inset-right))] bottom-[calc(24px+env(safe-area-inset-bottom))] grid size-14 place-items-center rounded-2xl bg-accent text-on md:hidden" @click="dialog = { kind: 'add' }">
     <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
   </button>
 
   <template v-if="dialog && store.board">
     <BookmarkDialog v-if="dialog.kind === 'add'" @close="dialog = null" />
     <BookmarkDialog v-else-if="dialog.kind === 'edit'" :bookmark="dialog.bookmark" @close="dialog = null" />
-    <ConfirmDialog v-else-if="dialog.kind === 'remove'" title="북마크 삭제" :text="`'${dialog.bookmark.title}'을(를) 삭제할까요?`" action="삭제" @confirm="change('DELETE', `/bookmarks/${dialog.bookmark.id}`)" @close="dialog = null" />
+    <ConfirmDialog v-else-if="dialog.kind === 'remove'" :title="t('북마크 삭제')" :text="t('‘{name}’을(를) 삭제할까요?', { name: dialog.bookmark.title })" :action="t('삭제')" @confirm="change('DELETE', `/bookmarks/${dialog.bookmark.id}`)" @close="dialog = null" />
     <CategoryDialog v-else-if="dialog.kind === 'category'" :category="dialog.category" @close="dialog = null" />
     <DeleteCategoryDialog v-else-if="dialog.kind === 'delete-category'" :category="dialog.category" @close="dialog = null" />
   </template>

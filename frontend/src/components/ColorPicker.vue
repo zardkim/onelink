@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '../i18n';
+
 const color = defineModel<string>({ required: true });
 </script>
 
@@ -13,8 +15,8 @@ export const suggestColor = (used: string[]) => (COLORS.find(([, c]) => !used.in
 </script>
 
 <template>
-  <div role="group" aria-label="색상" class="-ml-2 flex flex-wrap">
-    <button v-for="[name, value] in COLORS" :key="value" type="button" :aria-label="name" :aria-pressed="color === value" class="grid size-11 place-items-center" @click="color = value">
+  <div role="group" :aria-label="t('색상')" class="-ml-2 flex flex-wrap">
+    <button v-for="[name, value] in COLORS" :key="value" type="button" :aria-label="t(name)" :aria-pressed="color === value" class="grid size-11 place-items-center" @click="color = value">
       <span class="size-6 rounded-full" :style="{ background: value, boxShadow: color === value ? '0 0 0 2px var(--bg), 0 0 0 4px var(--ink)' : '' }" />
     </button>
   </div>

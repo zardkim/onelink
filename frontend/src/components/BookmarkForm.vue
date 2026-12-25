@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { t } from '../i18n';
 import { api, message, type Bookmark, type Category, type Found, type Suggestion } from '../api';
 import { loadBoard, notify, store } from '../store';
 import ColorPicker, { suggestColor } from './ColorPicker.vue';
@@ -42,7 +43,7 @@ const auto = !props.bookmark && !!store.me?.auto_category;
 const picked = ref(false);
 const thinking = ref<Promise<void> | null>(null);
 const source = ref<Suggestion['source']>(null);
-const SOURCES = { history: '같은 사이트를 담아 둔 카테고리를 골랐습니다.', rule: '사이트 종류에 맞춰 골랐습니다.', ai: 'AI가 골랐습니다.' };
+const SOURCES = { history: t('같은 사이트를 담아 둔 카테고리를 골랐습니다.'), rule: t('사이트 종류에 맞춰 골랐습니다.'), ai: t('AI가 골랐습니다.') };
 let suggestTimer = 0;
 let suggestTurn = 0;
 /** 저장이 분류를 기다리는 중이면 풀어 준다. */
@@ -100,7 +101,7 @@ async function save(moving?: Found) {
   try {
     if (thinking.value && !picked.value) await thinking.value;
     if (category.value === NEW) {
-      if (!newName.value.trim()) throw new Error('카테고리를 고르거나 새 카테고리 이름을 입력해 주세요.');
+      if (!newName.value.trim()) throw new Error(t('카테고리를 고르거나 새 카테고리 이름을 입력해 주세요.'));
       const made = await api<Category>('POST', '/categories', { name: newName.value, color: newColor.value, space: store.space });
       // 뒤이은 북마크 저장이 실패해 다시 눌러도 카테고리가 두 번 생기지 않게 한다.
       store.board!.categories.push(made);
@@ -123,35 +124,35 @@ async function save(moving?: Found) {
 
 <template>
   <form class="flex flex-col gap-4" @submit.prevent="save()">
-    <label class="field">주소<input v-model="url" class="input" required autofocus inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://" /></label>
+    <label class="field">{{ t('주소') }}<input v-model="url" class="input" required autofocus inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://" /></label>
     <div v-if="found.length" role="status">
-      <p class="font-medium text-warn">{{ same ? '이미 등록된 주소입니다.' : 'http·https나 www.만 다른 비슷한 주소가 있습니다.' }}</p>
+      <p class="font-medium text-warn">{{ same ? t('이미 등록된 주소입니다.') : t('http·https나 www.만 다른 비슷한 주소가 있습니다.') }}</p>
       <ul>
         <li v-for="f in found.slice(0, 3)" :key="f.id" class="flex flex-wrap items-center gap-x-4">
-          <span class="min-w-0 flex-1 truncate">{{ f.category }}의 {{ f.title }}</span>
-          <a :href="f.url" target="_blank" rel="noopener noreferrer" class="flex min-h-11 items-center font-semibold text-accent">열기</a>
-          <button v-if="f.category_id !== category" type="button" class="min-h-11 font-semibold text-accent" :disabled="busy" @click="save(f)">고른 카테고리로 이동</button>
+          <span class="min-w-0 flex-1 truncate">{{ t('{category}의 {title}', { category: f.category, title: f.title }) }}</span>
+          <a :href="f.url" target="_blank" rel="noopener noreferrer" class="flex min-h-11 items-center font-semibold text-accent">{{ t('열기') }}</a>
+          <button v-if="f.category_id !== category" type="button" class="min-h-11 font-semibold text-accent" :disabled="busy" @click="save(f)">{{ t('고른 카테고리로 이동') }}</button>
         </li>
       </ul>
     </div>
-    <label class="field">이름<input v-model="title" class="input" maxlength="300" placeholder="비워 두면 사이트 제목을 가져옵니다" /></label>
-    <div role="group" aria-label="카테고리" class="field gap-2">
-      카테고리
+    <label class="field">{{ t('이름') }}<input v-model="title" class="input" maxlength="300" :placeholder="t('비워 두면 사이트 제목을 가져옵니다')" /></label>
+    <div role="group" :aria-label="t('카테고리')" class="field gap-2">
+      {{ t('카테고리') }}
       <div class="flex flex-wrap gap-2">
         <button v-for="c in categories" :key="c.id" type="button" class="chip" :aria-pressed="category === c.id" @click="pick(c.id)">{{ c.name }}</button>
-        <button type="button" class="chip" :aria-pressed="category === NEW" @click="pick(NEW)">새 카테고리</button>
+        <button type="button" class="chip" :aria-pressed="category === NEW" @click="pick(NEW)">{{ t('새 카테고리') }}</button>
       </div>
       <template v-if="category === NEW">
-        <input v-model="newName" class="input" maxlength="60" aria-label="새 카테고리 이름" placeholder="새 카테고리 이름" @input="picked = true, release()" />
+        <input v-model="newName" class="input" maxlength="60" :aria-label="t('새 카테고리 이름')" :placeholder="t('새 카테고리 이름')" @input="picked = true, release()" />
         <ColorPicker v-model="newColor" />
       </template>
-      <p v-if="auto && (thinking || source) && !picked" role="status" class="hint">{{ thinking ? '어울리는 카테고리를 찾고 있습니다.' : SOURCES[source!] }}</p>
+      <p v-if="auto && (thinking || source) && !picked" role="status" class="hint">{{ thinking ? t('어울리는 카테고리를 찾고 있습니다.') : SOURCES[source!] }}</p>
     </div>
-    <label class="flex min-h-11 items-center gap-3"><input v-model="favorite" type="checkbox" class="check" />즐겨찾기에도 표시</label>
+    <label class="flex min-h-11 items-center gap-3"><input v-model="favorite" type="checkbox" class="check" />{{ t('즐겨찾기에도 표시') }}</label>
     <p v-if="error" role="alert" class="font-medium text-bad">{{ error }}</p>
     <div class="flex justify-end gap-2 max-sm:*:flex-1">
-      <button type="button" class="btn" @click="emit('cancel')">취소</button>
-      <button class="btn btn-main" :disabled="busy">{{ busy && thinking && !picked ? '분류 중' : same ? '그래도 추가' : '저장' }}</button>
+      <button type="button" class="btn" @click="emit('cancel')">{{ t('취소') }}</button>
+      <button class="btn btn-main" :disabled="busy">{{ busy && thinking && !picked ? t('분류 중') : same ? t('그래도 추가') : t('저장') }}</button>
     </div>
   </form>
 </template>

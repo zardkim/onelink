@@ -1,6 +1,7 @@
 import { reactive } from 'vue';
 import { api, ApiError, message, unreachable, type AuthConfig, type Board, type Bookmark, type Me, type Space } from './api';
 import { forget, recall, remember } from './offline';
+import { applyLanguage, t } from './i18n';
 import { applyTheme } from './themes';
 
 export const store = reactive({
@@ -31,6 +32,7 @@ export function signedIn(me: Me) {
   store.board = null;
   store.space = 'personal';
   applyTheme(me.theme);
+  applyLanguage(me.language);
 }
 
 export function signedOut() {
@@ -55,10 +57,11 @@ export async function loadSession() {
   }
 }
 
-export async function saveMe(changes: Partial<Pick<Me, 'theme' | 'work_enabled' | 'auto_category'>>) {
+export async function saveMe(changes: Partial<Pick<Me, 'theme' | 'language' | 'work_enabled' | 'auto_category'>>) {
   const me = await api<Me>('PATCH', '/me/settings', changes);
   store.me = me;
   applyTheme(me.theme);
+  applyLanguage(me.language);
   if ('work_enabled' in changes) {
     store.board = null;
     if (!me.work_enabled) store.space = 'personal';
@@ -96,6 +99,7 @@ export async function reconnect() {
     if (!store.me) return;
     store.me = me;
     applyTheme(me.theme);
+    applyLanguage(me.language);
     if (!me.work_enabled) store.space = 'personal';
   } catch (error) {
     if (store.board && unreachable(error)) store.offline = true;
@@ -119,10 +123,10 @@ export function watchConnection() {
 
 /** 서버가 사이트에 직접 접속해 보고 답하므로 몇 초 걸릴 수 있다. */
 export async function checkSite(b: Bookmark) {
-  say(`${b.title}: 확인하고 있습니다.`);
+  say(t('{name}: 확인하고 있습니다.', { name: b.title }));
   try {
     const now = await api<Bookmark>('POST', `/bookmarks/${b.id}/check`);
-    say(`${b.title}: ${now.state === 'ok' ? '정상입니다.' : now.reason}`);
+    say(`${b.title}: ${now.state === 'ok' ? t('정상입니다.') : now.reason}`);
   } catch (error) {
     notify(error);
   }

@@ -1,4 +1,4 @@
-import { $, api, load, permissionFor, save } from './common.js';
+import { $, api, load, permissionFor, save, t } from './common.js';
 
 function parseServer(raw) {
   const text = raw.trim();
@@ -17,7 +17,7 @@ const settings = await load();
 const bundled = await fetch('config.json').then((r) => r.json()).catch(() => ({}));
 $('server').value = settings.server || bundled.server || '';
 if (settings.token) {
-  $('current').textContent = `지금 ${settings.server}에 ${settings.username} 계정으로 연결되어 있습니다. 서버 주소나 계정을 바꾸려면 새 연결 코드를 입력하세요.`;
+  $('current').textContent = t('current', settings.server, settings.username);
   $('current').hidden = false;
 }
 $($('server').value ? 'code' : 'server').focus();
@@ -30,10 +30,10 @@ $('form').addEventListener('submit', async (event) => {
     try {
       server = parseServer($('server').value);
     } catch {
-      throw new Error('서버 주소를 확인해 주세요.');
+      throw new Error(t('badServer'));
     }
     // 권한 요청은 누른 직후에 해야 브라우저가 받아 준다. 앞에 다른 비동기 작업을 넣지 않는다.
-    if (!(await chrome.permissions.request(permissionFor(server)))) throw new Error('접속을 허용해야 연결할 수 있습니다.');
+    if (!(await chrome.permissions.request(permissionFor(server)))) throw new Error(t('needPermission'));
     $('connect').disabled = true;
     const { token, username } = await api({ server }, 'POST', '/extension/pair', { code: $('code').value, name: deviceName() });
     await save({ server, token, username, lastCategory: {} });

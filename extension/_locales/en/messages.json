@@ -1,0 +1,119 @@
+{
+  "language": {
+    "message": "en"
+  },
+  "description": {
+    "message": "Adds the page you're viewing to your OneLink."
+  },
+  "add": {
+    "message": "Add to OneLink"
+  },
+  "home": {
+    "message": "Open my page"
+  },
+  "update": {
+    "message": "A new version of the extension is available. Download it again from OneLink Settings."
+  },
+  "loading": {
+    "message": "Loading."
+  },
+  "openOptions": {
+    "message": "Open connection settings"
+  },
+  "name": {
+    "message": "Name"
+  },
+  "space": {
+    "message": "Space"
+  },
+  "categories": {
+    "message": "Category"
+  },
+  "newCategoryName": {
+    "message": "New category name"
+  },
+  "favorite": {
+    "message": "Also show in favorites"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "byHistory": {
+    "message": "Picked the category that already has this site."
+  },
+  "byRule": {
+    "message": "Picked by the type of site."
+  },
+  "byAi": {
+    "message": "Picked by AI."
+  },
+  "thinking": {
+    "message": "Looking for a matching category."
+  },
+  "personal": {
+    "message": "Personal"
+  },
+  "work": {
+    "message": "Work"
+  },
+  "newCategory": {
+    "message": "New category"
+  },
+  "duplicate": {
+    "message": "This address is already saved: $1"
+  },
+  "similar": {
+    "message": "There's a similar address: $1"
+  },
+  "addAnyway": {
+    "message": "Add anyway"
+  },
+  "needCategory": {
+    "message": "Choose a category or enter a name for a new one."
+  },
+  "saved": {
+    "message": "Saved"
+  },
+  "notAPage": {
+    "message": "This page can't be added. Click the icon while a website is open."
+  },
+  "offline": {
+    "message": "Can't connect to $1. Check the address and the server."
+  },
+  "failed": {
+    "message": "The server couldn't process the request."
+  },
+  "notOneLink": {
+    "message": "This address doesn't seem to be a OneLink server."
+  },
+  "optionsTitle": {
+    "message": "Connect OneLink"
+  },
+  "server": {
+    "message": "Server address"
+  },
+  "code": {
+    "message": "Connection code"
+  },
+  "codeHint": {
+    "message": "In OneLink, go to Settings → Browser extension and click “Create connection code”."
+  },
+  "connect": {
+    "message": "Connect"
+  },
+  "permissionHint": {
+    "message": "If the browser asks whether to allow access to this address, click Allow. The extension doesn't read other sites."
+  },
+  "done": {
+    "message": "Connected. Open a page you want to save and click the OneLink icon at the top right of the browser. If you don't see it, click the puzzle piece button to pin it."
+  },
+  "current": {
+    "message": "Connected to $1 as $2. To change the server or account, enter a new connection code."
+  },
+  "badServer": {
+    "message": "Check the server address."
+  },
+  "needPermission": {
+    "message": "You need to allow access to connect."
+  }
+}

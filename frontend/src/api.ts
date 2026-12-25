@@ -1,6 +1,8 @@
+import { locale, t } from './i18n';
+
 export type Space = 'personal' | 'work';
 export interface User { id: number; username: string; role: 'admin' | 'user'; is_active: boolean }
-export interface Me extends User { theme: string; work_enabled: boolean; auto_category: boolean }
+export interface Me extends User { theme: string; language: string; work_enabled: boolean; auto_category: boolean }
 export interface AuthConfig { needs_setup: boolean; signup_enabled: boolean }
 export interface ServerSettings { signup_enabled: boolean; allow_lan: boolean; check_hours: 0 | 1 | 6 | 24 }
 export type State = 'ok' | 'limited' | 'gone' | 'down' | 'unknown';
@@ -29,7 +31,7 @@ export const whenExpired = (handler: () => void) => (onExpired = handler);
 
 /** 서버에 닿지 못했거나, 앞단의 프록시가 서버 대신 답한 경우 */
 export const unreachable = (error: unknown) => error instanceof ApiError && (error.status === 0 || error.status >= 502);
-const OFFLINE = '서버에 연결할 수 없습니다. 잠시 후 다시 해 주세요.';
+const offline = () => new ApiError(0, t('서버에 연결할 수 없습니다. 잠시 후 다시 해 주세요.'));
 
 async function send(method: string, path: string, body?: unknown, wait?: number): Promise<Response> {
   const file = body instanceof Blob;
@@ -37,17 +39,20 @@ async function send(method: string, path: string, body?: unknown, wait?: number)
   try {
     response = await fetch(`/api/v1${path}`, {
       method,
-      headers: body === undefined ? {} : { 'Content-Type': file ? 'text/html' : 'application/json' },
+      headers: {
+        'Accept-Language': locale.value, // 서버의 안내 문구도 화면과 같은 언어로 받는다
+        ...(body !== undefined && { 'Content-Type': file ? 'text/html' : 'application/json' }),
+      },
       body: body === undefined || file ? body : JSON.stringify(body),
       signal: wait ? AbortSignal.timeout(wait) : undefined,
     });
   } catch {
-    throw new ApiError(0, OFFLINE);
+    throw offline();
   }
   if (!response.ok) {
     const data = await response.json().catch(() => null);
     if (response.status === 401 && !path.startsWith('/auth/')) onExpired();
-    throw new ApiError(response.status, typeof data?.detail === 'string' ? data.detail : '요청을 처리하지 못했습니다.');
+    throw new ApiError(response.status, typeof data?.detail === 'string' ? data.detail : t('요청을 처리하지 못했습니다.'));
   }
   return response;
 }
@@ -59,7 +64,7 @@ export async function api<T = void>(method: string, path: string, body?: unknown
   try {
     return await response.json();
   } catch {
-    throw new ApiError(0, OFFLINE); // 받다가 끊겼거나 서버가 아닌 곳이 답했다
+    throw offline(); // 받다가 끊겼거나 서버가 아닌 곳이 답했다
   }
 }
 
@@ -73,4 +78,4 @@ export async function download(method: string, path: string, body?: unknown) {
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
-export const message = (error: unknown) => (error instanceof Error ? error.message : '알 수 없는 오류가 났습니다.');
+export const message = (error: unknown) => (error instanceof Error ? error.message : t('알 수 없는 오류가 났습니다.'));

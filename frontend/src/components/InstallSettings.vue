@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '../i18n';
 import { installed, installPrompt } from '../install';
 import SettingsSection from './SettingsSection.vue';
 
@@ -13,15 +14,15 @@ async function install() {
 </script>
 
 <template>
-  <SettingsSection title="앱으로 설치" text="홈 화면에서 바로 열고, 서버에 연결되지 않을 때도 마지막 목록을 봅니다.">
-    <p v-if="installed">앱으로 열려 있습니다.</p>
+  <SettingsSection :title="t('앱으로 설치')" :text="t('홈 화면에서 바로 열고, 서버에 연결되지 않을 때도 마지막 목록을 봅니다.')">
+    <p v-if="installed">{{ t('앱으로 열려 있습니다.') }}</p>
     <template v-else-if="!secure">
-      <p>지금 주소로는 설치할 수 없습니다. HTTPS 주소로 접속해 주세요.</p>
-      <p class="text-muted">브라우저는 HTTPS 주소이거나 서버를 설치한 장비의 localhost일 때만 설치와 오프라인 보기를 허용합니다.</p>
+      <p>{{ t('지금 주소로는 설치할 수 없습니다. HTTPS 주소로 접속해 주세요.') }}</p>
+      <p class="text-muted">{{ t('브라우저는 HTTPS 주소이거나 서버를 설치한 장비의 localhost일 때만 설치와 오프라인 보기를 허용합니다.') }}</p>
     </template>
-    <div v-else-if="installPrompt"><button type="button" class="btn" @click="install">설치</button></div>
-    <p v-else-if="apple">Safari에서 공유 버튼을 누르고 '홈 화면에 추가'를 고르세요. 설치한 앱에서는 한 번 더 로그인해야 합니다.</p>
-    <p v-else>브라우저 메뉴에서 '앱 설치' 또는 '홈 화면에 추가'를 고르세요.</p>
-    <p v-if="secure && !apple" class="text-muted">안드로이드에서는 설치한 뒤 다른 앱의 공유 메뉴에서 OneLink를 골라 북마크를 추가할 수 있습니다.</p>
+    <div v-else-if="installPrompt"><button type="button" class="btn" @click="install">{{ t('설치') }}</button></div>
+    <p v-else-if="apple">{{ t('Safari에서 공유 버튼을 누르고 ‘홈 화면에 추가’를 고르세요. 설치한 앱에서는 한 번 더 로그인해야 합니다.') }}</p>
+    <p v-else>{{ t('브라우저 메뉴에서 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 고르세요.') }}</p>
+    <p v-if="secure && !apple" class="text-muted">{{ t('안드로이드에서는 설치한 뒤 다른 앱의 공유 메뉴에서 OneLink를 골라 북마크를 추가할 수 있습니다.') }}</p>
   </SettingsSection>
 </template>

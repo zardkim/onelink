@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 
-from .. import config, favicons, schemas, status
+from .. import config, favicons, i18n, schemas, status
 from ..auth import DB, CurrentUser, WebOrExtensionUser, check_all_limit, check_limit
 from ..models import Bookmark, Category, Favicon, SiteCheck, User
 from ..urls import InvalidUrl, clean, normalize, variants
@@ -56,7 +56,7 @@ def _out(b: Bookmark, digest: str | None, check: SiteCheck | None) -> schemas.Bo
         id=b.id, category_id=b.category_id, title=b.title, url=b.url, is_favorite=b.is_favorite,
         icon=f"/api/v1/favicons/{digest}.png" if digest else None, pending=b.site_checked_at is None,
         check_enabled=b.check_enabled, state=check.state if check else "unknown",
-        reason=check.reason if check else "", retrying=bool(check and check.fail_count == 1), checked_at=check.checked_at if check else None,
+        reason=i18n.t(check.reason) if check else "", retrying=bool(check and check.fail_count == 1), checked_at=check.checked_at if check else None,
     )
 
 

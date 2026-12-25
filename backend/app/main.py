@@ -5,10 +5,11 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
 
-from . import config, favicons, status
+from . import config, favicons, i18n, status
 from .auth import DB, bearer
 from .db import migrate
 from .routers import account, admin, board, classify, duplicates, extension, transfer
@@ -63,10 +64,11 @@ def _is_cross_site(request: Request) -> bool:
 
 @app.middleware("http")
 async def guard(request: Request, call_next):
+    i18n.language.set(i18n.pick(request.headers.get("accept-language")))
     if request.method not in ("GET", "HEAD", "OPTIONS") and _is_cross_site(request):
-        response = JSONResponse({"detail": "다른 사이트에서 보낸 요청은 처리하지 않습니다."}, 403)
+        response = JSONResponse({"detail": i18n.t("다른 사이트에서 보낸 요청은 처리하지 않습니다.")}, 403)
     elif int(request.headers.get("content-length") or 0) > config.MAX_BODY:
-        response = JSONResponse({"detail": "파일이 너무 큽니다. 20MB까지 올릴 수 있습니다."}, 413)
+        response = JSONResponse({"detail": i18n.t("파일이 너무 큽니다. 20MB까지 올릴 수 있습니다.")}, 413)
     else:
         response = await call_next(request)
     for key, value in HEADERS.items():
@@ -93,7 +95,12 @@ async def invalid(_: Request, exc: RequestValidationError):
             message = f"{label}: {limits['max_length']}자까지 쓸 수 있습니다."
         case _:
             message = f"{label}: 입력한 내용을 확인해 주세요."
-    return JSONResponse({"detail": message}, 422)
+    return JSONResponse({"detail": i18n.t(message)}, 422)
+
+
+@app.exception_handler(HTTPException)
+async def refused(_: Request, exc: HTTPException):
+    return JSONResponse({"detail": i18n.t(exc.detail)}, exc.status_code, exc.headers)
 
 
 @app.get("/healthz")
@@ -104,7 +111,7 @@ def healthz(db: DB):
 
 @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)
 def unknown_api(path: str):
-    return JSONResponse({"detail": "없는 기능입니다."}, 404)
+    raise HTTPException(404, "없는 기능입니다.")
 
 
 @app.get("/{path:path}", include_in_schema=False)
@@ -116,5 +123,5 @@ def web(path: str):
         return FileResponse(file, headers={"Cache-Control": cache})
     index = config.STATIC_DIR / "index.html"
     if path.startswith("assets/") or not index.is_file():
-        return JSONResponse({"detail": "파일이 없습니다."}, 404)
+        raise HTTPException(404, "파일이 없습니다.")
     return FileResponse(index, headers={"Cache-Control": "no-cache"})

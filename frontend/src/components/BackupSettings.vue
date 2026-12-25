@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import { formatDate, t } from '../i18n';
 import { api, download } from '../api';
 import { notify } from '../store';
 import SettingsSection from './SettingsSection.vue';
@@ -14,14 +15,14 @@ async function backUp() {
   await download('POST', '/admin/backup').catch(notify);
   busy.value = false;
 }
-const time = (at: string) => new Date(at).toLocaleString('ko-KR', { dateStyle: 'long', timeStyle: 'short' });
+const time = (at: string) => formatDate(at, { dateStyle: 'long', timeStyle: 'short' });
 </script>
 
 <template>
-  <SettingsSection v-if="status" title="백업" text="관리자에게만 보입니다. 모든 사용자의 데이터를 매일 백업합니다.">
-    <p v-if="status.error" class="font-medium text-bad">마지막 백업이 실패했습니다. {{ status.error }}</p>
-    <p class="font-medium">{{ status.last ? `마지막 자동 백업: ${time(status.last)}` : '아직 자동 백업이 없습니다.' }}</p>
-    <div><button type="button" class="btn" :disabled="busy" @click="backUp">지금 백업해 내려받기</button></div>
-    <p class="text-muted">자동 백업은 서버의 data/backups 폴더에 최근 7개까지 남습니다. 같은 디스크에 있으므로 가끔 내려받아 다른 곳에도 보관하세요. 파일에는 비밀번호 정보와 저장한 API 키가 들어 있습니다. 되돌리는 방법은 설치 안내에 있습니다.</p>
+  <SettingsSection v-if="status" :title="t('백업')" :text="t('관리자에게만 보입니다. 모든 사용자의 데이터를 매일 백업합니다.')">
+    <p v-if="status.error" class="font-medium text-bad">{{ t('마지막 백업이 실패했습니다.') }} {{ status.error }}</p>
+    <p class="font-medium">{{ status.last ? t('마지막 자동 백업: {time}', { time: time(status.last) }) : t('아직 자동 백업이 없습니다.') }}</p>
+    <div><button type="button" class="btn" :disabled="busy" @click="backUp">{{ t('지금 백업해 내려받기') }}</button></div>
+    <p class="text-muted">{{ t('자동 백업은 서버의 data/backups 폴더에 최근 7개까지 남습니다. 같은 디스크에 있으므로 가끔 내려받아 다른 곳에도 보관하세요. 파일에는 비밀번호 정보와 저장한 API 키가 들어 있습니다. 되돌리는 방법은 설치 안내에 있습니다.') }}</p>
   </SettingsSection>
 </template>

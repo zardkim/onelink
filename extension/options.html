@@ -1,22 +1,22 @@
 <!doctype html>
-<html lang="ko">
+<html>
   <head>
     <meta charset="utf-8" />
-    <title>OneLink 연결</title>
+    <title data-t="optionsTitle">OneLink</title>
     <link rel="icon" href="icons/icon-32.png" />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="options.js"></script>
   </head>
   <body class="page">
-    <h1><img src="icons/icon-128.png" alt="" />OneLink 연결</h1>
+    <h1><img src="icons/icon-128.png" alt="" /><span data-t="optionsTitle"></span></h1>
     <form id="form">
       <p id="current" class="hint" hidden></p>
-      <label>서버 주소<input id="server" required inputmode="url" spellcheck="false" placeholder="http://localhost:12700" /></label>
-      <label>연결 코드<input id="code" class="code" required autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX" /><span class="hint">OneLink의 설정 → 브라우저 확장에서 ‘연결 코드 만들기’를 누르면 나옵니다.</span></label>
+      <label><span data-t="server"></span><input id="server" required inputmode="url" spellcheck="false" placeholder="http://localhost:12700" /></label>
+      <label><span data-t="code"></span><input id="code" class="code" required autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX" /><span class="hint" data-t="codeHint"></span></label>
       <p id="error" class="bad" role="alert" hidden></p>
-      <button id="connect" class="main">연결</button>
-      <p class="hint">브라우저가 이 주소에 접속해도 되는지 물으면 허용을 눌러 주세요. 다른 사이트의 내용은 읽지 않습니다.</p>
+      <button id="connect" class="main" data-t="connect"></button>
+      <p class="hint" data-t="permissionHint"></p>
     </form>
-    <p id="done" hidden>연결했습니다. 등록할 페이지를 연 뒤 브라우저 오른쪽 위의 OneLink 아이콘을 누르세요. 아이콘이 보이지 않으면 퍼즐 모양 버튼을 눌러 고정할 수 있습니다.</p>
+    <p id="done" hidden data-t="done"></p>
   </body>
 </html>

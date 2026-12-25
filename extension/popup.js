@@ -1,9 +1,9 @@
-import { $, api, applyTheme, chip, load, save } from './common.js';
+import { $, api, applyTheme, chip, load, save, t } from './common.js';
 
 const COLORS = ['#2f6fde', '#6d4bd1', '#be185d', '#c62f2f', '#c2410c', '#a16207', '#15803d', '#0f766e'];
 const NEW = 0;
 const state = { settings: null, tab: null, categories: [], space: 'personal', category: NEW, picked: false, thinking: null, release: () => {} };
-const SOURCES = { history: '같은 사이트를 담아 둔 카테고리를 골랐습니다.', rule: '사이트 종류에 맞춰 골랐습니다.', ai: 'AI가 골랐습니다.' };
+const SOURCES = { history: t('byHistory'), rule: t('byRule'), ai: t('byAi') };
 
 function show(id, text) {
   $(id).textContent = text;
@@ -45,7 +45,7 @@ async function suggest() {
   try {
     let answer = await ask(false);
     if (answer.can_ask && !stale()) {
-      show('auto', '어울리는 카테고리를 찾고 있습니다.');
+      show('auto', t('thinking'));
       answer = await ask(true);
     }
     if (stale()) return;
@@ -69,11 +69,11 @@ function render() {
     if (id === NEW) $('new-name').focus();
   };
   $('spaces').querySelector('.chips').replaceChildren(
-    ...[['personal', '개인'], ['work', '업무']].map(([id, name]) => chip(name, state.space === id, () => pickSpace(id))),
+    ...[['personal', t('personal')], ['work', t('work')]].map(([id, name]) => chip(name, state.space === id, () => pickSpace(id))),
   );
   $('categories').querySelector('.chips').replaceChildren(
     ...visible().map((c) => chip(c.name, state.category === c.id, () => pick(c.id))),
-    chip('새 카테고리', state.category === NEW, () => pick(NEW)),
+    chip(t('newCategory'), state.category === NEW, () => pick(NEW)),
   );
   $('new').hidden = state.category !== NEW;
 }
@@ -81,8 +81,8 @@ function render() {
 function notice(found) {
   const same = found.filter((f) => !f.similar);
   const names = (rows) => [...new Set(rows.map((f) => f.category))].join(', ');
-  if (same.length) return `이미 등록된 주소입니다: ${names(same)}`;
-  return found.length ? `비슷한 주소가 있습니다: ${names(found)}` : '';
+  if (same.length) return t('duplicate', names(same));
+  return found.length ? t('similar', names(found)) : '';
 }
 
 async function checkDuplicate() {
@@ -91,7 +91,7 @@ async function checkDuplicate() {
   const found = await api(state.settings, 'GET', `/bookmarks/lookup?${query}`).catch(() => []);
   if (space !== state.space) return;
   show('duplicate', notice(found));
-  $('save').textContent = found.some((f) => !f.similar) ? '그래도 추가' : '저장';
+  $('save').textContent = found.some((f) => !f.similar) ? t('addAnyway') : t('save');
 }
 
 async function submit(event) {
@@ -101,7 +101,7 @@ async function submit(event) {
   try {
     if (!state.picked) await state.thinking;
     if (state.category === NEW) {
-      if (!$('new-name').value.trim()) throw new Error('카테고리를 고르거나 새 카테고리 이름을 입력해 주세요.');
+      if (!$('new-name').value.trim()) throw new Error(t('needCategory'));
       const used = visible().map((c) => c.color);
       const color = COLORS.find((c) => !used.includes(c)) ?? COLORS[used.length % COLORS.length];
       const made = await api(state.settings, 'POST', '/categories', { name: $('new-name').value, color, space: state.space });
@@ -117,7 +117,7 @@ async function submit(event) {
       icon_url: state.tab.favIconUrl || null,
     });
     await save({ lastCategory: { ...state.settings.lastCategory, [state.space]: state.category } });
-    $('save').textContent = '저장했습니다';
+    $('save').textContent = t('saved');
     setTimeout(() => window.close(), 900);
   } catch (error) {
     show('error', error.message);
@@ -131,7 +131,7 @@ async function start() {
   $('home').href = state.settings.server;
   $('reconnect').addEventListener('click', openOptions);
   [state.tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!/^https?:/.test(state.tab?.url ?? '')) return show('message', '이 페이지는 등록할 수 없습니다. 웹사이트를 연 상태에서 눌러 주세요.');
+  if (!/^https?:/.test(state.tab?.url ?? '')) return show('message', t('notAPage'));
 
   try {
     const [session, categories] = await Promise.all([

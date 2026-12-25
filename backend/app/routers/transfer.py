@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Body, HTTPException, Response
 from sqlalchemy import select
 
-from .. import config, favicons, schemas, status, transfer
+from .. import config, favicons, i18n, schemas, status, transfer
 from ..auth import DB, CurrentUser
 from ..db import utcnow
 from ..models import Bookmark, Category, Favicon
@@ -111,7 +111,7 @@ def export(user: CurrentUser, db: DB):
             select(Bookmark, Favicon.content_hash).outerjoin(Favicon, Favicon.id == Bookmark.favicon_id)
             .where(Bookmark.category_id == category.id).order_by(Bookmark.position, Bookmark.id)
         )
-        name = f"업무 / {category.name}" if category.space == "work" else category.name
+        name = f"{i18n.t('업무')} / {category.name}" if category.space == "work" else category.name
         folders.append((name, [
             transfer.Link(name, b.url, b.title, icon(digest) if digest else "", b.created_at, b.is_favorite)
             for b, digest in rows

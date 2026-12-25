@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "OneLink",
-  "version": "0.4.0",
-  "description": "보고 있는 페이지를 내 OneLink에 등록합니다.",
+  "default_locale": "en",
+  "version": "0.5.0",
+  "description": "__MSG_description__",
   "minimum_chrome_version": "116",
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
-  "action": { "default_popup": "popup.html", "default_title": "OneLink에 추가" },
+  "action": { "default_popup": "popup.html", "default_title": "__MSG_add__" },
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "permissions": ["activeTab", "storage"],
   "optional_host_permissions": ["http://*/*", "https://*/*"]

@@ -8,6 +8,8 @@ from datetime import datetime, timezone
 from html import escape
 from html.parser import HTMLParser
 
+from .i18n import t
+
 LOOSE = "가져온 북마크"
 
 
@@ -74,7 +76,7 @@ class _Parser(HTMLParser):
     def _path(self) -> str:
         folders = [f for f in self._stack if f and f.name]
         shown = [f.name for f in folders if not f.hidden] or [f.name for f in folders]
-        return " / ".join(shown)[:60].strip() or LOOSE
+        return " / ".join(shown)[:60].strip() or t(LOOSE)
 
 
 def _date(raw: str) -> datetime | None:

@@ -59,11 +59,13 @@ class UserOut(Out):
 
 class Me(UserOut):
     theme: str
+    language: str
     work_enabled: bool
     auto_category: bool
 
 
 class MySettings(In):
+    language: Annotated[str, Field(pattern=r"^(system|[a-z]{2,3})$")] | None = None
     theme: Annotated[str, Field(pattern=r"^[a-z0-9-]{1,32}$")] | None = None
     work_enabled: bool | None = None
     auto_category: bool | None = None

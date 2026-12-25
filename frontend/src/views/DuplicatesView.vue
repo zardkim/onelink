@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
+import { formatDate, t } from '../i18n';
 import { api, type Bookmark, type DuplicateGroup } from '../api';
 import SiteIcon from '../components/SiteIcon.vue';
 import SpaceChips from '../components/SpaceChips.vue';
@@ -23,7 +24,7 @@ const shown = computed(() => {
   return (groups.value ?? []).filter((g) => g.space === store.space).map((g) => {
     const rows = g.items.flatMap((i) => {
       const bookmark = bookmarks.get(i.id);
-      return bookmark ? [{ bookmark, category: categories.get(bookmark.category_id), date: new Date(i.created_at).toLocaleDateString('ko-KR') }] : [];
+      return bookmark ? [{ bookmark, category: categories.get(bookmark.category_id), date: formatDate(i.created_at, { dateStyle: 'medium' }) }] : [];
     });
     const id = `${g.space}|${g.key}`;
     const chosen = rows.find((r) => r.bookmark.id === keeping[id])?.bookmark ?? rows[0]?.bookmark;
@@ -46,23 +47,23 @@ async function act(path: string, body: unknown, done: string) {
 }
 function merge(g: Group, keep: Bookmark) {
   const remove = g.rows.map((r) => r.bookmark.id).filter((id) => id !== keep.id);
-  return act('/duplicates/merge', { keep: keep.id, remove }, `'${keep.title}'만 남기고 ${remove.length}개를 삭제했습니다.`);
+  return act('/duplicates/merge', { keep: keep.id, remove }, t('‘{name}’만 남기고 {count}개를 삭제했습니다.', { name: keep.title, count: remove.length }));
 }
 const keepAll = (g: Group) =>
-  act('/duplicates/keep-all', { key: g.key, space: g.space, ids: g.rows.map((r) => r.bookmark.id) }, '모두 유지합니다. 같은 주소가 더 생기면 다시 알려 드립니다.');
+  act('/duplicates/keep-all', { key: g.key, space: g.space, ids: g.rows.map((r) => r.bookmark.id) }, t('모두 유지합니다. 같은 주소가 더 생기면 다시 알려 드립니다.'));
 </script>
 
 <template>
   <TidyHeader />
   <main v-if="groups" class="mx-auto flex max-w-[920px] flex-col gap-6 px-4 pt-8 pb-24 text-base md:px-6">
-    <h1 class="text-3xl">중복 북마크</h1>
+    <h1 class="text-3xl">{{ t('중복 북마크') }}</h1>
     <SpaceChips />
-    <p v-if="shown.length" class="text-muted">남길 북마크를 고르세요. 나머지는 삭제되고, 즐겨찾기 표시는 남긴 북마크로 옮겨집니다.</p>
-    <p v-else class="text-muted">중복된 북마크가 없습니다.</p>
+    <p v-if="shown.length" class="text-muted">{{ t('남길 북마크를 고르세요. 나머지는 삭제되고, 즐겨찾기 표시는 남긴 북마크로 옮겨집니다.') }}</p>
+    <p v-else class="text-muted">{{ t('중복된 북마크가 없습니다.') }}</p>
     <section v-for="(g, n) in shown" :key="g.id" class="flex flex-col gap-3 border-t border-line pt-6">
       <div>
-        <h2 :id="`group-${n}`" class="text-lg">{{ g.kind === 'same' ? '같은 주소' : '비슷한 주소' }} {{ g.rows.length }}개</h2>
-        <p v-if="g.kind === 'similar'" class="text-muted">http와 https 또는 www.만 다릅니다. 서로 다른 사이트일 수도 있으니 열어서 확인해 보세요.</p>
+        <h2 :id="`group-${n}`" class="text-lg">{{ t('{title} {count}개', { title: g.kind === 'same' ? t('같은 주소') : t('비슷한 주소'), count: g.rows.length }) }}</h2>
+        <p v-if="g.kind === 'similar'" class="text-muted">{{ t('http와 https 또는 www.만 다릅니다. 서로 다른 사이트일 수도 있으니 열어서 확인해 보세요.') }}</p>
       </div>
       <ul role="radiogroup" :aria-labelledby="`group-${n}`">
         <li v-for="r in g.rows" :key="r.bookmark.id" class="flex items-center gap-2 rounded-lg hover:bg-soft md:-mx-2 md:px-2">
@@ -72,15 +73,15 @@ const keepAll = (g: Group) =>
             <span class="min-w-0">
               <span class="block truncate font-medium">{{ r.bookmark.title }}</span>
               <span class="block text-sm text-muted">{{ r.bookmark.url }}</span>
-              <span class="block text-sm text-muted">{{ r.category }}, {{ r.date }} 등록{{ r.bookmark.is_favorite ? ', 즐겨찾기' : '' }}</span>
+              <span class="block text-sm text-muted">{{ [r.category, t('{date} 등록', { date: r.date }), r.bookmark.is_favorite && t('즐겨찾기')].filter(Boolean).join(', ') }}</span>
             </span>
           </label>
-          <a :href="r.bookmark.url" target="_blank" rel="noopener noreferrer" :aria-label="`${r.bookmark.title} 열기`" class="flex min-h-11 flex-none items-center px-2 font-semibold text-accent">열기</a>
+          <a :href="r.bookmark.url" target="_blank" rel="noopener noreferrer" :aria-label="t('{name} 열기', { name: r.bookmark.title })" class="flex min-h-11 flex-none items-center px-2 font-semibold text-accent">{{ t('열기') }}</a>
         </li>
       </ul>
       <div class="flex flex-wrap gap-2">
-        <button type="button" class="btn btn-main" :disabled="busy" @click="merge(g, g.chosen!)">나머지 {{ g.rows.length - 1 }}개 삭제</button>
-        <button type="button" class="btn" :disabled="busy" @click="keepAll(g)">모두 유지</button>
+        <button type="button" class="btn btn-main" :disabled="busy" @click="merge(g, g.chosen!)">{{ t('나머지 {count}개 삭제', { count: g.rows.length - 1 }) }}</button>
+        <button type="button" class="btn" :disabled="busy" @click="keepAll(g)">{{ t('모두 유지') }}</button>
       </div>
     </section>
   </main>

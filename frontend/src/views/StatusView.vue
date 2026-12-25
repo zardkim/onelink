@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { formatDate, t } from '../i18n';
 import { api, type Bookmark, type State } from '../api';
 import BookmarkDialog from '../components/BookmarkDialog.vue';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
@@ -10,12 +11,12 @@ import TidyHeader from '../components/TidyHeader.vue';
 import { change, checkSite, loadBoard, notify, store } from '../store';
 
 const GROUPS: { title: string; text: string; has: (b: Bookmark) => boolean }[] = [
-  { title: '장애', text: '두 번 이상 접속하지 못했거나 사이트가 오류를 냈습니다.', has: is('down') },
-  { title: '페이지 없음', text: '주소가 바뀌었거나 없어진 페이지입니다. 주소를 고치거나 삭제하세요.', has: is('gone') },
-  { title: '제한', text: '사이트는 살아 있지만 로그인이 필요하거나 서버의 접속을 막습니다. 브라우저에서는 열릴 수 있습니다.', has: is('limited') },
-  { title: '다시 확인 예정', text: '방금 접속하지 못했습니다. 잠깐의 끊김일 수 있어 5분쯤 뒤 다시 확인하고, 그때도 안 되면 장애로 표시합니다.', has: (b) => b.retrying },
-  { title: '확인하지 못함', text: '서버가 접속하지 않는 주소입니다. 공유기나 NAS는 관리자가 내부망 접속을 켜면 확인합니다.', has: (b) => b.state === 'unknown' && !b.retrying && !!b.reason },
-  { title: '확인에서 제외', text: '직접 제외한 사이트입니다.', has: (b) => !b.check_enabled },
+  { title: t('장애'), text: t('두 번 이상 접속하지 못했거나 사이트가 오류를 냈습니다.'), has: is('down') },
+  { title: t('페이지 없음'), text: t('주소가 바뀌었거나 없어진 페이지입니다. 주소를 고치거나 삭제하세요.'), has: is('gone') },
+  { title: t('제한'), text: t('사이트는 살아 있지만 로그인이 필요하거나 서버의 접속을 막습니다. 브라우저에서는 열릴 수 있습니다.'), has: is('limited') },
+  { title: t('다시 확인 예정'), text: t('방금 접속하지 못했습니다. 잠깐의 끊김일 수 있어 5분쯤 뒤 다시 확인하고, 그때도 안 되면 장애로 표시합니다.'), has: (b) => b.retrying },
+  { title: t('확인하지 못함'), text: t('서버가 접속하지 않는 주소입니다. 공유기나 NAS는 관리자가 내부망 접속을 켜면 확인합니다.'), has: (b) => b.state === 'unknown' && !b.retrying && !!b.reason },
+  { title: t('확인에서 제외'), text: t('직접 제외한 사이트입니다.'), has: (b) => !b.check_enabled },
 ];
 function is(state: State) {
   return (b: Bookmark) => b.state === state;
@@ -56,14 +57,14 @@ async function checkAll() {
   timer = window.setTimeout(follow, 1500);
 }
 
-const when = (b: Bookmark) => (b.checked_at ? new Date(b.checked_at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+const when = (b: Bookmark) => (b.checked_at ? formatDate(b.checked_at, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
 
 function menu(bookmark: Bookmark): MenuItem[] {
   return [
-    ...(bookmark.check_enabled ? [{ label: '다시 확인', run: () => checkSite(bookmark) }] : []),
-    { label: '수정', run: () => (dialog.value = { kind: 'edit', bookmark }) },
-    { label: bookmark.check_enabled ? '접속 확인에서 제외' : '접속 확인에 포함', run: () => change('PATCH', `/bookmarks/${bookmark.id}`, { check_enabled: !bookmark.check_enabled }).then(follow) },
-    { label: '삭제', bad: true, run: () => (dialog.value = { kind: 'remove', bookmark }) },
+    ...(bookmark.check_enabled ? [{ label: t('다시 확인'), run: () => checkSite(bookmark) }] : []),
+    { label: t('수정'), run: () => (dialog.value = { kind: 'edit', bookmark }) },
+    { label: bookmark.check_enabled ? t('접속 확인에서 제외') : t('접속 확인에 포함'), run: () => change('PATCH', `/bookmarks/${bookmark.id}`, { check_enabled: !bookmark.check_enabled }).then(follow) },
+    { label: t('삭제'), bad: true, run: () => (dialog.value = { kind: 'remove', bookmark }) },
   ];
 }
 </script>
@@ -72,16 +73,16 @@ function menu(bookmark: Bookmark): MenuItem[] {
   <TidyHeader />
   <main v-if="store.board" class="mx-auto flex max-w-[920px] flex-col gap-6 px-4 pt-8 pb-14 text-base md:px-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-3xl">사이트 상태</h1>
-      <button type="button" class="btn" :disabled="waiting > 0" @click="checkAll">{{ waiting ? `${waiting}개 확인 중` : '모두 다시 확인' }}</button>
+      <h1 class="text-3xl">{{ t('사이트 상태') }}</h1>
+      <button type="button" class="btn" :disabled="waiting > 0" @click="checkAll">{{ waiting ? t('{count}개 확인 중', { count: waiting }) : t('모두 다시 확인') }}</button>
     </div>
     <SpaceChips />
     <div>
-      <p role="status" class="font-medium">전체 {{ mine.length }}개 중 정상 {{ count('ok') }}개, 장애 {{ count('down') }}개, 없음 {{ count('gone') }}개, 제한 {{ count('limited') }}개</p>
-      <p class="text-muted">OneLink 서버에서 접속한 결과입니다. 지금 쓰는 기기에서는 다를 수 있습니다.</p>
+      <p role="status" class="font-medium">{{ t('전체 {total}개 중 정상 {ok}개, 장애 {down}개, 없음 {gone}개, 제한 {limited}개', { total: mine.length, ok: count('ok'), down: count('down'), gone: count('gone'), limited: count('limited') }) }}</p>
+      <p class="text-muted">{{ t('OneLink 서버에서 접속한 결과입니다. 지금 쓰는 기기에서는 다를 수 있습니다.') }}</p>
     </div>
     <section v-for="g in groups" :key="g.title" class="border-t border-line pt-6">
-      <h2 class="text-lg">{{ g.title }} {{ g.rows.length }}개</h2>
+      <h2 class="text-lg">{{ t('{title} {count}개', { title: g.title, count: g.rows.length }) }}</h2>
       <p class="mb-3 text-muted">{{ g.text }}</p>
       <ul>
         <li v-for="b in g.rows" :key="b.id" class="row flex min-h-14 items-center gap-3 rounded-lg hover:bg-soft md:-mx-2 md:px-2">
@@ -92,14 +93,14 @@ function menu(bookmark: Bookmark): MenuItem[] {
               <span class="block truncate text-sm text-muted">{{ [b.check_enabled && b.reason, names.get(b.category_id)?.name, b.check_enabled && when(b)].filter(Boolean).join(', ') }}</span>
             </span>
           </a>
-          <MoreMenu :label="`${b.title} 메뉴`" :items="menu(b)" />
+          <MoreMenu :label="t('{name} 메뉴', { name: b.title })" :items="menu(b)" />
         </li>
       </ul>
     </section>
-    <p v-if="!groups.length && !waiting" class="text-muted">문제가 있는 사이트가 없습니다.</p>
+    <p v-if="!groups.length && !waiting" class="text-muted">{{ t('문제가 있는 사이트가 없습니다.') }}</p>
   </main>
   <template v-if="dialog && store.board">
     <BookmarkDialog v-if="dialog.kind === 'edit'" :bookmark="dialog.bookmark" @close="dialog = null" />
-    <ConfirmDialog v-else title="북마크 삭제" :text="`'${dialog.bookmark.title}'을(를) 삭제할까요?`" action="삭제" @confirm="change('DELETE', `/bookmarks/${dialog!.bookmark.id}`)" @close="dialog = null" />
+    <ConfirmDialog v-else :title="t('북마크 삭제')" :text="t('‘{name}’을(를) 삭제할까요?', { name: dialog.bookmark.title })" :action="t('삭제')" @confirm="change('DELETE', `/bookmarks/${dialog!.bookmark.id}`)" @close="dialog = null" />
   </template>
 </template>

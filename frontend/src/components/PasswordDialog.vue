@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { t } from '../i18n';
 import { api, message, type User } from '../api';
 import BaseDialog from './BaseDialog.vue';
 
@@ -22,14 +23,14 @@ async function save() {
 </script>
 
 <template>
-  <BaseDialog :title="user ? `${user.username} 비밀번호 재설정` : '비밀번호 변경'" @close="emit('close')">
+  <BaseDialog :title="user ? t('{name} 비밀번호 재설정', { name: user.username }) : t('비밀번호 변경')" @close="emit('close')">
     <form class="flex flex-col gap-4" @submit.prevent="save">
-      <label v-if="!user" class="field">현재 비밀번호<input v-model="current" type="password" class="input" required autofocus autocomplete="current-password" /></label>
-      <label class="field">새 비밀번호<input v-model="next" type="password" class="input" required minlength="10" maxlength="128" autocomplete="new-password" /><span class="hint">10자 이상. 바꾸면 다른 기기는 로그아웃되고 확장 프로그램 연결도 끊어집니다.</span></label>
+      <label v-if="!user" class="field">{{ t('현재 비밀번호') }}<input v-model="current" type="password" class="input" required autofocus autocomplete="current-password" /></label>
+      <label class="field">{{ t('새 비밀번호') }}<input v-model="next" type="password" class="input" required minlength="10" maxlength="128" autocomplete="new-password" /><span class="hint">{{ t('10자 이상. 바꾸면 다른 기기는 로그아웃되고 확장 프로그램 연결도 끊어집니다.') }}</span></label>
       <p v-if="error" role="alert" class="font-medium text-bad">{{ error }}</p>
       <div class="flex justify-end gap-2 max-sm:*:flex-1">
-        <button type="button" class="btn" @click="emit('close')">취소</button>
-        <button class="btn btn-main">변경</button>
+        <button type="button" class="btn" @click="emit('close')">{{ t('취소') }}</button>
+        <button class="btn btn-main">{{ t('변경') }}</button>
       </div>
     </form>
   </BaseDialog>

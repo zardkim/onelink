@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, HTTPException, Request, Response
 from sqlalchemy import delete, select
 
-from .. import config, schemas
+from .. import config, i18n, schemas
 from ..auth import DB, CurrentUser, WebOrExtensionUser, client_ip, digest, pairing_limit
 from ..db import utcnow
 from ..models import ApiToken, PairingCode, User
@@ -72,7 +72,7 @@ def pair(body: schemas.PairRequest, request: Request, db: DB):
     if not user or not user.is_active:
         raise HTTPException(400, "연결 코드가 맞지 않거나 시간이 지났습니다. 새 코드를 만들어 주세요.")
     token = secrets.token_urlsafe(32)
-    db.add(ApiToken(user_id=user.id, name=body.name or "브라우저 확장", token_hash=digest(token), last_used_at=utcnow()))
+    db.add(ApiToken(user_id=user.id, name=body.name or i18n.t("브라우저 확장"), token_hash=digest(token), last_used_at=utcnow()))
     db.commit()
     return {"token": token, "username": user.username}
 
