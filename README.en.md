@@ -26,7 +26,7 @@ A self-hosted bookmark page that runs in Docker on your NAS or Linux server. Kee
    ```bash
    mkdir onelink && cd onelink
    curl -fO https://gitea.nurilab.pe.kr/nuricom/onelink/raw/branch/main/docker-compose.yml
-   curl -f -o .env https://gitea.nurilab.pe.kr/nuricom/onelink/raw/branch/main/.env.example
+   curl -f -o .env https://gitea.nurilab.pe.kr/nuricom/onelink/raw/branch/main/env.example
    ```
 
 2. Edit `.env` to change the port or the folder owner. The defaults work as they are.

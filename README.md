@@ -26,7 +26,7 @@ NAS나 리눅스 서버에 도커로 설치해 쓰는 북마크 페이지입니�
    ```bash
    mkdir onelink && cd onelink
    curl -fO https://gitea.nurilab.pe.kr/nuricom/onelink/raw/branch/main/docker-compose.yml
-   curl -f -o .env https://gitea.nurilab.pe.kr/nuricom/onelink/raw/branch/main/.env.example
+   curl -f -o .env https://gitea.nurilab.pe.kr/nuricom/onelink/raw/branch/main/env.example
    ```
 
 2. 포트나 폴더 소유자를 바꾸려면 `.env`를 고칩니다. 그대로 두어도 됩니다.
