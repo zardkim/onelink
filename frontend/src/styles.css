@@ -71,6 +71,10 @@
   .rows > * + * {
     border-top: 1px solid var(--line);
   }
+  /* 카드 보기의 북마크. 항목 사이에 줄을 긋지 않는다. */
+  .plain > * + * {
+    border-top: 0;
+  }
   .rows > *:hover {
     background: var(--soft);
   }

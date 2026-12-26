@@ -29,5 +29,5 @@ export const shape = computed(() => (size.width < 768 ? 'phone' : size.height < 
 export const frame = computed(() => ({
   low: '',
   phone: `window mx-2 mt-2 mb-(--dock-room) min-h-[70dvh] ${prefs.dock ? '[--dock-room:calc(84px+env(safe-area-inset-bottom))]' : '[--dock-room:calc(52px+env(safe-area-inset-bottom))]'}`,
-  desk: `window mx-4 mt-3 flex min-h-0 flex-1 flex-col ${prefs.dock ? 'mb-4' : 'mb-1'}`,
+  desk: `window mx-[clamp(16px,7vw-40px,140px)] mt-3 flex min-h-0 flex-1 flex-col ${prefs.dock ? 'mb-4' : 'mb-1'}`,
 }[shape.value]));
