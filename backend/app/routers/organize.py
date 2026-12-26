@@ -1,4 +1,10 @@
-"""이미 담긴 북마크를 다시 분류한다. 추천만 하고, 사용자가 고른 것만 옮긴다."""
+"""이미 담긴 북마크를 다시 분류한다. 추천만 하고, 사용자가 고른 것만 옮긴다.
+
+같은 사이트의 북마크를 한 묶음으로 만들고, 묶음마다 넓은 주제 하나를 정한 뒤 내 카테고리와 맞춘다.
+"""
+
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
@@ -7,7 +13,7 @@ from .. import ai, classify, favicons, i18n, schemas
 from ..auth import DB, CurrentUser, organize_limit
 from ..models import Bookmark, Category
 from ..settings import get_bool
-from .board import _bookmark, _categories, _category, _check_space, _host_title, _next
+from .board import _categories, _category, _check_space, _host_title, _next
 
 router = APIRouter()
 
@@ -15,58 +21,105 @@ router = APIRouter()
 @router.get("/organize", response_model=schemas.Organizer)
 def organizer(_: CurrentUser, db: DB):
     provider = ai.current(db)
-    # 개인 장비의 LLM은 한 번에 하나씩 처리하므로 여러 개를 보내면 뒤의 것이 시간을 넘긴다.
-    return {"ai": i18n.t(ai.PROVIDERS[provider].name) if ai.enabled(db) else None, "parallel": 1 if provider == "local" else 3}
+    # 개인 장비의 LLM은 한 번에 하나씩 처리하고, 작은 모델은 여러 곳을 함께 물으면 덜 정확하다.
+    local = provider == "local"
+    return {"ai": i18n.t(ai.PROVIDERS[provider].name) if ai.enabled(db) else None,
+            "parallel": 1 if local else 3, "batch": 1 if local else 20}
 
 
-@router.post("/bookmarks/{bookmark_id}/suggest", response_model=schemas.Suggestion)
-def review(bookmark_id: int, body: schemas.ReviewRequest, user: CurrentUser, db: DB):
-    """어울리는 카테고리. 지금 카테고리가 맞으면 그 번호를 그대로 돌려준다."""
-    organize_limit.hit(str(user.id))
-    row = _bookmark(db, user, bookmark_id)
-    now, url, title = row.category_id, row.url, row.title
-    space = _category(db, user, now).space
+def _load(db, user, space: str) -> tuple[dict[int, str], list[Bookmark], Counter]:
     categories = {c.id: c.name for c in _categories(db, user) if c.space == space}
-    host = classify.host_of(url)
-    if classify.is_private(host) or not ai.enabled(db):
-        return _by_rules(db, user, bookmark_id, url, now, categories)
+    rows = list(db.scalars(select(Bookmark).where(Bookmark.user_id == user.id, Bookmark.category_id.in_(categories))
+                           .order_by(Bookmark.position, Bookmark.id)))
+    return categories, rows, Counter(b.category_id for b in rows)
 
-    # 정리하지 않은 것을 모아 둔 곳은 고르지 않게 뺀다. 그대로 두면 작은 모델은 대부분 거기에 남긴다.
-    if classify.is_vague(categories[now]):
-        del categories[now]
+
+def _placed(choice: classify.Choice) -> dict:
+    return {"category_id": choice.category_id, "new_name": choice.new_name and i18n.t(choice.new_name)}
+
+
+@router.post("/organize/plan", response_model=schemas.Plan)
+def plan(body: schemas.PlanRequest, user: CurrentUser, db: DB):
+    """사이트별로 묶고, AI 없이 알 수 있는 것은 바로 정한다."""
+    _check_space(user, body.space)
+    categories, rows, counts = _load(db, user, body.space)
+    if body.category_id is not None and _category(db, user, body.category_id).id not in categories:
+        raise HTTPException(404, "카테고리를 찾을 수 없습니다.")
+    kept = [] if body.category_id else [i for i in classify.own(categories) if counts[i]]
+    groups, elsewhere = defaultdict(list), defaultdict(list)
+    for row in rows:
+        inside = row.category_id == body.category_id if body.category_id else row.category_id not in kept
+        (groups if inside else elsewhere)[classify.site_of(row.url)].append(row)
+    use_ai = ai.enabled(db)
+    result = []
+    for site, found in groups.items():
+        # 한 카테고리만 정리할 때는 같은 사이트가 이미 모여 있는 곳으로 보낸다.
+        home = classify.majority([b.category_id for b in elsewhere[site]], categories) if body.category_id else None
+        topic = classify.group_topic(site, [b.url for b in found])
+        if home:
+            known = classify.topic_of(categories[home])
+            choice = classify.place(known.name if known else categories[home], categories, counts, "history")
+        elif topic:
+            choice = classify.place(topic.name, categories, counts, "rule")
+        else:
+            choice = classify.Choice() if use_ai else _fallback(found, categories, counts)
+        result.append({"site": site, "ids": [b.id for b in found], "ask": use_ai and not choice.source, **_placed(choice)})
+    taken = {t.name for n in categories.values() if (t := classify.topic_of(n))}
+    return {"groups": result, "kept": kept, "names": [i18n.t(t.name) for t in classify.TOPICS if t.name not in taken]}
+
+
+def _fallback(rows: list[Bookmark], categories: dict[int, str], counts: Counter) -> classify.Choice:
+    """정하지 못했을 때. 지금 카테고리의 주제가 분명하면 그 주제로 두고, 아니면 사용자에게 맡긴다."""
+    now = classify.majority([b.category_id for b in rows], categories)
+    if not now:
+        return classify.Choice()
+    topic = classify.topic_of(categories[now])
+    return classify.place(topic.name if topic else categories[now], categories, counts, "history")
+
+
+@router.post("/organize/ask", response_model=list[schemas.Placed])
+def ask(body: schemas.AskRequest, user: CurrentUser, db: DB):
+    """사이트 묶음마다 AI가 고른 카테고리"""
+    _check_space(user, body.space)
+    organize_limit.hit(str(user.id))
+    if not ai.enabled(db):
+        raise HTTPException(409, "AI가 꺼져 있습니다.")
+    categories, rows, counts = _load(db, user, body.space)
+    by_id = {b.id: b for b in rows}
+    groups = [[by_id[i] for i in ids if i in by_id] for ids in body.groups]
+    # 내부망 주소는 보내지 않는다
+    sent = [n for n, g in enumerate(groups) if g and not classify.is_private(classify.host_of(g[0].url))]
+    facts = [(g[0].url, [b.title for b in g if not _bland(b)][:5]) for g in (groups[n] for n in sent)]
+    spare = [_fallback(g, categories, counts) for g in groups]
     target, allow_lan = ai.target(db), get_bool(db, "allow_lan")
     db.commit()  # 답을 기다리는 동안 DB 연결을 붙잡지 않는다
-    description = ""
-    if title == _host_title(url):  # 제목을 아직 모른다
+
+    def describe(fact) -> dict:
+        url, titles = fact
+        site = {"address": classify.site_of(url), "titles": [t[:200] for t in titles]}
+        if not titles:
+            title, about = favicons.describe(url, allow_lan)
+            site |= {"titles": [title[:200]] if title else [], "description": about[:300]}
+        return site
+
+    answers = {}
+    if facts:
+        with ThreadPoolExecutor(5) as pool:
+            sites = list(pool.map(describe, facts))
         try:
-            title, description = favicons.describe(url, allow_lan)
-        except HTTPException:
-            pass
-    site = {"address": classify.public_part(url), "title": title[:200], "description": description[:300]}
-    known = {name.casefold() for name in categories.values()}
-    fresh = {-n: name for n, name in enumerate(body.names, 1) if name.casefold() not in known}
-    try:
-        chosen, name = ai.choose(target, site, categories | fresh, now)
-    except ai.AiError as exc:
-        raise HTTPException(400, str(exc)) from exc
-    if chosen in fresh:
-        chosen, name = None, fresh[chosen]
-    if name:
-        same = next((i for i, n in (categories | fresh).items() if n.casefold() == name.casefold()), None)
-        chosen, name = (same, None) if same in categories else (None, fresh.get(same, name))
-    return {"category_id": chosen, "new_name": name, "source": "ai"}
+            answers = dict(zip(sent, ai.choose(target, sites, classify.options(categories), tries=2, seconds=60)))
+        except ai.AiError as exc:
+            raise HTTPException(400, str(exc)) from exc
+    result = []
+    for n in range(len(groups)):
+        name = answers.get(n)
+        choice = classify.place(name, categories, counts, "ai") if name and name != classify.OTHER else classify.Choice()
+        result.append(_placed(choice if choice.source else spare[n]))
+    return result
 
 
-def _by_rules(db, user, bookmark_id: int, url: str, now: int, categories: dict[int, str]):
-    host = classify.host_of(url)
-    others = db.execute(select(Bookmark.url, Bookmark.category_id).where(
-        Bookmark.user_id == user.id, Bookmark.id != bookmark_id, Bookmark.category_id.in_(categories),
-        Bookmark.url.contains(host, autoescape=True)))
-    choice = classify.by_rules(url, categories, [c for other, c in others if classify.host_of(other) == host])
-    # 지금 카테고리의 이름도 주제에 맞으면 옮기지 않는다.
-    if choice.source == "rule" and classify.fits(url, categories[now]):
-        return {"category_id": now, "new_name": None, "source": "rule"}
-    return choice._replace(new_name=choice.new_name and i18n.t(choice.new_name))._asdict()
+def _bland(row: Bookmark) -> bool:
+    return row.title == _host_title(row.url) or classify.is_bland(row.title)
 
 
 @router.post("/organize/move", response_model=schemas.Moved)
@@ -102,5 +155,10 @@ def move(body: schemas.Moves, user: CurrentUser, db: DB):
             row.category_id, row.position = target.id, start + offset
         db.flush()
         moved += len(found)
+    # 옮기고 나서 빈 카테고리만 지운다. 그 사이 북마크가 더해졌으면 남긴다.
+    left = set(db.scalars(select(Bookmark.category_id).where(Bookmark.user_id == user.id)))
+    removed = [categories[i] for i in dict.fromkeys(body.remove) if i in categories and i not in left]
+    for category in removed:
+        db.delete(category)
     db.commit()
-    return {"moved": moved}
+    return {"moved": moved, "removed": len(removed)}

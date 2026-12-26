@@ -37,7 +37,7 @@ def shown_texts():
 
 @pytest.mark.parametrize("lang", i18n.MESSAGES)
 def test_every_message_is_translated(lang):
-    texts = [(f, s) for f, s in shown_texts() if not s.startswith(("북마크를 사용자의 카테고리로", "\n- current는", '{"reason"')) and s != "초과"
+    texts = [(f, s) for f, s in shown_texts() if not s.startswith(("북마크한 사이트를", '{"answers"')) and s != "초과"
              and f not in ("safe_http.py", "favicons.py")]  # 이 둘의 오류는 안에서만 쓰인다
     assert len(texts) > 60
     assert [x for x in texts if KOREAN.search(i18n.t(x[1], lang))] == []
@@ -45,8 +45,10 @@ def test_every_message_is_translated(lang):
 
 @pytest.mark.parametrize("lang", i18n.MESSAGES)
 def test_suggested_names_are_translated(lang):
-    from app.classify import LAN, TOPICS
-    assert not [x.name for x in (*TOPICS, LAN) if KOREAN.search(i18n.t(x.name, lang))]
+    from app.classify import TOPICS, topic_of
+    assert not [x.name for x in TOPICS if KOREAN.search(i18n.t(x.name, lang))]
+    # 번역한 이름으로 만든 카테고리도 다음에 같은 주제로 알아본다
+    assert not [x.name for x in TOPICS if topic_of(i18n.t(x.name, lang)) is not x or topic_of(x.name) is not x]
 
 
 @pytest.mark.parametrize("header, lang", [

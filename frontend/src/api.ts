@@ -19,7 +19,11 @@ export interface Device { id: number; name: string; created_at: string; last_use
 export interface Suggestion { category_id: number | null; new_name: string | null; source: 'history' | 'rule' | 'ai' | null; can_ask: boolean }
 export interface AiProvider { id: string; name: string; model: string; url: string; has_key: boolean; key_lost: boolean; models: { id: string; name: string }[] }
 export interface AiSettings { enabled: boolean; provider: string; providers: AiProvider[]; last_error: string }
-export interface Organizer { ai: string | null; parallel: number }
+export interface Organizer { ai: string | null; parallel: number; batch: number }
+/** 둘 다 비어 있으면 정하지 못한 것 */
+export interface Placed { category_id: number | null; new_name: string | null }
+export interface SiteGroup extends Placed { site: string; ids: number[]; ask: boolean }
+export interface Plan { groups: SiteGroup[]; kept: number[]; names: string[] }
 export interface ImportResult { added: number; duplicates: number; skipped: number; categories: number }
 
 export class ApiError extends Error {

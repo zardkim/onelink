@@ -1,5 +1,6 @@
 import json
 import threading
+from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -9,42 +10,72 @@ from app import ai, classify, favicons, vault
 from test_board import V, cat, mark
 
 
-@pytest.mark.parametrize("url, names, expected", [
-    ("https://github.com/a/b", ["뉴스", "개발 자료"], "개발 자료"),
-    ("https://news.naver.com/x", ["포털", "News"], "News"),
-    ("https://www.naver.com", ["포털", "뉴스"], "포털"),
-    ("https://docs.example.com/", ["Dev"], None),
-    ("https://docs.example.com/", ["dev"], None),
-    ("https://openai.com", ["mail", "AI"], "AI"),
-    ("https://openai.com", ["mail", "Chair"], None),
-    ("http://192.168.0.1:8080", ["우리 집 서버"], "우리 집 서버"),
-    ("https://www.gov.kr", ["공공기관"], "공공기관"),
-    ("https://jeju.go.kr/x", ["공공"], "공공"),
+@pytest.mark.parametrize("url, site", [
+    ("https://aa.b.com/x", "b.com"), ("https://www.b.com", "b.com"), ("https://a.b.co.kr", "b.co.kr"),
+    ("https://kb.synology.com", "synology.com"), ("https://jeju.go.kr/x", "jeju.go.kr"),
+    ("https://mail.naver.com", "mail.naver.com"), ("https://maps.google.com", "maps.google.com"), ("https://www.naver.com", "naver.com"),
+    ("https://me.github.io", "me.github.io"), ("https://me.tistory.com", "me.tistory.com"), ("https://a.synology.me:5001", "a.synology.me"),
+    ("http://192.168.0.1:8080", "192.168.0.1"), ("http://1.1.1.1", "1.1.1.1"), ("http://nas.local", "nas.local"),
 ])
-def test_rules_pick_existing_category(url, names, expected):
-    names = dict(enumerate(names, 1))
-    choice = classify.by_rules(url, names, [])
-    if expected is None and url.startswith("https://docs"):
-        expected = "Dev" if "Dev" in names.values() else "dev"
-    assert names.get(choice.category_id) == expected
+def test_site(url, site):
+    assert classify.site_of(url) == site
 
 
-def test_rules_suggest_new_name_or_nothing():
-    assert classify.by_rules("https://coupang.com", {1: "개발"}, []) == (None, "쇼핑", "rule")
-    for url in ("https://unknown-place.com", "https://a.co.kr", "https://blog.naver.com/me", "https://notgithub.com"):
-        assert classify.by_rules(url, {1: "개발"}, []) == (None, None, None)
+@pytest.mark.parametrize("url, name", [
+    ("https://github.com/a", "개발"), ("https://news.naver.com/x", "뉴스"), ("https://www.naver.com", "업무 도구"),
+    ("https://map.naver.com", "여행"), ("https://www.gov.kr", "공공기관"), ("https://jeju.go.kr", "공공기관"),
+    ("http://192.168.0.1", "서버·NAS"), ("https://news.example.com", "뉴스"), ("https://anything.ai", "AI"), ("https://platform.openai.com", "AI"),
+    ("https://blog.naver.com/me", None), ("https://unknown-place.com", None), ("https://notgithub.com", None), ("https://a.co.kr", None),
+])
+def test_topic(url, name):
+    found = classify.topic(url)
+    assert (found and found.name) == name
 
 
-def test_history_needs_majority():
-    names = {1: "개발", 2: "읽을거리"}
-    assert classify.by_rules("https://github.com", names, [2, 2, 1]) == (2, None, "history")
-    assert classify.by_rules("https://github.com", names, [2, 1]).source == "rule"
+def test_group_topic():
+    pick = lambda site, *urls: getattr(classify.group_topic(site, list(urls)), "name", None)
+    assert pick("openai.com", "https://developers.openai.com") == "AI"  # 사이트를 알면 하위 주소의 이름보다 먼저다
+    assert pick("b.com", "https://news.b.com", "https://news.b.com/2", "https://shop.b.com") == "뉴스"
+    assert pick("b.com", "https://b.com") is None
 
 
-def test_what_is_sent_to_ai():
-    assert classify.public_part("https://user@www.a.com/%ED%95%9C?token=secret#x") == "a.com/한"
+@pytest.mark.parametrize("category, topic", [
+    ("AI 도구", "AI"), ("AI 에이전트", "AI"), ("AI Website Builder", "AI"), ("AI_Tools_Analysis", "AI"), ("Chair", None),
+    ("프로그래밍", "개발"), ("개발 자료", "개발"), ("dev", "개발"), ("우리 집 서버", "서버·NAS"), ("News", "뉴스"), ("공공", "공공기관"),
+    ("우리 가족", None), ("프로젝트 A", None), ("가져온 북마크", None), ("기타", None),
+])
+def test_topic_of_category(category, topic):
+    found = classify.topic_of(category)
+    assert (found and found.name) == topic
+
+
+def test_place_gathers_into_the_largest():
+    names = {1: "AI 도구", 2: "AI 에이전트", 3: "AI 웹사이트 빌더", 4: "우리 가족", 5: "기타"}
+    counts = Counter({1: 2, 2: 7, 3: 1})
+    assert classify.place("AI", names, counts, "ai") == (2, None, "ai")
+    assert classify.place("쇼핑", names, counts, "ai") == (None, "쇼핑", "ai")
+    assert classify.place("우리 가족", names, counts, "ai").category_id == 4
+    assert classify.own(names) == {4: "우리 가족"}
+    shown = classify.options(names)
+    assert "우리 가족" in shown and "기타" in shown and "AI 도구" not in shown
+
+
+def test_majority():
+    names = {1: "개발", 2: "읽을거리", 3: "가져온 북마크"}
+    assert classify.majority([2, 2, 1], names) == 2
+    assert classify.majority([2, 1], names) is None
+    assert classify.majority([3, 3, 3, 1], names) == 1
+    assert classify.is_vague("Other") and classify.is_vague("기타 등등") and not classify.is_vague("Mother's recipes")
+
+
+def test_private():
     assert all(classify.is_private(h) for h in ("nas", "10.0.0.1", "nas.local", "localhost", "[fd00::1]"))
     assert not any(classify.is_private(h) for h in ("a.com", "1.1.1.1"))
+
+
+def test_answers_with_extra_text():
+    assert ai._read('<think>{"x"</think> 답: {"answers": [{"site": 1}]} 끝') == {"answers": [{"site": 1}]}
+    assert ai._read('{a} 그래서 {"category": "AI"}') == {"category": "AI"}
 
 
 class Claude(BaseHTTPRequestHandler):
@@ -146,8 +177,8 @@ def test_settings_from_before_other_providers(admin, claude):
         assert get_text(db, "ai_key") == saved  # 두 번 암호화하지 않는다
     r = admin.get(f"{V}/admin/ai")
     assert r.json()["enabled"] and r.json()["provider"] == "claude" and provider(r)["model"] == "claude-sonnet-5-6"
-    claude.answer = {"category": "new", "new_name": "뜨개질"}
-    assert ask(admin, ask=True)["new_name"] == "뜨개질"
+    claude.answer = {"what": "강의", "category": "교육"}
+    assert ask(admin, ask=True)["new_name"] == "교육"
 
 
 @pytest.mark.parametrize("model", list(ai.PROVIDERS["claude"].models))
@@ -156,7 +187,7 @@ def test_ai_picks_category(admin, claude, model):
     assert ask(admin) == {"category_id": None, "new_name": None, "source": None, "can_ask": False}
     turn_on(admin, model=model)
     assert ask(admin)["can_ask"] and claude.requests == []
-    claude.answer = {"category": str(hobby), "new_name": None}
+    claude.answer = {"what": "뜨개질", "category": "취미"}
     assert ask(admin, ask=True) == {"category_id": hobby, "new_name": None, "source": "ai", "can_ask": False}
     headers, body = claude.requests[0]
     assert "secret" not in json.dumps(body) and "뜨개질" in json.dumps(body, ensure_ascii=False)
@@ -164,34 +195,36 @@ def test_ai_picks_category(admin, claude, model):
     assert ("fallbacks" in body) == ("anthropic-beta" in headers) == (model != "claude-haiku-5-5")
 
 
-def test_ai_new_name_reuses_existing(admin, claude):
-    a = cat(admin, "Craft")
+def test_ai_chooses_only_from_the_list(admin, claude):
+    study = cat(admin, "공부")
     turn_on(admin)
-    claude.answer = {"category": "new", "new_name": " 뜨개질\n "}
-    assert ask(admin, ask=True)["new_name"] == "뜨개질"
-    claude.answer = {"category": "new", "new_name": "craft"}
-    assert ask(admin, ask=True)["category_id"] == a
+    claude.answer = {"what": "강의", "category": "교육"}
+    assert ask(admin, ask=True)["category_id"] == study  # 같은 뜻의 내 카테고리를 쓴다
+    names = claude.requests[-1][1]["output_config"]["format"]["schema"]["properties"]["category"]["enum"]
+    assert "AI" in names and "기타" in names and "공부" not in names
+    for answer in ("AI 에이전트", "기타", None):
+        claude.answer = {"what": "?", "category": answer}
+        assert ask(admin, ask=True)["source"] is None
 
 
-def test_ai_failure_keeps_rule_result(admin, claude):
+def test_ai_failure(admin, claude):
     turn_on(admin)
-    shop = "https://coupang.com/x"
-    claude.answer = {"category": "999999", "new_name": None}
-    assert ask(admin, shop, ask=True)["new_name"] == "쇼핑"
+    claude.answer = {"what": "강의", "category": "교육"}
     claude.stop = "refusal"
-    assert ask(admin, shop, ask=True)["new_name"] == "쇼핑"
+    assert ask(admin, ask=True)["source"] is None
     claude.stop, claude.status = "end_turn", 429
-    assert ask(admin, shop, ask=True)["new_name"] == "쇼핑"
+    assert ask(admin, ask=True)["source"] is None
     assert "한도" in admin.get(f"{V}/admin/ai").json()["last_error"]
-    assert len(claude.requests) == 3  # 다시 시도하느라 요금이 늘지 않는다
+    assert len(claude.requests) == 2  # 다시 시도하느라 요금이 늘지 않는다
 
 
 def test_ai_is_not_asked_when_not_needed(admin, claude):
     a = cat(admin, "내 것")
     turn_on(admin)
     mark(admin, a, "https://known.example.com/1")
-    assert ask(admin, "https://known.example.com/2", ask=True)["source"] == "history"
-    assert ask(admin, "http://192.168.0.9", ask=True)["new_name"] == "내부망"
+    assert ask(admin, "https://other.example.com/2", ask=True)["source"] == "history"
+    assert ask(admin, "https://coupang.com/x", ask=True)["new_name"] == "쇼핑"
+    assert ask(admin, "http://192.168.0.9", ask=True)["new_name"] == "서버·NAS"
     admin.patch(f"{V}/me/settings", json={"auto_category": False})
     assert ask(admin, ask=True)["source"] is None
     assert claude.requests == []

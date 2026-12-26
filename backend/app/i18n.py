@@ -93,6 +93,7 @@ MESSAGES: dict[str, dict[str, str]] = {"en": {
     "AI를 호출하지 못했습니다.": "The request to the AI failed.",
     "AI의 답을 읽지 못했습니다.": "The AI's answer couldn't be read.",
     "AI가 분류를 마치지 못했습니다. ({})": "The AI couldn't finish categorizing. ({})",
+    "AI가 꺼져 있습니다.": "The AI is turned off.",
     # 확장 프로그램
     "이 서버에는 확장 프로그램 파일이 없습니다.": "This server doesn't have the extension files.",
     "연결 코드가 맞지 않거나 시간이 지났습니다. 새 코드를 만들어 주세요.":
@@ -111,9 +112,9 @@ MESSAGES: dict[str, dict[str, str]] = {"en": {
     "백업 파일이 없습니다.": "There are no backup files.",
     "{}(으)로 되돌렸습니다. 서버를 다시 시작하고 로그인해 주세요.": "Restored from {}. Start the server again and log in.",
     # 자동 분류가 권하는 새 카테고리 이름
-    "개발": "Development", "AI": "AI", "뉴스": "News", "쇼핑": "Shopping", "동영상": "Videos", "음악": "Music", "SNS": "Social",
-    "금융": "Finance", "공공기관": "Government", "교육": "Education", "여행": "Travel", "지도": "Maps", "업무 도구": "Work tools",
-    "메일": "Mail", "게임": "Games", "검색": "Search", "사전": "Reference", "내부망": "Local network",
+    "AI": "AI", "개발": "Development", "디자인": "Design", "서버·NAS": "Servers & NAS", "뉴스": "News", "쇼핑": "Shopping",
+    "금융": "Finance", "공공기관": "Government", "동영상": "Videos", "음악": "Music", "커뮤니티": "Community", "교육": "Education",
+    "여행": "Travel", "요리·건강": "Food & Health", "게임": "Games", "업무 도구": "Work tools",
 }}
 
 

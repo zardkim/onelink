@@ -67,8 +67,8 @@ def use(c, name, **extra):
     return c.put(f"{V}/admin/ai", json={"provider": name, **extra})
 
 
-def answer(category, name=None):
-    return json.dumps({"category": str(category), "new_name": name})
+def answer(category):
+    return json.dumps({"what": "뜨개질", "category": category}, ensure_ascii=False)
 
 
 @pytest.mark.parametrize("name", ["openai", "gemini"])
@@ -78,7 +78,7 @@ def test_cloud_provider(admin, fake, name):
     assert use(admin, name, api_key="bad").json()["detail"] == "API 키가 맞지 않습니다."
     r = use(admin, name, api_key="good")
     assert r.json()["provider"] == name and r.json()["enabled"] and '"good"' not in r.text
-    fake.text = answer(hobby)
+    fake.text = answer("취미")
     assert ask(admin, ask=True)["category_id"] == hobby
     key, body = fake.requests[0]
     assert key == "Bearer good" and body["model"] == next(iter(ai.PROVIDERS[name].models))
@@ -88,8 +88,8 @@ def test_cloud_provider(admin, fake, name):
 
 def test_model_without_reasoning_option(admin, fake):
     use(admin, "openai", api_key="good", model="gpt-other")
-    fake.reject, fake.text = "reasoning_effort", answer("new", "뜨개질")
-    assert ask(admin, ask=True)["new_name"] == "뜨개질"
+    fake.reject, fake.text = "reasoning_effort", answer("교육")
+    assert ask(admin, ask=True)["new_name"] == "교육"
     assert [r[1]["model"] for r in fake.requests] == ["gpt-other"] * 2
 
 
@@ -102,7 +102,7 @@ def test_model_without_reasoning_option(admin, fake):
 def test_errors(admin, fake, error, message):
     use(admin, "gemini", api_key="good")
     fake.error = error
-    assert ask(admin, "https://coupang.com", ask=True)["new_name"] == "쇼핑"
+    assert ask(admin, ask=True)["source"] is None
     assert message in admin.get(f"{V}/admin/ai").json()["last_error"] and len(fake.requests) == 1
 
 
@@ -119,23 +119,23 @@ def test_local_llm(admin, fake):
     assert r.json()["enabled"] and provider(r, "local")["url"] == fake.base + "/v1"
     # 옵션을 모르는 서버, 생각과 설명을 붙이는 모델
     fake.reject = "response_format"
-    fake.text = "<think>{maybe}</think>답입니다.\n```json\n" + answer(hobby) + "\n```"
+    fake.text = "<think>{maybe}</think>답입니다.\n```json\n" + answer("취미") + "\n```"
     assert ask(admin, ask=True)["category_id"] == hobby
     sent = [{"response_format", "reasoning_effort"} & body.keys() for _, body in fake.requests]
     assert sent == [{"response_format", "reasoning_effort"}, {"response_format"}, set()]
 
 
-@pytest.mark.parametrize("text", ["", "모르겠습니다", "{}", "[1]", '{"category": "999"}', "{x}"])
+@pytest.mark.parametrize("text", ["", "모르겠습니다", "{}", "[1]", '{"category": "AI 에이전트"}', "{x}"])
 def test_unreadable_answer(admin, fake, text):
     use(admin, "local", url=fake.base, model="gemma")
     fake.text = text
-    assert ask(admin, "https://coupang.com", ask=True)["new_name"] == "쇼핑"
+    assert ask(admin, ask=True)["source"] is None
     assert "읽지 못했습니다" in admin.get(f"{V}/admin/ai").json()["last_error"]
 
 
 def test_saved_local_key_is_not_sent_elsewhere(admin, fake):
     use(admin, "local", url=fake.base, model="gemma", api_key="local-key")
-    fake.text = answer("new", "뜨개질")
+    fake.text = answer("교육")
     ask(admin, ask=True)
     r = use(admin, "local", url=fake.base.replace("127.0.0.1", "localhost"), model="gemma")
     assert not provider(r, "local")["has_key"]

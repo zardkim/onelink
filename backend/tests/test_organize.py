@@ -1,57 +1,92 @@
-from app import classify
 from test_board import V, cat, ids, mark
 from test_classify import claude, turn_on  # noqa: F401
 
 
-def review(c, bookmark, **body):
-    return c.post(f"{V}/bookmarks/{bookmark}/suggest", json=body)
+def plan(c, **body):
+    r = c.post(f"{V}/organize/plan", json={"space": "personal", **body})
+    assert r.status_code == 200
+    return {g["site"]: g for g in r.json()["groups"]}, r.json()
 
 
-def move(c, *moves, space="personal"):
-    return c.post(f"{V}/organize/move", json={"space": space, "moves": list(moves)})
+def ask(c, *groups, space="personal"):
+    return c.post(f"{V}/organize/ask", json={"space": space, "groups": list(groups)})
 
 
-def test_rules_without_ai(admin):
-    dev, etc, code = cat(admin, "개발"), cat(admin, "기타"), cat(admin, "코딩 개발")
-    assert admin.get(f"{V}/organize").json() == {"ai": None, "parallel": 3}
-    assert review(admin, mark(admin, etc, "https://github.com/a")).json()["category_id"] == dev
-    assert review(admin, mark(admin, code, "https://stackoverflow.com/a")).json()["category_id"] == code  # 지금도 맞다
-    assert review(admin, mark(admin, etc, "https://coupang.com")).json()["new_name"] == "쇼핑"
-    r = review(admin, mark(admin, etc, "https://unknown.example.com")).json()
-    assert (r["category_id"], r["new_name"], r["source"]) == (None, None, None)
-    assert classify.fits("https://github.com", "개발") and not classify.fits("https://github.com", "기타")
+def move(c, *moves, space="personal", remove=()):
+    return c.post(f"{V}/organize/move", json={"space": space, "moves": list(moves), "remove": list(remove)})
 
 
-def test_ai_sees_current_category_and_earlier_names(admin, claude):
-    etc, hobby = cat(admin, "읽을거리"), cat(admin, "취미")
-    b = mark(admin, etc, "https://knit.example.com/a?token=secret", title="도안")
+def test_plan_groups_by_site_without_ai(admin):
+    pile, dev = cat(admin, "가져온 북마크"), cat(admin, "개발")
+    a, b = mark(admin, pile, "https://docs.docker.com"), mark(admin, dev, "https://hub.docker.com")
+    shop, unknown = mark(admin, pile, "https://coupang.com"), mark(admin, pile, "https://unknown.example.com")
+    settled = mark(admin, dev, "https://unknown2.example.org")
+    assert admin.get(f"{V}/organize").json() == {"ai": None, "parallel": 3, "batch": 20}
+    groups, whole = plan(admin)
+    assert groups["docker.com"] == {"site": "docker.com", "ids": [a, b], "ask": False, "category_id": dev, "new_name": None}
+    assert groups["coupang.com"]["new_name"] == "쇼핑"
+    assert (groups["example.com"]["category_id"], groups["example.com"]["new_name"], groups["example.com"]["ask"]) == (None, None, False)
+    assert groups["example.org"]["category_id"] == dev and groups["example.org"]["ids"] == [settled]  # 모르는 것은 옮기지 않는다
+    assert "개발" not in whole["names"] and "쇼핑" in whole["names"] and whole["kept"] == []
+    assert ask(admin, [unknown]).status_code == 409
+
+
+def test_narrow_categories_are_merged_and_own_ones_kept(admin, claude):
+    tools, agents, builders, family = (cat(admin, n) for n in ("AI 도구", "AI 에이전트", "AI 웹사이트 빌더", "우리 가족"))
+    for n, (c, url) in enumerate([(tools, "https://chatgpt.com"), (tools, "https://claude.ai"), (agents, "https://crewai.com"),
+                                  (builders, "https://lovable.dev"), (builders, "https://builder.example.com")]):
+        mark(admin, c, url, title=f"제목 {n}")
+    mark(admin, family, "https://github.com/family")
     turn_on(admin)
-    assert admin.get(f"{V}/organize").json()["ai"] == "Claude"
-    claude.answer = {"category": "-1", "new_name": None}
-    assert review(admin, b, names=["뜨개질", "취미"]).json()["new_name"] == "뜨개질"
+    groups, whole = plan(admin)
+    assert whole["kept"] == [family] and "github.com" not in groups
+    assert {groups[s]["category_id"] for s in ("chatgpt.com", "claude.ai", "crewai.com", "lovable.dev")} == {tools}
+    assert groups["example.com"]["ask"]
+    # AI가 고르지 못해도 지금 카테고리의 주제는 안다
+    claude.answer = {"what": "?", "category": "기타"}
+    assert ask(admin, groups["example.com"]["ids"]).json() == [{"category_id": tools, "new_name": None}]
+    # 직접 고르면 자기 기준의 카테고리도 정리한다
+    assert plan(admin, category_id=family)[0]["github.com"]["new_name"] == "개발"
+
+
+def test_ask_in_batches(admin, claude):
+    pile = cat(admin, "가져온 북마크")
+    one, two = mark(admin, pile, "https://a.knit.com/x?token=secret", title="뜨개 무늬"), mark(admin, pile, "https://b.knit.com", title="실")
+    bread, lan = mark(admin, pile, "https://bread.example.org", title="홈"), mark(admin, pile, "http://192.168.0.1", title="비밀 장비")
+    turn_on(admin)
+    claude.answer = {"answers": [{"site": 1, "what": "강의", "category": "교육"}, {"site": 2, "what": "빵", "category": "요리·건강"},
+                                 {"site": 9, "what": "?", "category": "AI"}]}
+    r = ask(admin, [one, two], [bread], [lan], [9999]).json()
+    assert [x["new_name"] for x in r] == ["교육", "요리·건강", None, None]
     body = str(claude.requests[-1][1])
-    assert "current" in body and "secret" not in body and '"-1": "뜨개질"' in body and '"-2"' not in body
-    claude.answer = {"category": "new", "new_name": "취미"}
-    assert review(admin, b).json()["category_id"] == hobby
-    claude.answer = {"category": str(etc), "new_name": None}
-    assert review(admin, b).json()["category_id"] == etc
-    sent = len(claude.requests)
-    assert review(admin, mark(admin, etc, "http://192.168.0.1")).status_code == 200
-    assert len(claude.requests) == sent  # 내부망 주소는 보내지 않는다
+    assert "'knit.com'" in body or '"knit.com"' in body
+    assert "뜨개 무늬" in body and "실" in body and "손뜨개 모음" in body  # 제목이 '홈'이면 설명을 읽어 보낸다
+    assert not [x for x in ("secret", "192.168", "비밀 장비", "가져온") if x in body]
+    # 빠진 사이트만 한 번 더 묻는다
+    claude.requests.clear()
+    claude.answer = {"answers": [{"site": 1, "what": "강의", "category": "교육"}]}
+    ask(admin, [one, two], [bread])
+    assert len(claude.requests) == 2 and "뜨개 무늬" not in str(claude.requests[1][1]["messages"])
     claude.status = 429
-    r = review(admin, b)
+    r = ask(admin, [bread])
     assert r.status_code == 400 and "한도" in r.json()["detail"]
 
 
-def test_ai_is_not_offered_the_unsorted_pile(admin, claude):
-    pile = cat(admin, "가져온 북마크")
-    b = mark(admin, pile, "https://knit.example.com", title="도안")
-    turn_on(admin)
-    claude.answer = {"category": "new", "new_name": "뜨개질"}
-    assert review(admin, b).json()["new_name"] == "뜨개질"
-    body = str(claude.requests[-1][1])
-    assert "가져온" not in body and '"current"' not in body
-    assert classify.is_vague("Other") and classify.is_vague("기타 등등") and not classify.is_vague("Mother's recipes")
+def test_one_category_follows_the_same_site_elsewhere(admin):
+    pile, craft = cat(admin, "가져온 북마크"), cat(admin, "취미")
+    mark(admin, craft, "https://a.knit.com")
+    b = mark(admin, pile, "https://b.knit.com")
+    groups, _ = plan(admin, category_id=pile)
+    assert groups["knit.com"] == {"site": "knit.com", "ids": [b], "ask": False, "category_id": craft, "new_name": None}
+
+
+def test_move_removes_only_empty_categories(admin, other):
+    a, b, c, theirs = cat(admin, "가"), cat(admin, "나"), cat(admin, "다"), cat(other)
+    x, y = mark(admin, a, "https://x.example.com"), mark(admin, b, "https://y.example.com")
+    r = move(admin, {"category_id": c, "ids": [x]}, remove=[a, b, theirs, 9999])
+    assert r.json() == {"moved": 1, "removed": 1}
+    assert [q["id"] for q in admin.get(f"{V}/categories").json()] == [b, c]
+    assert ids(admin, b) == [y] and len(other.get(f"{V}/categories").json()) == 1
 
 
 def test_move(admin):
@@ -60,7 +95,7 @@ def test_move(admin):
     old = mark(admin, b, "https://old.example.com")
     r = move(admin, {"category_id": b, "ids": [two, one, 9999]}, {"name": "새것", "color": "#15803d", "ids": [three]},
              {"name": "나", "ids": [four]})
-    assert r.json() == {"moved": 4}
+    assert r.json() == {"moved": 4, "removed": 0}
     assert ids(admin, b) == [old, two, one, four] and ids(admin, a) == []
     made = admin.get(f"{V}/board").json()["categories"][-1]
     assert made["name"] == "새것" and made["color"] == "#15803d" and ids(admin, made["id"]) == [three]
@@ -74,7 +109,9 @@ def test_move(admin):
 def test_other_users(admin, other):
     mine, theirs = cat(admin), cat(other)
     b = mark(admin, mine)
-    assert review(other, b).status_code == 404
-    assert move(other, {"category_id": theirs, "ids": [b]}).json() == {"moved": 0}
+    assert plan(other)[0] == {}
+    assert other.post(f"{V}/organize/plan", json={"space": "personal", "category_id": mine}).status_code == 404
+    assert ask(other, [b], space="work").status_code == 403
+    assert move(other, {"category_id": theirs, "ids": [b]}).json() == {"moved": 0, "removed": 0}
     assert move(other, {"category_id": mine, "ids": [b]}).status_code == 404
     assert ids(admin, mine) == [b]

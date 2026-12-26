@@ -141,14 +141,38 @@ class Suggestion(BaseModel):
     can_ask: bool = False
 
 
-class ReviewRequest(In):
-    # 이번에 먼저 추천한 새 카테고리 이름. 비슷한 이름이 여러 개 생기지 않게 함께 고려한다.
-    names: Annotated[list[CategoryName], Field(max_length=50)] = []
-
-
 class Organizer(BaseModel):
     ai: str | None  # 켜져 있는 AI의 이름
     parallel: int
+    batch: int  # AI에게 한 번에 물어볼 사이트 수
+
+
+class PlanRequest(In):
+    space: Space
+    category_id: int | None = None  # 한 카테고리만 정리할 때
+
+
+class Placed(BaseModel):
+    """둘 다 비어 있으면 정하지 못한 것"""
+    category_id: int | None
+    new_name: str | None
+
+
+class SiteGroup(Placed):
+    site: str
+    ids: list[int]
+    ask: bool  # AI에게 물어야 하는지
+
+
+class Plan(BaseModel):
+    groups: list[SiteGroup]
+    kept: list[int]  # 사용자가 자기 기준으로 만들어 건드리지 않는 카테고리
+    names: list[str]  # 새로 만들 수 있는 카테고리 이름
+
+
+class AskRequest(In):
+    space: Space
+    groups: Annotated[list[Annotated[list[int], Field(min_length=1, max_length=5000)]], Field(min_length=1, max_length=20)]
 
 
 class Move(In):
@@ -162,10 +186,12 @@ class Move(In):
 class Moves(In):
     space: Space
     moves: Annotated[list[Move], Field(max_length=500)]
+    remove: Annotated[list[int], Field(max_length=500)] = []  # 옮긴 뒤 비어 있으면 지울 카테고리
 
 
 class Moved(BaseModel):
     moved: int
+    removed: int
 
 
 class AiTarget(In):

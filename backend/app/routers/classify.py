@@ -1,9 +1,11 @@
+from collections import Counter
+
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
 from .. import ai, classify, favicons, i18n, schemas, vault
 from ..auth import DB, AdminUser, WebOrExtensionUser, ai_limit
-from ..models import Bookmark, Category
+from ..models import Bookmark
 from ..settings import get_bool, get_text, put
 from .board import _categories, _check_space
 
@@ -17,17 +19,18 @@ def suggest(body: schemas.SuggestRequest, user: WebOrExtensionUser, db: DB):
     if not user.auto_category:
         return classify.Choice()._asdict()
     categories = {c.id: c.name for c in _categories(db, user) if c.space == body.space}
-    host = classify.host_of(body.url)
-    rows = db.execute(
-        select(Bookmark.url, Bookmark.category_id).join(Category, Category.id == Bookmark.category_id)
-        .where(Bookmark.user_id == user.id, Category.space == body.space,
-               Bookmark.url.contains(host, autoescape=True))
-    )
-    choice = classify.by_rules(body.url, categories, [c for url, c in rows if classify.host_of(url) == host])
-    choice = choice._replace(new_name=choice.new_name and i18n.t(choice.new_name))
-    unsure = choice.category_id is None and not classify.is_private(host) and ai.enabled(db)
+    host, site = classify.host_of(body.url), classify.site_of(body.url)
+    rows = db.execute(select(Bookmark.url, Bookmark.category_id).where(
+        Bookmark.user_id == user.id, Bookmark.category_id.in_(categories))).all()
+    counts = Counter(c for _, c in rows)
+    home = classify.majority([c for url, c in rows if site in url and classify.site_of(url) == site], categories)
+    if home:
+        return classify.Choice(home, None, "history")._asdict()
+    if topic := classify.group_topic(site, [body.url]):
+        return _shown(classify.place(topic.name, categories, counts, "rule"))
+    unsure = not classify.is_private(host) and ai.enabled(db)
     if not (unsure and body.ask):
-        return {**choice._asdict(), "can_ask": unsure}
+        return {**classify.Choice()._asdict(), "can_ask": unsure}
 
     target, allow_lan = ai.target(db), get_bool(db, "allow_lan")
     db.commit()  # 답을 기다리는 동안 DB 연결을 붙잡지 않는다
@@ -36,13 +39,16 @@ def suggest(body: schemas.SuggestRequest, user: WebOrExtensionUser, db: DB):
         title, description = body.title, ""
         if not title:
             title, description = favicons.describe(body.url, allow_lan)
-        site = {"address": classify.public_part(body.url), "title": title[:200], "description": description[:300]}
-        chosen, name = ai.choose(target, site, categories)
+        facts = {"address": site, "titles": [title[:200]] if title else [], "description": description[:300]}
+        name, = ai.choose(target, [facts], classify.options(categories))
     except (ai.AiError, HTTPException):
-        return choice._asdict()
-    if name:  # 이미 있는 이름을 새로 만들자고 하면 있는 것을 쓴다
-        chosen = next((i for i, n in categories.items() if n.casefold() == name.casefold()), None)
-    return {"category_id": chosen, "new_name": None if chosen else name, "source": "ai"}
+        name = None
+    known = name and name != classify.OTHER
+    return _shown(classify.place(name, categories, counts, "ai") if known else classify.Choice())
+
+
+def _shown(choice: classify.Choice) -> dict:
+    return choice._replace(new_name=choice.new_name and i18n.t(choice.new_name))._asdict()
 
 
 def _settings(db) -> dict:
