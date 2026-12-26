@@ -1,4 +1,5 @@
 import { $, api, applyTheme, chip, load, save, t } from './common.js';
+import { combobox } from './combobox.js';
 
 const COLORS = ['#2f6fde', '#6d4bd1', '#be185d', '#c62f2f', '#c2410c', '#a16207', '#15803d', '#0f766e'];
 const NEW = 0;
@@ -59,22 +60,21 @@ async function suggest() {
   }
 }
 
+const showCategories = combobox((category, name) => {
+  state.category = category?.id ?? NEW;
+  state.picked = true;
+  state.release();
+  show('auto', '');
+  if (name) $('new-name').value = name;
+  render();
+  if (!category && !name) $('new-name').focus();
+});
+
 function render() {
-  const pick = (id) => {
-    state.category = id;
-    state.picked = true;
-    state.release();
-    show('auto', '');
-    render();
-    if (id === NEW) $('new-name').focus();
-  };
   $('spaces').querySelector('.chips').replaceChildren(
     ...[['personal', t('personal')], ['work', t('work')]].map(([id, name]) => chip(name, state.space === id, () => pickSpace(id))),
   );
-  $('categories').querySelector('.chips').replaceChildren(
-    ...visible().map((c) => chip(c.name, state.category === c.id, () => pick(c.id))),
-    chip(t('newCategory'), state.category === NEW, () => pick(NEW)),
-  );
+  showCategories(visible(), state.category);
   $('new').hidden = state.category !== NEW;
 }
 

@@ -59,6 +59,12 @@
   "newCategory": {
     "message": "New category"
   },
+  "makeCategory": {
+    "message": "Create “$1”"
+  },
+  "noCategory": {
+    "message": "No matching categories."
+  },
   "duplicate": {
     "message": "This address is already saved: $1"
   },

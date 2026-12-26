@@ -8,6 +8,7 @@
   --on: light-dark(#ffffff, #10131f);
   --bad: light-dark(#b42318, #ff9d8f);
   --warn: light-dark(#815300, #f0c068);
+  --line: light-dark(#d0d5e0, #3a3d46);
 }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
@@ -32,7 +33,7 @@ h1 img { width: 26px; height: 26px; }
 header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
 p { margin: 0; }
 a { color: var(--accent); font-weight: 600; text-decoration: none; }
-label, fieldset { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+label, fieldset, .field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
 fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 legend { padding: 0 0 6px; }
 input:not([type='checkbox']) {
@@ -65,3 +66,15 @@ button:disabled { opacity: 0.55; cursor: default; }
 .warn { color: var(--warn); font-weight: 600; }
 .bad { color: var(--bad); font-weight: 600; }
 .code { letter-spacing: 0.08em; text-transform: uppercase; }
+.combo { position: relative; }
+.combo input:not([type='checkbox']) { padding: 0 44px 0 36px; }
+.combo input.typing { padding-left: 12px; }
+.swatch { display: grid; flex: none; place-items: center; width: 14px; height: 14px; border-radius: 4px; font-size: 18px; line-height: 1; }
+.combo > .swatch { position: absolute; top: 15px; left: 13px; pointer-events: none; }
+#category-toggle { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: 44px; min-height: 0; padding: 0; background: none; color: var(--muted); }
+#category-list { position: absolute; z-index: 1; top: 100%; right: 0; left: 0; margin: 4px 0 0; padding: 6px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); list-style: none; }
+#category-list li { display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; }
+#category-list [role='option'] { cursor: pointer; }
+#category-list [role='option'] > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#category-list [aria-selected='true'] { background: var(--soft); }
+#category-list .make { color: var(--accent); font-weight: 600; }
