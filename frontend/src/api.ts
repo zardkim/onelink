@@ -2,7 +2,7 @@ import { locale, t } from './i18n';
 
 export type Space = 'personal' | 'work';
 export interface User { id: number; username: string; role: 'admin' | 'user'; is_active: boolean }
-export interface Me extends User { theme: string; language: string; work_enabled: boolean; auto_category: boolean }
+export interface Me extends User { theme: string; language: string; work_enabled: boolean; auto_category: boolean; track_visits: boolean }
 export interface AuthConfig { needs_setup: boolean; signup_enabled: boolean }
 export interface ServerSettings { signup_enabled: boolean; allow_lan: boolean; check_hours: 0 | 1 | 6 | 24 }
 export type State = 'ok' | 'limited' | 'gone' | 'down' | 'unknown';
@@ -10,6 +10,7 @@ export interface Category { id: number; space: Space; name: string; color: strin
 export interface Bookmark {
   id: number; category_id: number; title: string; url: string; icon: string | null; is_favorite: boolean; pending: boolean;
   check_enabled: boolean; state: State; reason: string; retrying: boolean; checked_at: string | null;
+  last_visited_at: string | null; visits: number;
 }
 export interface Board { categories: Category[]; bookmarks: Bookmark[] }
 
@@ -50,6 +51,7 @@ async function send(method: string, path: string, body?: unknown, wait?: number)
         ...(body !== undefined && { 'Content-Type': file ? 'text/html' : 'application/json' }),
       },
       body: body === undefined || file ? body : JSON.stringify(body),
+      keepalive: method === 'POST' && body === undefined, // 새 탭으로 넘어가도 끝까지 보낸다
       signal: wait ? AbortSignal.timeout(wait) : undefined,
     });
   } catch {

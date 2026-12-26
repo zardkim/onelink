@@ -2,12 +2,12 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Briefcase, ChevronDown, Copy, ExternalLink, Eye, EyeOff, FolderInput, GripVertical, LayoutGrid, List,
+  Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Briefcase, ChevronDown, Copy, ExternalLink, Eye, EyeOff, History, FolderInput, GripVertical, LayoutGrid, List,
   Menu, PanelLeft, Pencil, Plus, Search, Settings, Star, StarOff, SunMoon, Trash2, User, Wrench,
 } from '@lucide/vue';
 import { t } from '../i18n';
 import type { Bookmark, Category, Space } from '../api';
-import { bookmarks, byCategory, categories, checking, isBroken, orderCategories, prefs, startCheck, stopCheck } from '../board';
+import { bookmarks, byCategory, categories, checking, favorites, isBroken, orderCategories, prefs, startCheck, stopCheck, visit } from '../board';
 import BookmarkDialog from '../components/BookmarkDialog.vue';
 import BrandMark from '../components/BrandMark.vue';
 import CategoryDialog from '../components/CategoryDialog.vue';
@@ -16,8 +16,8 @@ import DeleteCategoryDialog from '../components/DeleteCategoryDialog.vue';
 import MoreMenu from '../components/MoreMenu.vue';
 import MoveDialog from '../components/MoveDialog.vue';
 import SideBar from '../components/SideBar.vue';
-import SiteIcon from '../components/SiteIcon.vue';
 import SiteList from '../components/SiteList.vue';
+import TopStrip from '../components/TopStrip.vue';
 import { copy } from '../copy';
 import type { MenuItem } from '../menu';
 import { shift } from '../ordering';
@@ -55,7 +55,7 @@ watch(() => [route.path, store.board], () => {
 watch(() => route.path, () => {
   drawer.value = false;
   query.value = '';
-  nextTick(() => pane.value?.scrollTo(0, 0));
+  nextTick(() => (pane.value?.scrollTo(0, 0), scrollTo(0, 0))); // 휴대폰은 화면 전체가 움직인다
 });
 watch([current, () => !!store.board], () => {
   if (!store.board) return;
@@ -72,7 +72,6 @@ async function setSpace(space: Space) {
 const words = computed(() => query.value.toLowerCase().split(/\s+/).filter(Boolean));
 const searching = computed(() => words.value.length > 0);
 const names = computed(() => new Map(categories.value.map((c) => [c.id, c.name])));
-const favorites = computed(() => bookmarks.value.filter((b) => b.is_favorite));
 const broken = computed(() => bookmarks.value.filter(isBroken));
 const view = computed((): { title: string; rows: Bookmark[]; empty: string } => {
   if (searching.value) return { title: t('검색 결과'), rows: bookmarks.value.filter((b) => words.value.every((w) => `${b.title} ${b.url}`.toLowerCase().includes(w))), empty: t('검색 결과가 없습니다. 다른 이름이나 주소로 찾아보세요.') };
@@ -92,7 +91,7 @@ const flag = (b: Bookmark, changes: Partial<Bookmark>) => () => change('PATCH', 
 function bookmarkMenu(b: Bookmark, move?: (by: -1 | 1) => void): MenuItem[] {
   const icons = prefs.mode === 'icon';
   return [
-    { label: t('새 탭에서 열기'), icon: ExternalLink, run: () => window.open(b.url, '_blank', 'noopener,noreferrer') },
+    { label: t('새 탭에서 열기'), icon: ExternalLink, run: () => (visit(b.id), window.open(b.url, '_blank', 'noopener,noreferrer')) },
     { label: t('주소 복사'), icon: Copy, run: () => copy(b.url).then((ok) => (ok ? toast(t('주소를 복사했습니다.')) : toast(t('복사하지 못했습니다.'), 'bad'))) },
     { label: t('수정'), icon: Pencil, run: () => (dialog.value = { kind: 'edit', bookmark: b }) },
     { label: b.is_favorite ? t('즐겨찾기에서 빼기') : t('즐겨찾기에 추가'), icon: b.is_favorite ? StarOff : Star, run: flag(b, { is_favorite: !b.is_favorite }) },
@@ -106,6 +105,16 @@ function bookmarkMenu(b: Bookmark, move?: (by: -1 | 1) => void): MenuItem[] {
     { label: b.check_enabled ? t('접속 확인에서 제외') : t('접속 확인에 포함'), icon: b.check_enabled ? EyeOff : Eye, run: flag(b, { check_enabled: !b.check_enabled }) },
     { label: t('삭제'), icon: Trash2, bad: true, run: () => (dialog.value = { kind: 'remove', bookmark: b }) },
   ];
+}
+const stripMenu = (b: Bookmark): MenuItem[] => [
+  ...bookmarkMenu(b).slice(0, -1),
+  ...(store.me?.track_visits && b.last_visited_at ? [{ label: t('방문 기록에서 지우기'), icon: History, run: () => change('DELETE', `/bookmarks/${b.id}/visit`) }] : []),
+  ...bookmarkMenu(b).slice(-1),
+];
+/** 링크를 누르거나 가운데 단추로 열면 기록한다. */
+function opened(event: MouseEvent) {
+  const link = (event.target as HTMLElement).closest<HTMLElement>('[data-visit]');
+  if (link && event.button < 2 && !event.defaultPrevented) visit(Number(link.dataset.visit));
 }
 function categoryMenu(c: Category): MenuItem[] {
   const move = (by: -1 | 1) => orderCategories(shift(categories.value.map((x) => x.id), c.id, by));
@@ -155,7 +164,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="shell">
+  <div class="shell" @click="opened" @auxclick="opened">
   <header :inert="drawer" class="bar flex flex-wrap items-center gap-x-2 gap-y-2.5 px-4 py-3 md:gap-x-3 md:px-6 lg:gap-x-5 lg:px-8">
     <button v-if="categories.length" type="button" class="icon-btn -mx-2 max-md:hidden" :aria-label="prefs.folded ? t('사이드바 펼치기') : t('사이드바 접기')" :aria-expanded="!prefs.folded" :title="`${prefs.folded ? t('사이드바 펼치기') : t('사이드바 접기')} (Ctrl+B)`" @click="prefs.folded = !prefs.folded"><PanelLeft class="size-5" /></button>
     <h1><BrandMark /></h1>
@@ -169,8 +178,9 @@ onBeforeUnmount(() => {
         <input ref="search" v-model="query" type="search" :aria-label="t('북마크 검색')" :placeholder="t('이름이나 주소로 검색')" class="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink placeholder:opacity-70" @keydown.esc="query = ''" />
       </label>
     </div>
-    <div v-if="!store.offline" class="flex items-center gap-2 max-md:-mr-2.5 max-md:ml-auto max-md:gap-0 max-md:*:w-10">
-      <button type="button" class="icon-btn bg-white! text-[#17181c] max-md:hidden" :aria-label="t('추가')" :title="t('추가')" @click="dialog = { kind: 'add' }"><Plus class="size-[22px]" /></button>
+    <!-- 연결이 끊겨도 자리를 지킨다. 누르면 연결된 뒤에 쓸 수 있다고 안내한다. -->
+    <div class="flex items-center gap-2 max-md:-mr-2.5 max-md:ml-auto max-md:gap-0 max-md:*:w-10">
+      <button v-if="!store.offline" type="button" class="icon-btn bg-white! text-[#17181c] max-md:hidden" :aria-label="t('추가')" :title="t('추가')" @click="dialog = { kind: 'add' }"><Plus class="size-[22px]" /></button>
       <MoreMenu :label="t('도구')" :icon="Wrench" :items="toolMenu" />
       <button type="button" class="icon-btn" :aria-label="t('라이트·다크 테마 전환')" :title="t('라이트·다크 테마 전환')" @click="flipTheme">
         <SunMoon class="size-5" />
@@ -181,14 +191,7 @@ onBeforeUnmount(() => {
     </div>
   </header>
 
-  <nav v-if="favorites.length && !searching && current !== '/favorites'" :inert="drawer" :aria-label="t('즐겨찾기')" class="flex-none border-b border-line bg-bg">
-    <div class="flex gap-x-1 overflow-x-auto px-3 py-1.5 md:px-5">
-      <a v-for="b in favorites" :key="b.id" :href="b.url" target="_blank" rel="noopener noreferrer" :title="b.title" class="flex flex-none items-center rounded-[10px] font-medium hover:bg-soft max-md:w-[76px] max-md:flex-col max-md:gap-1.5 max-md:p-1 max-md:text-[13px] md:min-h-11 md:max-w-52 md:gap-2.5 md:pr-3.5 md:pl-2.5">
-        <SiteIcon :bookmark="b" :size="26" />
-        <span class="max-w-full truncate">{{ b.title }}</span>
-      </a>
-    </div>
-  </nav>
+  <TopStrip v-if="!searching" :inert="drawer" :menu="stripMenu" />
 
   <div class="md:flex md:min-h-0 md:flex-1">
     <div v-if="drawer" class="fixed inset-0 z-20 bg-shade md:hidden" @click="drawer = false" />

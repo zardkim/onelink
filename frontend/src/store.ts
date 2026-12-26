@@ -50,7 +50,7 @@ export async function loadSession() {
   }
 }
 
-export async function saveMe(changes: Partial<Pick<Me, 'theme' | 'language' | 'work_enabled' | 'auto_category'>>) {
+export async function saveMe(changes: Partial<Pick<Me, 'theme' | 'language' | 'work_enabled' | 'auto_category' | 'track_visits'>>) {
   const me = await api<Me>('PATCH', '/me/settings', changes);
   store.me = me;
   applyTheme(me.theme);

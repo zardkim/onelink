@@ -4,8 +4,9 @@ from collections import defaultdict
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
-from .. import schemas
+from .. import schemas, visits
 from ..auth import DB, CurrentUser
+from ..db import utcnow
 from ..models import Bookmark, DuplicateIgnore, User
 from ..urls import loose
 from .board import _categories
@@ -64,9 +65,11 @@ def merge(body: schemas.Merge, user: CurrentUser, db: DB):
     if len({(spaces[b.category_id], loose(b.normalized_url)) for b in rows.values()}) > 1:
         raise HTTPException(409, "그 사이 주소가 바뀐 북마크가 있습니다. 목록을 새로 고쳐 주세요.")
     keep = rows.pop(body.keep)
+    now = utcnow()
     for b in rows.values():
         keep.is_favorite = keep.is_favorite or b.is_favorite
         keep.favicon_id = keep.favicon_id or b.favicon_id
+        visits.join(keep, b, now)
         db.delete(b)
     db.commit()
 

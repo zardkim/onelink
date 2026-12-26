@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { t } from '../i18n';
 import type { Bookmark, Category } from '../api';
 import { orderBookmarks, prefs } from '../board';
+import { hostOf } from '../host';
 import { holdMenu, type MenuItem } from '../menu';
 import { shift } from '../ordering';
 import { touch, useSortable } from '../sortable';
@@ -24,7 +25,7 @@ const list = ref<HTMLElement | null>(null);
 useSortable(list, () => props.ordering && !!props.category, { group: 'bookmarks', touchHandle: '.grip' }, (target, ids) => orderBookmarks(Number(target.dataset.category), ids));
 
 const arranging = () => touch && props.ordering;
-const host = (b: Bookmark) => URL.parse(b.url)?.host.replace(/^www\./, '') ?? b.url;
+const host = (b: Bookmark) => hostOf(b.url).replace(/^www\./, '');
 const hint = (b: Bookmark) => [b.title, host(b), STATES[b.state] && b.reason].filter(Boolean).join('\n');
 const items = (b: Bookmark) => () =>
   props.menu(b, props.category && ((by) => orderBookmarks(props.category!.id, shift(props.bookmarks.map((x) => x.id), b.id, by))));
@@ -37,7 +38,7 @@ const items = (b: Bookmark) => () =>
       v-on="holdMenu(t('{name} 메뉴', { name: b.title }), items(b), !arranging())"
     >
       <template v-if="prefs.mode === 'icon'">
-        <a :href="b.url" target="_blank" rel="noopener noreferrer" draggable="false" :title="hint(b)" class="flex flex-col items-center gap-2 rounded-xl px-1 pt-2 pb-1.5 text-center hover:bg-soft" :class="{ 'pointer-events-none': arranging() }">
+        <a :href="b.url" :data-visit="b.id" target="_blank" rel="noopener noreferrer" draggable="false" :title="hint(b)" class="flex flex-col items-center gap-2 rounded-xl px-1 pt-2 pb-1.5 text-center hover:bg-soft" :class="{ 'pointer-events-none': arranging() }">
           <SiteTile :bookmark="b" />
           <span class="line-clamp-2 w-full text-sm leading-snug">{{ b.title }}</span>
           <span v-if="names" class="-mt-1.5 w-full truncate text-[13px] text-muted">{{ names.get(b.category_id) }}</span>
@@ -46,7 +47,7 @@ const items = (b: Bookmark) => () =>
         <MoreMenu v-else-if="!store.offline" :label="t('{name} 메뉴', { name: b.title })" :items="items(b)" class="absolute top-0 right-0 pointer-coarse:hidden" />
       </template>
       <template v-else>
-        <a :href="b.url" target="_blank" rel="noopener noreferrer" draggable="false" :title="hint(b)" class="flex min-h-[46px] min-w-0 flex-1 items-center gap-3 md:min-h-[42px] pointer-coarse:min-h-[46px]" :class="{ 'pointer-events-none': arranging() }">
+        <a :href="b.url" :data-visit="b.id" target="_blank" rel="noopener noreferrer" draggable="false" :title="hint(b)" class="flex min-h-[46px] min-w-0 flex-1 items-center gap-3 md:min-h-[42px] pointer-coarse:min-h-[46px]" :class="{ 'pointer-events-none': arranging() }">
           <SiteIcon :bookmark="b" :size="22" />
           <span class="min-w-0 flex-1 truncate">{{ b.title }}</span>
           <span class="w-2/5 flex-none truncate text-sm text-muted max-md:hidden">{{ host(b) }}</span>

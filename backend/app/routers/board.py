@@ -2,10 +2,11 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
-from .. import config, favicons, i18n, schemas, status
+from .. import config, favicons, i18n, schemas, status, visits
 from ..auth import DB, CurrentUser, WebOrExtensionUser, check_all_limit, check_category_limit, check_limit
+from ..db import utcnow
 from ..models import Bookmark, Category, Favicon, SiteCheck, User
 from ..urls import InvalidUrl, clean, normalize, variants
 
@@ -57,6 +58,7 @@ def _out(b: Bookmark, digest: str | None, check: SiteCheck | None) -> schemas.Bo
         icon=f"/api/v1/favicons/{digest}.png" if digest else None, pending=b.site_checked_at is None,
         check_enabled=b.check_enabled, state=check.state if check else "unknown",
         reason=i18n.t(check.reason) if check else "", retrying=bool(check and check.fail_count == 1), checked_at=check.checked_at if check else None,
+        last_visited_at=b.last_visited_at, visits=round(visits.score(b, utcnow()), 4),
     )
 
 
@@ -230,6 +232,30 @@ def update_bookmark(bookmark_id: int, body: schemas.BookmarkUpdate, user: Curren
 @router.delete("/bookmarks/{bookmark_id}", status_code=204)
 def delete_bookmark(bookmark_id: int, user: CurrentUser, db: DB):
     db.delete(_bookmark(db, user, bookmark_id))
+    db.commit()
+
+
+# --- 방문 기록 ---
+
+@router.post("/bookmarks/{bookmark_id}/visit", status_code=204)
+def add_visit(bookmark_id: int, user: CurrentUser, db: DB):
+    row = _bookmark(db, user, bookmark_id)
+    if user.track_visits:
+        visits.record(row, utcnow())
+        db.commit()
+
+
+@router.delete("/bookmarks/{bookmark_id}/visit", status_code=204)
+def forget_visit(bookmark_id: int, user: CurrentUser, db: DB):
+    row = _bookmark(db, user, bookmark_id)
+    row.last_visited_at, row.visit_score = None, 0
+    db.commit()
+
+
+@router.delete("/visits", status_code=204)
+def forget_visits(user: CurrentUser, db: DB):
+    """업무 공간을 꺼 두었어도 그 안의 기록까지 모두 지운다."""
+    db.execute(update(Bookmark).where(Bookmark.user_id == user.id).values(last_visited_at=None, visit_score=0))
     db.commit()
 
 

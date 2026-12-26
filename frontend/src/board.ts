@@ -16,6 +16,20 @@ export const bookmarks = computed(() => (store.board?.bookmarks ?? []).filter((b
 /** 사이트가 접속을 막은 것(제한)은 실제로 열릴 수 있어 세지 않는다. */
 export const isBroken = (b: Bookmark) => b.state === 'down' || b.state === 'gone';
 
+export const favorites = computed(() => bookmarks.value.filter((b) => b.is_favorite));
+
+const visited = computed(() => (store.me?.track_visits ? bookmarks.value.filter((b) => b.last_visited_at) : []));
+export const recent = computed(() => [...visited.value].sort((a, b) => b.last_visited_at!.localeCompare(a.last_visited_at!)).slice(0, 6));
+/** 두 번 이상 찾은 곳(점수 1 초과)을 많이 찾은 순서로 두고, 모자라면 즐겨찾기로 채운다. */
+export const frequent = computed(() => {
+  const often = visited.value.filter((b) => b.visits > 1).sort((a, b) => b.visits - a.visits);
+  return [...new Set([...often, ...favorites.value])].slice(0, 8);
+});
+/** 목록은 다시 받을 때 바뀐다. 곧바로 바꾸면 누르던 아이콘의 자리가 옮겨진다. 기록하지 못해도 사이트는 열린다. */
+export function visit(id: number) {
+  if (store.me?.track_visits && !store.offline) api('POST', `/bookmarks/${id}/visit`).catch(() => {});
+}
+
 export function orderBookmarks(categoryId: number, ids: number[]) {
   store.board!.bookmarks = reorder(store.board!.bookmarks, ids, (b) => ({ ...b, category_id: categoryId }));
   change('PUT', '/bookmarks/order', { category_id: categoryId, ids });

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, watchEffect } from 'vue';
 import type { Bookmark } from '../api';
+import { hostOf } from '../host';
 
 const props = defineProps<{ bookmark: Bookmark; size: number }>();
 /** 아이콘을 대표하는 색. 아이콘 받침을 칠할 때 쓴다. */
@@ -38,7 +39,7 @@ function measure(event: Event) {
 // 흰 글자가 4.5:1 이상으로 읽히는 어두운 색만 쓴다.
 const COLORS = ['#3a5bb0', '#7a4bb5', '#a3345f', '#a8432a', '#805a10', '#2b6d5c', '#17708f', '#4a5568'];
 const color = computed(() => {
-  const host = URL.parse(props.bookmark.url)?.hostname ?? props.bookmark.url;
+  const host = hostOf(props.bookmark.url).replace(/:\d+$/, '');
   return COLORS[[...host].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) >>> 0, 0) % COLORS.length];
 });
 watchEffect(() => (!props.bookmark.icon || failed.value) && emit('tint', color.value));

@@ -41,6 +41,19 @@ router.beforeEach(async (to) => {
   return to.meta.guest ? true : { path: '/login', query: to.path === '/add' ? { next: to.fullPath } : {} };
 });
 
+// 서버를 업데이트하면 열어 둔 화면이 찾는 옛 파일이 없다. 새 화면을 받아 가려던 곳을 연다.
+router.onError((error, to) => {
+  const KEY = 'onelink.reloaded';
+  const again = sessionStorage.getItem(KEY) === to.fullPath; // 다시 받아도 안 되면 되풀이하지 않는다
+  if (store.offline || again || !/dynamically imported module|importing a module|preload/i.test(String(error))) {
+    sessionStorage.removeItem(KEY);
+    return void toast(t('화면을 열지 못했습니다. 잠시 후 다시 해 주세요.'), 'bad');
+  }
+  sessionStorage.setItem(KEY, to.fullPath);
+  location.assign(to.fullPath);
+});
+router.afterEach((to) => sessionStorage.getItem('onelink.reloaded') === to.fullPath && sessionStorage.removeItem('onelink.reloaded'));
+
 whenExpired(() => {
   signedOut();
   router.replace('/login');

@@ -62,6 +62,7 @@ class Me(UserOut):
     language: str
     work_enabled: bool
     auto_category: bool
+    track_visits: bool
 
 
 class MySettings(In):
@@ -69,6 +70,7 @@ class MySettings(In):
     theme: Annotated[str, Field(pattern=r"^[a-z0-9-]{1,32}$")] | None = None
     work_enabled: bool | None = None
     auto_category: bool | None = None
+    track_visits: bool | None = None
 
 
 class UserCreate(SignUp):
@@ -279,6 +281,9 @@ class BookmarkOut(BaseModel):
     # 한 번 실패해 잠시 뒤 다시 확인할 예정
     retrying: bool
     checked_at: UtcTime | None
+    last_visited_at: UtcTime | None
+    # 지금 시각으로 환산한 방문 점수
+    visits: float
 
 
 class Board(BaseModel):

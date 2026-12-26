@@ -5,6 +5,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base, utcnow
 
+
 def _owner() -> ForeignKey:
     return ForeignKey("users.id", ondelete="CASCADE")
 
@@ -24,6 +25,7 @@ class User(Base):
     language: Mapped[str] = mapped_column(String(8), default="system", server_default="system")
     work_enabled: Mapped[bool] = mapped_column(default=False)
     auto_category: Mapped[bool] = mapped_column(default=True, server_default="1")
+    track_visits: Mapped[bool] = mapped_column(default=True, server_default="1")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
@@ -103,6 +105,9 @@ class Bookmark(Base):
     check_enabled: Mapped[bool] = mapped_column(default=True, server_default="1")
     is_favorite: Mapped[bool] = mapped_column(default=False)
     position: Mapped[int] = mapped_column(default=0)
+    # 마지막 방문 시각과, 그때의 방문 점수. 하나하나의 방문 이력은 남기지 않는다.
+    last_visited_at: Mapped[datetime | None]
+    visit_score: Mapped[float] = mapped_column(default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 

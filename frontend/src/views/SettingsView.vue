@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Bookmark, KeyRound, LogOut, Palette, Plug, Puzzle, Server, ShieldCheck, Trash2, User as UserIcon, UserCheck, UserCog, UserPlus, UserX, Users } from '@lucide/vue';
+import { Bookmark, Eraser, KeyRound, LogOut, Palette, Plug, Puzzle, Server, ShieldCheck, Trash2, User as UserIcon, UserCheck, UserCog, UserPlus, UserX, Users } from '@lucide/vue';
 import { computed, onMounted, ref, watchEffect } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { languages, t } from '../i18n';
@@ -19,13 +19,14 @@ import SettingsSection from '../components/SettingsSection.vue';
 import TransferSettings from '../components/TransferSettings.vue';
 import { notify, saveMe, signedOut, store } from '../store';
 import { paint, resolve, themes } from '../themes';
+import { toast } from '../toast';
 import { tools, type Entry } from '../tools';
 
 const route = useRoute();
 const router = useRouter();
 const users = ref<User[]>([]);
 const server = ref<ServerSettings | null>(null);
-const dialog = ref<{ kind: 'password' | 'add' } | { kind: 'reset' | 'remove'; user: User } | null>(null);
+const dialog = ref<{ kind: 'password' | 'add' | 'visits' } | { kind: 'reset' | 'remove'; user: User } | null>(null);
 const isAdmin = computed(() => store.me?.role === 'admin');
 
 const at = (id: string) => `/settings/${id}`;
@@ -47,6 +48,14 @@ const choices = computed(() => [
   ...themes.map((theme) => ({ id: theme.id, name: t(theme.name), looks: [theme] })),
 ]);
 
+async function forgetVisits() {
+  try {
+    await api('DELETE', '/visits');
+    toast(t('방문 기록을 지웠습니다.'));
+  } catch (e) {
+    notify(e);
+  }
+}
 async function loadUsers() {
   users.value = await api<User[]>('GET', '/admin/users');
 }
@@ -163,6 +172,11 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
             <label class="flex min-h-11 items-center gap-3.5 font-medium"><input type="checkbox" class="check" :checked="store.me?.auto_category" @change="saveMe({ auto_category: checked($event) }).catch(notify)" />{{ t('자동 분류 사용') }}</label>
             <p class="text-muted">{{ t('내 북마크와 사이트 종류를 보고 고릅니다. 그래도 정하지 못하면, 관리자가 AI를 켠 경우에만 사이트의 주소, 제목, 설명과 내 카테고리 이름을 관리자가 고른 AI(Claude, ChatGPT, Gemini 또는 로컬 LLM)에 보내 고릅니다. 주소에서 물음표 뒷부분은 빼고 보내며, 내부망 주소는 보내지 않습니다.') }}</p>
           </SettingsSection>
+          <SettingsSection :title="t('방문 기록')" :text="t('자주 찾는 곳과 최근 방문한 곳을 메인 화면 위쪽에 보여 줍니다.')">
+            <label class="flex min-h-11 items-center gap-3.5 font-medium"><input type="checkbox" class="check" :checked="store.me?.track_visits" @change="saveMe({ track_visits: checked($event) }).catch(notify)" />{{ t('방문 기록 사용') }}</label>
+            <p class="text-muted">{{ store.me?.track_visits ? t('OneLink에서 연 북마크의 마지막 방문 시각과 자주 찾은 정도만 저장하며, 다른 사용자의 화면에는 나오지 않습니다.') : t('새로 기록하지 않고, 위쪽에는 즐겨찾기가 나옵니다. 지난 기록은 지울 때까지 남아 있습니다.') }}</p>
+            <div><button type="button" class="btn" @click="dialog = { kind: 'visits' }"><Eraser />{{ t('기록 지우기') }}</button></div>
+          </SettingsSection>
           <TransferSettings />
         </div>
         <div v-else-if="section === 'apps'">
@@ -211,5 +225,6 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
   <PasswordDialog v-if="dialog?.kind === 'password'" @close="dialog = null" />
   <PasswordDialog v-else-if="dialog?.kind === 'reset'" :user="dialog.user" @close="dialog = null" />
   <AddUserDialog v-else-if="dialog?.kind === 'add'" @added="loadUsers().catch(notify)" @close="dialog = null" />
+  <ConfirmDialog v-else-if="dialog?.kind === 'visits'" :title="t('방문 기록 지우기')" :text="t('내 북마크의 방문 기록을 모두 지울까요? 북마크는 그대로 남습니다.')" :action="t('지우기')" @confirm="forgetVisits" @close="dialog = null" />
   <ConfirmDialog v-else-if="dialog?.kind === 'remove'" :title="t('사용자 삭제')" :text="t('{name}의 계정과 북마크가 모두 지워지며 되돌릴 수 없습니다.', { name: dialog.user.username })" :action="t('삭제')" @confirm="changeUser('DELETE', dialog.user)" @close="dialog = null" />
 </template>
