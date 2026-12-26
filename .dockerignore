@@ -4,6 +4,7 @@
 !backend/migrations
 !frontend
 !extension
+!LICENSE
 frontend/node_modules
 frontend/dist
 !docker-entrypoint.sh

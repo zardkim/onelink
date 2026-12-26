@@ -5,6 +5,7 @@ VERSION = os.environ.get("APP_VERSION", "dev")
 DATA_DIR = Path(os.environ.get("DATA_DIR", "./data")).resolve()
 EXTENSION_DIR = Path(os.environ.get("EXTENSION_DIR", "../extension")).resolve()
 STATIC_DIR = Path(os.environ.get("STATIC_DIR", "./static")).resolve()
+LICENSE_FILE = Path(os.environ.get("LICENSE_FILE", "../LICENSE")).resolve()
 
 DB_PATH = DATA_DIR / "onelink.db"
 FAVICON_DIR = DATA_DIR / "favicons"

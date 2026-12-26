@@ -36,4 +36,5 @@ export function savedLanguage(): string {
 /** t('북마크 {n}개', { n }) */
 export const t = (text: string, values?: Record<string, string | number>) => fill(others[locale.value]?.messages[text] ?? text, values);
 
+export const number = (value: number, digits = 0) => value.toLocaleString(locale.value, { maximumFractionDigits: digits });
 export const formatDate = (iso: string, options: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString(locale.value, options);

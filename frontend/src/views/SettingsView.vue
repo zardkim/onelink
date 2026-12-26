@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Bookmark, Eraser, KeyRound, LogOut, Palette, Plug, Puzzle, Server, ShieldCheck, Trash2, User as UserIcon, UserCheck, UserCog, UserPlus, UserX, Users } from '@lucide/vue';
+import { Bookmark, ChartColumn, Eraser, Info, KeyRound, LogOut, Palette, Plug, Puzzle, Server, ShieldCheck, Trash2, User as UserIcon, UserCheck, UserCog, UserPlus, UserX, Users } from '@lucide/vue';
 import { computed, onMounted, ref, watchEffect } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { languages, t } from '../i18n';
 import { api, type ServerSettings, type User } from '../api';
+import AboutSettings from '../components/AboutSettings.vue';
 import AddUserDialog from '../components/AddUserDialog.vue';
 import AiSettings from '../components/AiSettings.vue';
 import BackupSettings from '../components/BackupSettings.vue';
@@ -16,6 +17,7 @@ import PageFrame from '../components/PageFrame.vue';
 import PasswordDialog from '../components/PasswordDialog.vue';
 import ExtensionSettings from '../components/ExtensionSettings.vue';
 import SettingsSection from '../components/SettingsSection.vue';
+import StatsSettings from '../components/StatsSettings.vue';
 import TransferSettings from '../components/TransferSettings.vue';
 import { shape } from '../desk';
 import { logOut, notify, saveMe, store } from '../store';
@@ -32,7 +34,7 @@ const isAdmin = computed(() => store.me?.role === 'admin');
 
 const at = (id: string) => `/settings/${id}`;
 const groups = computed((): { name: string; items: Entry[] }[] => [
-  { name: '', items: [[at('account'), t('계정'), UserIcon], [at('display'), t('화면과 언어'), Palette], [at('bookmarks'), t('북마크'), Bookmark], [at('apps'), t('앱과 확장'), Puzzle]] },
+  { name: '', items: [[at('account'), t('계정'), UserIcon], [at('display'), t('화면과 언어'), Palette], [at('bookmarks'), t('북마크'), Bookmark], [at('apps'), t('앱과 확장'), Puzzle], [at('stats'), t('통계'), ChartColumn], [at('about'), t('정보'), Info]] },
   { name: t('도구'), items: tools() },
   ...(isAdmin.value ? [{ name: t('관리자 설정'), items: [[at('users'), t('사용자'), Users], [at('ai'), t('AI 연결'), Plug], [at('server'), t('서버 관리'), Server]] as Entry[] }] : []),
 ]);
@@ -42,6 +44,7 @@ const section = computed(() => chosen.value || 'account');
 /** 메뉴에 마우스를 올리면 보이는 설명 */
 const TIPS: Record<string, string> = {
   account: t('비밀번호 변경, 로그아웃'), display: t('테마, 카드 수, 배경, 언어'), bookmarks: t('업무 공간, 자동 분류, 방문 기록, 가져오기와 내보내기'), apps: t('앱으로 설치, 브라우저 확장, 북마크 버튼'),
+  stats: t('북마크 수, 카테고리, 추가한 달, 자주 찾는 곳'), about: t('버전, 사용 안내, 라이선스'),
   users: t('회원가입 허용, 사용자 추가와 중지'), ai: t('자동 분류에 쓸 AI 고르기'), server: t('백업, 상태 자동 확인, 내부망 접속'),
 };
 const title = computed(() => groups.value.flatMap((g) => g.items).find(([to]) => to === at(section.value))?.[1]);
@@ -178,6 +181,8 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
           <InstallSettings />
           <ExtensionSettings />
         </div>
+        <StatsSettings v-else-if="section === 'stats'" />
+        <AboutSettings v-else-if="section === 'about'" />
         <AiSettings v-else-if="section === 'ai' && isAdmin" />
         <div v-else-if="section === 'users' && server">
           <SettingsSection :title="t('사용자')">

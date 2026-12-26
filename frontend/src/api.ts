@@ -88,3 +88,15 @@ export async function download(method: string, path: string, body?: unknown) {
 }
 
 export const message = (error: unknown) => (error instanceof Error ? error.message : t('알 수 없는 오류가 났습니다.'));
+
+export interface About { version: string; extension: string; license: string }
+export interface PackageLicense { name: string; version: string; license: string; text: string }
+export interface Stats {
+  bookmarks: number; favorites: number; broken: number; opened: number | null;
+  categories: { id: number; name: string; color: string; space: Space; count: number; broken: number }[];
+  states: Record<string, number>;
+  months: { month: string; count: number }[];
+  sites: { site: string; count: number }[];
+  frequent: Bookmark[];
+  server: { users: number; bookmarks: number; size: number } | null;
+}

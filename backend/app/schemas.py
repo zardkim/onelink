@@ -340,3 +340,58 @@ class KeepAll(In):
     key: str
     space: Space
     ids: list[int]
+
+
+class About(BaseModel):
+    version: str
+    # 이 서버가 가진 브라우저 확장의 버전
+    extension: str
+    license: str
+
+
+class PackageLicense(BaseModel):
+    name: str
+    version: str
+    license: str
+    text: str
+
+
+class CategoryCount(BaseModel):
+    id: int
+    name: str
+    color: str
+    space: Space
+    count: int
+    broken: int
+
+
+class MonthCount(BaseModel):
+    month: str
+    count: int
+
+
+class SiteCount(BaseModel):
+    site: str
+    count: int
+
+
+class ServerStats(BaseModel):
+    users: int
+    bookmarks: int
+    # DB 파일의 크기(바이트)
+    size: int
+
+
+class Stats(BaseModel):
+    bookmarks: int
+    favorites: int
+    broken: int
+    # 한 번이라도 연 북마크. 방문 기록을 껐으면 null
+    opened: int | None
+    categories: list[CategoryCount]
+    states: dict[str, int]
+    months: list[MonthCount]
+    sites: list[SiteCount]
+    frequent: list[BookmarkOut]
+    # 관리자에게만 보인다
+    server: ServerStats | None

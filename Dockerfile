@@ -14,10 +14,11 @@ RUN pip install --no-cache-dir --only-binary=:all: -r requirements.txt
 COPY backend/app ./app
 COPY backend/migrations ./migrations
 COPY extension ./extension
+COPY LICENSE ./
 COPY --from=web /web/dist ./static
 COPY docker-entrypoint.sh /usr/local/bin/
 ARG VERSION=dev
-ENV APP_VERSION=$VERSION DATA_DIR=/data STATIC_DIR=/app/static EXTENSION_DIR=/app/extension PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ENV APP_VERSION=$VERSION DATA_DIR=/data STATIC_DIR=/app/static EXTENSION_DIR=/app/extension LICENSE_FILE=/app/LICENSE PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 VOLUME /data
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --start-interval=2s \
