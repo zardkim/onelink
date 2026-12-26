@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 import httpcore
 from sqlalchemy import and_, delete, exists, func, insert, or_, select, update
 
-from . import backups, favicons
+from . import backups, favicons, trash
 from .classify import host_of, is_private
 from .db import SessionLocal, utcnow
 from .models import Bookmark, Category, SiteCheck, User
@@ -111,11 +111,11 @@ def check_now(url: str) -> None:
 # --- 검사할 주소 고르기 ---
 
 def _watched(*where):
-    """검사 대상 주소. 숨긴 업무 공간과 중지된 사용자의 것은 뺀다."""
+    """검사 대상 주소. 숨긴 업무 공간과 숨긴 카테고리, 중지된 사용자의 것은 뺀다."""
     return (
         select(Bookmark.url).distinct().join(Category, Category.id == Bookmark.category_id)
         .join(User, User.id == Bookmark.user_id).outerjoin(SiteCheck, SiteCheck.url == Bookmark.url)
-        .where(User.is_active, Bookmark.check_enabled, or_(Category.space == "personal", User.work_enabled), *where)
+        .where(User.is_active, Bookmark.check_enabled, Category.pin_hash.is_(None), or_(Category.space == "personal", User.work_enabled), *where)
     )
 
 
@@ -234,6 +234,7 @@ def tidy() -> None:
     """쓰지 않는 결과를 지우고, 오래된 아이콘을 조금씩 다시 가져온다."""
     with SessionLocal() as db:
         db.execute(delete(SiteCheck).where(~exists().where(Bookmark.url == SiteCheck.url)))
+        trash.tidy(db)
         db.commit()
         old = select(Bookmark.id).where(Bookmark.site_checked_at < utcnow() - ICON_AGE)
         for bookmark_id in db.scalars(old.order_by(Bookmark.site_checked_at).limit(50)):

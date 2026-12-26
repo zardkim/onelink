@@ -92,6 +92,7 @@ class ServerSettings(In):
     allow_lan: bool
     # 자동 검사 주기(시간). 0이면 끈다.
     check_hours: Literal[0, 1, 6, 24]
+    site_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)] | None = None
 
 
 class BackupStatus(BaseModel):
@@ -99,7 +100,9 @@ class BackupStatus(BaseModel):
     error: str
 
 
+# newest는 추가한 날짜
 Sort = Literal["manual", "name", "newest", "visits"]
+Pin = Annotated[str, Field(pattern=r"^[0-9]{6}$")]
 
 
 class CategoryCreate(In):
@@ -114,6 +117,8 @@ class CategoryUpdate(In):
     space: Space | None = None
     is_collapsed: bool | None = None
     sort: Sort | None = None
+    # 비워 두고 sort만 바꾸면 이름은 오름차순, 나머지는 내림차순
+    descending: bool | None = None
 
 
 class CategoryOrder(In):
@@ -124,6 +129,17 @@ class CategoryOrder(In):
 class CategorySort(In):
     space: Space
     sort: Sort
+    descending: bool | None = None
+
+
+class PinOpen(In):
+    pin: Pin
+
+
+class PinSet(In):
+    pin: Pin
+    # 번호를 잊었을 때 계정 비밀번호로 새로 정한다
+    password: Annotated[str, Field(max_length=128)] = ""
 
 
 class CategoryOut(Out):
@@ -133,6 +149,10 @@ class CategoryOut(Out):
     color: str
     is_collapsed: bool
     sort: Sort
+    descending: bool
+    hidden: bool
+    # 숨긴 카테고리를 이 화면에서 열어 두었는지
+    open: bool = False
 
 
 class BookmarkCreate(In):
@@ -325,10 +345,39 @@ class DuplicateItem(BaseModel):
 
 class DuplicateGroup(BaseModel):
     key: str
-    kind: Literal["same", "similar"]
+    kind: Literal["same", "similar", "title"]
     space: Space
     # 먼저 등록한 것부터
     items: list[DuplicateItem]
+
+
+class Duplicates(BaseModel):
+    groups: list[DuplicateGroup]
+    # '모두 유지'를 골라 감춘 묶음의 수
+    kept: dict[Space, int]
+
+
+class ShowKept(In):
+    space: Space
+
+
+class TrashItem(BaseModel):
+    id: int
+    kind: Literal["bookmark", "category"]
+    username: str
+    # 숨긴 카테고리에서 지운 것이면 이름과 주소가 비어 있다
+    hidden: bool
+    name: str
+    url: str
+    category: str
+    count: int
+    deleted_at: UtcTime
+
+
+class TrashList(BaseModel):
+    days: int
+    total: int
+    items: list[TrashItem]
 
 
 class Merge(In):

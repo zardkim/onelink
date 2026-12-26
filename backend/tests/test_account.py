@@ -10,7 +10,7 @@ V = "/api/v1"
 
 
 def test_first_account_is_admin_and_setup_closes(client):
-    assert client.get(f"{V}/auth/config").json() == {"needs_setup": True, "signup_enabled": False}
+    assert client.get(f"{V}/auth/config").json() == {"needs_setup": True, "signup_enabled": False, "site_name": "OneLink"}
     assert client.post(f"{V}/auth/signup", json={"username": "aa", "password": PASSWORD}).status_code == 403
     r = client.post(f"{V}/setup", json={"username": "boss", "password": PASSWORD})
     assert r.json()["role"] == "admin" and "password_hash" not in r.json()
@@ -88,3 +88,14 @@ def test_cross_site_requests_are_refused(admin):
 def test_validation_message_is_korean_and_hides_input(client):
     r = client.post(f"{V}/setup", json={"username": "boss", "password": "short-pw"})
     assert r.status_code == 422 and r.json() == {"detail": "비밀번호: 10자 이상 입력해 주세요."}
+
+
+def test_site_name(admin, other):
+    now = lambda: other.get(f"{V}/auth/config").json()["site_name"]  # noqa: E731
+    base = {"signup_enabled": True, "allow_lan": False, "check_hours": 6}
+    put = lambda c, **extra: c.put(f"{V}/admin/settings", json={**base, **extra})  # noqa: E731
+    assert now() == "OneLink" and admin.get(f"{V}/admin/settings").json()["site_name"] == "OneLink"
+    assert put(admin, site_name="  우리집 링크 ").json()["site_name"] == "우리집 링크" and now() == "우리집 링크"
+    assert put(admin).json()["site_name"] == "우리집 링크"  # 보내지 않으면 그대로 둔다
+    assert put(admin, site_name=" ").status_code == 422 and put(admin, site_name="가" * 31).status_code == 422
+    assert put(other, site_name="x").status_code == 403 and now() == "우리집 링크"

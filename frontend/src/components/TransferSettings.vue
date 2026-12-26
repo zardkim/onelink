@@ -53,5 +53,6 @@ async function exportFile() {
       <input ref="input" type="file" accept=".html,.htm,text/html" class="hidden" :aria-label="t('북마크 HTML 파일')" @change="importFile" />
     </div>
     <p class="text-muted">{{ move ? t('폴더는 카테고리가 됩니다. 폴더에 들어 있지 않은 북마크는 이미 있으면 그대로 둡니다.') : t('폴더는 카테고리가 되고, 이미 있는 주소는 건너뜁니다.') }}</p>
+    <p class="text-muted">{{ t('숨긴 카테고리는 내보내는 파일에 들어가지 않습니다.') }}</p>
   </SettingsSection>
 </template>

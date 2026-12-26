@@ -5,8 +5,8 @@ from fastapi import APIRouter, Cookie, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select, update
 
-from .. import config, favicons, i18n, schemas, status, visits
-from ..auth import DB, CurrentUser, WebOrExtensionUser, check_all_limit, check_category_limit, check_limit, current_user
+from .. import config, favicons, hidden, i18n, schemas, status, trash, visits
+from ..auth import DB, CurrentUser, WebOrExtensionUser, check_all_limit, check_category_limit, check_limit, check_password, current_user, hash_password, login_limit, matches, pin_limit
 from ..db import SessionLocal, utcnow
 from ..models import Bookmark, Category, Favicon, SiteCheck, User
 from ..urls import InvalidUrl, clean, normalize, variants
@@ -17,11 +17,30 @@ ICON_WAIT = 5
 
 # --- 소유자 확인: 남의 항목은 없는 것과 똑같이 404로 답한다. ---
 
-def _category(db, user: User, category_id: int) -> Category:
+def _any_category(db, user: User, category_id: int) -> Category:
+    """잠긴 것까지. 안의 내용을 다루기 전에는 _category를 쓴다."""
     row = db.scalar(select(Category).where(Category.id == category_id, Category.user_id == user.id))
     if not row or (row.space == "work" and not user.work_enabled):
         raise HTTPException(404, "카테고리를 찾을 수 없습니다.")
     return row
+
+
+def _category(db, user: User, category_id: int) -> Category:
+    row = _any_category(db, user, category_id)
+    if _shut(user, row):
+        raise HTTPException(423, "잠긴 카테고리입니다. 비밀번호를 먼저 입력해 주세요.")
+    return row
+
+
+def _shut(user: User, category: Category) -> bool:
+    return category.hidden and category.id not in user.opened
+
+
+def _settle(row: Bookmark, category: Category) -> None:
+    """북마크를 카테고리에 넣는다. 숨긴 곳으로 가면 방문 기록을 지운다."""
+    row.category_id = category.id
+    if category.hidden:
+        row.last_visited_at, row.visit_score = None, 0
 
 
 def _bookmark(db, user: User, bookmark_id: int) -> Bookmark:
@@ -46,9 +65,11 @@ def _spaces(user: User) -> list[str]:
     return ["personal", "work"] if user.work_enabled else ["personal"]
 
 
-def _categories(db, user: User) -> list[Category]:
+def _categories(db, user: User, with_hidden: bool = False) -> list[Category]:
+    """숨긴 카테고리는 따로 청할 때만 준다. 분류, 중복 검사, 통계, 내보내기에 흔적이 남지 않게 하기 위해서다."""
     return list(db.scalars(
-        select(Category).where(Category.user_id == user.id, Category.space.in_(_spaces(user)))
+        select(Category).where(Category.user_id == user.id, Category.space.in_(_spaces(user)),
+                               *([] if with_hidden else [Category.pin_hash.is_(None)]))
         .order_by(Category.space, Category.position, Category.id)
     ))
 
@@ -73,14 +94,15 @@ def _one(db, b: Bookmark) -> schemas.BookmarkOut:
 
 @router.get("/board", response_model=schemas.Board)
 def board(user: CurrentUser, db: DB):
-    categories = _categories(db, user)
+    categories = _categories(db, user, with_hidden=True)
     rows = db.execute(
         select(Bookmark, Favicon.content_hash, SiteCheck)
         .outerjoin(Favicon, Favicon.id == Bookmark.favicon_id).outerjoin(SiteCheck, SiteCheck.url == Bookmark.url)
-        .where(Bookmark.user_id == user.id, Bookmark.category_id.in_([c.id for c in categories]))
+        .where(Bookmark.user_id == user.id, Bookmark.category_id.in_([c.id for c in categories if not _shut(user, c)]))
         .order_by(Bookmark.category_id, Bookmark.position, Bookmark.id)
     )
-    return {"categories": categories, "bookmarks": [_out(*row) for row in rows]}
+    shown = [schemas.CategoryOut.model_validate(c).model_copy(update={"open": c.id in user.opened}) for c in categories]
+    return {"categories": shown, "bookmarks": [_out(*row) for row in rows]}
 
 
 # --- 카테고리 ---
@@ -103,7 +125,7 @@ def add_category(body: schemas.CategoryCreate, user: WebOrExtensionUser, db: DB)
 @router.put("/categories/order", status_code=204)
 def order_categories(body: schemas.CategoryOrder, user: CurrentUser, db: DB):
     _check_space(user, body.space)
-    rows = {c.id: c for c in _categories(db, user) if c.space == body.space}
+    rows = {c.id: c for c in _categories(db, user, with_hidden=True) if c.space == body.space}
     if len(set(body.ids)) != len(body.ids) or not set(body.ids) <= rows.keys():
         raise HTTPException(404, "카테고리를 찾을 수 없습니다.")
     # 다른 기기에서 막 추가한 항목이 목록에 없어도 뒤에 그대로 남긴다.
@@ -112,11 +134,16 @@ def order_categories(body: schemas.CategoryOrder, user: CurrentUser, db: DB):
     db.commit()
 
 
+def _falling(body: schemas.CategorySort | schemas.CategoryUpdate) -> bool:
+    return body.descending if body.descending is not None else body.sort in ("newest", "visits")
+
+
 @router.put("/categories/sort", status_code=204)
 def sort_categories(body: schemas.CategorySort, user: CurrentUser, db: DB):
     """한 공간의 모든 카테고리를 같은 방식으로 정렬한다."""
     _check_space(user, body.space)
-    db.execute(update(Category).where(Category.user_id == user.id, Category.space == body.space).values(sort=body.sort))
+    db.execute(update(Category).where(Category.user_id == user.id, Category.space == body.space)
+               .values(sort=body.sort, descending=_falling(body)))
     db.commit()
 
 
@@ -124,6 +151,8 @@ def sort_categories(body: schemas.CategorySort, user: CurrentUser, db: DB):
 def update_category(category_id: int, body: schemas.CategoryUpdate, user: CurrentUser, db: DB):
     row = _category(db, user, category_id)
     values = body.model_dump(exclude_none=True)
+    if body.sort:
+        values["descending"] = _falling(body)
     if values.get("space", row.space) != row.space:
         _check_space(user, values["space"])
         row.position = _next(db, Category.position, Category.user_id == user.id, Category.space == values["space"])
@@ -144,10 +173,54 @@ def delete_category(category_id: int, user: CurrentUser, db: DB, move_to: int | 
         start = _next(db, Bookmark.position, Bookmark.category_id == target.id)
         moved = db.scalars(select(Bookmark).where(Bookmark.category_id == row.id).order_by(Bookmark.position, Bookmark.id))
         for offset, bookmark in enumerate(moved.all()):
-            bookmark.category_id, bookmark.position = target.id, start + offset
+            _settle(bookmark, target)
+            bookmark.position = start + offset
         db.flush()
-    db.delete(row)
+        db.delete(row)
+    else:
+        trash.drop_category(db, row)
     db.commit()
+    hidden.forget(category_id)
+
+
+# --- 숨긴 카테고리 ---
+
+@router.put("/categories/{category_id}/pin", status_code=204)
+def set_pin(category_id: int, body: schemas.PinSet, user: CurrentUser, db: DB):
+    """숨기거나 번호를 바꾼다. 이미 잠겨 있으면 열어 둔 화면이거나 계정 비밀번호를 알아야 한다."""
+    row = _any_category(db, user, category_id)
+    if _shut(user, row):
+        key = f"pin-reset|{user.id}"
+        login_limit.hit(key)
+        if not check_password(user, body.password):
+            raise HTTPException(403, "계정 비밀번호가 맞지 않습니다.")
+        login_limit.clear(key)
+    row.pin_hash = hash_password(body.pin)
+    db.execute(update(Bookmark).where(Bookmark.category_id == row.id).values(last_visited_at=None, visit_score=0))
+    db.commit()
+    hidden.forget(row.id)
+    pin_limit.clear(f"{user.id}|{row.id}")
+
+
+@router.post("/categories/{category_id}/open")
+def open_category(category_id: int, body: schemas.PinOpen, user: CurrentUser, db: DB):
+    row = _any_category(db, user, category_id)
+    if not row.hidden:
+        raise HTTPException(409, "숨긴 카테고리가 아닙니다.")
+    key = f"{user.id}|{row.id}"
+    pin_limit.hit(key)
+    if not matches(row.pin_hash, body.pin):
+        raise HTTPException(403, "비밀번호가 맞지 않습니다.")
+    pin_limit.clear(key)
+    return {"key": hidden.give(user.id, row.id)}
+
+
+@router.delete("/categories/{category_id}/pin", status_code=204)
+def unhide(category_id: int, user: CurrentUser, db: DB):
+    row = _category(db, user, category_id)
+    row.pin_hash = None
+    db.commit()
+    hidden.forget(row.id)
 
 
 # --- 북마크 ---
@@ -189,7 +262,7 @@ def lookup(url: str, user: WebOrExtensionUser, db: DB, space: Literal["personal"
     rows = db.execute(
         select(Bookmark, Category.name).join(Category, Category.id == Bookmark.category_id)
         .where(Bookmark.user_id == user.id, Bookmark.normalized_url.in_(variants(key)),
-               Category.space == space, Category.space.in_(_spaces(user)))
+               Category.space == space, Category.space.in_(_spaces(user)), Category.pin_hash.is_(None))
         .order_by(Bookmark.id)
     )
     found = [{"id": b.id, "category_id": b.category_id, "category": name, "title": b.title, "url": b.url,
@@ -201,7 +274,7 @@ def lookup(url: str, user: WebOrExtensionUser, db: DB, space: Literal["personal"
 def order_bookmarks(body: schemas.BookmarkOrder, user: CurrentUser, db: DB):
     """카테고리의 새 순서. 다른 카테고리에 있던 항목이 들어 있으면 이리로 옮긴다."""
     category = _category(db, user, body.category_id)
-    visible = [c.id for c in _categories(db, user)]
+    visible = [c.id for c in _categories(db, user, with_hidden=True) if not _shut(user, c)]
     rows = {b.id: b for b in db.scalars(
         select(Bookmark).where(Bookmark.user_id == user.id, Bookmark.category_id.in_(visible))
         .order_by(Bookmark.position, Bookmark.id)
@@ -210,7 +283,9 @@ def order_bookmarks(body: schemas.BookmarkOrder, user: CurrentUser, db: DB):
         raise HTTPException(404, "북마크를 찾을 수 없습니다.")
     rest = [i for i, b in rows.items() if b.category_id == category.id and i not in body.ids]
     for position, id_ in enumerate([*body.ids, *rest]):
-        rows[id_].category_id, rows[id_].position = category.id, position
+        if rows[id_].category_id != category.id:
+            _settle(rows[id_], category)
+        rows[id_].position = position
     db.commit()
 
 
@@ -220,7 +295,7 @@ def update_bookmark(bookmark_id: int, body: schemas.BookmarkUpdate, user: Curren
     if body.category_id is not None and body.category_id != row.category_id:
         target = _category(db, user, body.category_id)
         row.position = _next(db, Bookmark.position, Bookmark.category_id == target.id)
-        row.category_id = target.id
+        _settle(row, target)
     if body.is_favorite is not None:
         row.is_favorite = body.is_favorite
     if body.check_enabled is not None:
@@ -246,7 +321,7 @@ def update_bookmark(bookmark_id: int, body: schemas.BookmarkUpdate, user: Curren
 
 @router.delete("/bookmarks/{bookmark_id}", status_code=204)
 def delete_bookmark(bookmark_id: int, user: CurrentUser, db: DB):
-    db.delete(_bookmark(db, user, bookmark_id))
+    trash.drop_bookmark(db, _bookmark(db, user, bookmark_id))
     db.commit()
 
 
@@ -255,7 +330,7 @@ def delete_bookmark(bookmark_id: int, user: CurrentUser, db: DB):
 @router.post("/bookmarks/{bookmark_id}/visit", status_code=204)
 def add_visit(bookmark_id: int, user: CurrentUser, db: DB):
     row = _bookmark(db, user, bookmark_id)
-    if user.track_visits:
+    if user.track_visits and not db.get(Category, row.category_id).hidden:
         visits.record(row, utcnow())
         db.commit()
 

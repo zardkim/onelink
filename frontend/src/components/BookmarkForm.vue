@@ -3,23 +3,26 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { t } from '../i18n';
 import { api, type Bookmark, type Category, type Found, type Suggestion } from '../api';
 import { loadBoard, notify, store } from '../store';
+import { isShut } from '../locks';
 import CategorySelect from './CategorySelect.vue';
 import ColorPicker, { suggestColor } from './ColorPicker.vue';
 
-const props = defineProps<{ bookmark?: Bookmark; initial?: { url: string; title: string } }>();
+const props = defineProps<{ bookmark?: Bookmark; initial?: { url: string; title: string }; /** 처음에 골라 둘 카테고리 */ into?: Category }>();
 const emit = defineEmits<{ cancel: []; saved: [] }>();
 
 const NEW = 0;
 const field = useId();
 const nameBox = ref<HTMLInputElement | null>(null);
-const categories = computed(() => store.board!.categories.filter((c) => c.space === store.space));
+const categories = computed(() => store.board!.categories.filter((c) => c.space === store.space && !isShut(c)));
 const url = ref(props.bookmark?.url ?? props.initial?.url ?? '');
 const title = ref(props.bookmark?.title ?? props.initial?.title.slice(0, 300) ?? '');
 const favorite = ref(props.bookmark?.is_favorite ?? false);
 const last = Number(sessionStorage.getItem(`onelink.category.${store.space}`));
 const category = ref(
-  props.bookmark?.category_id ?? categories.value.find((c) => c.id === last)?.id ?? categories.value[0]?.id ?? NEW,
+  props.bookmark?.category_id ?? props.into?.id ?? (categories.value.find((c) => c.id === last) ?? categories.value.find((c) => !c.hidden))?.id ?? NEW,
 );
+/** 숨긴 카테고리에 담을 때는 즐겨찾기를 묻지 않고, 골랐던 자리로 기억하지도 않는다. */
+const secret = computed(() => !!categories.value.find((c) => c.id === category.value)?.hidden);
 const newName = ref('');
 const newColor = ref(suggestColor(categories.value.map((c) => c.color)));
 const busy = ref(false);
@@ -32,7 +35,7 @@ watch(url, (value) => {
   clearTimeout(timer);
   found.value = [];
   const mine = ++turn;
-  if (props.bookmark || !value.includes('.')) return;
+  if (props.bookmark || props.into?.hidden || !value.includes('.')) return;
   timer = window.setTimeout(async () => {
     const query = new URLSearchParams({ url: value, space: store.space });
     const rows = await api<Found[]>('GET', `/bookmarks/lookup?${query}`).catch(() => []);
@@ -42,7 +45,7 @@ watch(url, (value) => {
 
 /** 자동 분류. 사용자가 카테고리를 직접 고른 뒤에는 바꾸지 않는다. */
 const auto = !props.bookmark && !!store.me?.auto_category;
-const picked = ref(false);
+const picked = ref(!!props.into);
 const thinking = ref<Promise<void> | null>(null);
 const source = ref<Suggestion['source']>(null);
 const SOURCES = { history: t('같은 사이트를 담아 둔 카테고리를 골랐습니다.'), rule: t('사이트 종류에 맞춰 골랐습니다.'), ai: t('AI가 골랐습니다.') };
@@ -114,7 +117,7 @@ async function save(moving?: Found) {
     if (moving) await api('PATCH', `/bookmarks/${moving.id}`, { category_id: category.value });
     else if (props.bookmark) await api('PATCH', `/bookmarks/${props.bookmark.id}`, body);
     else await api('POST', '/bookmarks', body);
-    sessionStorage.setItem(`onelink.category.${store.space}`, String(category.value));
+    if (!secret.value) sessionStorage.setItem(`onelink.category.${store.space}`, String(category.value));
     emit('saved');
     loadBoard().catch(notify);
   } catch (e) {
@@ -148,7 +151,7 @@ async function save(moving?: Found) {
       </template>
       <p v-if="auto && (thinking || source) && !picked" role="status" class="hint">{{ thinking ? t('어울리는 카테고리를 찾고 있습니다.') : SOURCES[source!] }}</p>
     </div>
-    <label class="flex min-h-11 items-center gap-3"><input v-model="favorite" type="checkbox" class="check" />{{ t('즐겨찾기에도 표시') }}</label>
+    <label v-if="!secret" class="flex min-h-11 items-center gap-3"><input v-model="favorite" type="checkbox" class="check" />{{ t('즐겨찾기에도 표시') }}</label>
     <div class="flex justify-end gap-2 max-sm:*:flex-1">
       <button type="button" class="btn" @click="emit('cancel')">{{ t('취소') }}</button>
       <button class="btn btn-main" :disabled="busy">{{ busy && thinking && !picked ? t('분류 중') : same ? t('그래도 추가') : t('저장') }}</button>

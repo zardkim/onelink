@@ -3,7 +3,7 @@ import { Columns3, LayoutGrid, List } from '@lucide/vue';
 import { api, type Bookmark, type Category, type Sort } from './api';
 import { locale, t } from './i18n';
 import { reorder } from './ordering';
-import { fillIn, sorted } from './sorting';
+import { falls, fillIn, sorted } from './sorting';
 import { change, loadBoard, notify, store } from './store';
 import { toast } from './toast';
 
@@ -12,12 +12,15 @@ export const categories = computed(() => store.board?.categories.filter((c) => c
 export const byCategory = computed(() => {
   const groups = new Map<number, Bookmark[]>(categories.value.map((c) => [c.id, []]));
   for (const b of store.board?.bookmarks ?? []) groups.get(b.category_id)?.push(b);
-  for (const c of categories.value) groups.set(c.id, sorted(groups.get(c.id)!, c.sort, locale.value));
+  for (const c of categories.value) groups.set(c.id, sorted(groups.get(c.id)!, c.sort, c.descending, locale.value));
   return groups;
 });
 /** 예전에 저장해 둔 목록에는 정렬 값이 없다. */
 export const isManual = (c: Category) => (c.sort ?? 'manual') === 'manual';
-export const bookmarks = computed(() => (store.board?.bookmarks ?? []).filter((b) => byCategory.value.has(b.category_id)));
+/** 숨긴 카테고리의 것은 열어 두었어도 뺀다. 검색, 즐겨찾기, Dock, 상태에 흔적이 남지 않게 하기 위해서다. */
+const plain = computed(() => new Set(categories.value.filter((c) => !c.hidden).map((c) => c.id)));
+export const bookmarks = computed(() => (store.board?.bookmarks ?? []).filter((b) => plain.value.has(b.category_id)));
+export const isHidden = (b: Bookmark) => !!store.board?.categories.find((c) => c.id === b.category_id)?.hidden;
 /** 사이트가 접속을 막은 것(제한)은 실제로 열릴 수 있어 세지 않는다. */
 export const isBroken = (b: Bookmark) => b.state === 'down' || b.state === 'gone';
 
@@ -33,7 +36,8 @@ export const frequent = computed(() => {
 });
 /** 목록은 다시 받을 때 바뀐다. 곧바로 바꾸면 누르던 아이콘의 자리가 옮겨진다. 기록하지 못해도 사이트는 열린다. */
 export function visit(id: number) {
-  if (store.me?.track_visits && !store.offline) api('POST', `/bookmarks/${id}/visit`).catch(() => {});
+  const row = store.board?.bookmarks.find((b) => b.id === id);
+  if (store.me?.track_visits && !store.offline && !(row && isHidden(row))) api('POST', `/bookmarks/${id}/visit`).catch(() => {});
 }
 
 /** 정렬을 정해 둔 카테고리로 끌어 넣으면 카테고리만 옮긴다. 직접 정한 순서는 그대로 남는다. */
@@ -52,12 +56,22 @@ export function orderCategories(ids: number[]) {
   store.board!.categories = reorder(store.board!.categories, ids, (c) => c);
   change('PUT', '/categories/order', { space: store.space, ids });
 }
-export const SORTS: [Sort, string][] = [['manual', '직접 정한 순서'], ['name', '이름순'], ['newest', '최근 추가순'], ['visits', '자주 찾는 순']];
+/** 정렬, 내림차순인지, 메뉴의 이름, 좁은 자리에 쓰는 이름, 설명 */
+export const SORTS: [Sort, boolean, string, string, string][] = [
+  ['manual', false, '직접 정한 순서', '', '끌어서 정한 순서입니다.'],
+  ['name', false, '이름 오름차순', '이름 ↑', '숫자, 가나다, ABC 순서로 보여 줍니다.'],
+  ['name', true, '이름 내림차순', '이름 ↓', '이름 오름차순의 반대로 보여 줍니다.'],
+  ['newest', false, '추가일 오름차순', '추가일 ↑', '오래전에 추가한 것부터 보여 줍니다.'],
+  ['newest', true, '추가일 내림차순', '추가일 ↓', '최근에 추가한 것부터 보여 줍니다.'],
+  ['visits', false, '방문 오름차순', '방문 ↑', '적게 찾은 것부터 보여 줍니다.'],
+  ['visits', true, '방문 내림차순', '방문 ↓', '자주 찾은 것부터 보여 줍니다.'],
+];
+export const sortOf = (c: Category) => SORTS.find(([id, down]) => id === (c.sort ?? 'manual') && (id === 'manual' || down === falls(c.sort, c.descending)))!;
 /** 카테고리 하나 또는, 비워 두면 지금 공간 전체의 정렬을 바꾼다. */
-export function setSort(sort: Sort, category?: Category) {
-  for (const c of category ? [category] : categories.value) c.sort = sort;
-  if (category) change('PATCH', `/categories/${category.id}`, { sort });
-  else change('PUT', '/categories/sort', { space: store.space, sort });
+export function setSort(sort: Sort, descending: boolean, category?: Category) {
+  for (const c of category ? [category] : categories.value) Object.assign(c, { sort, descending });
+  if (category) change('PATCH', `/categories/${category.id}`, { sort, descending });
+  else change('PUT', '/categories/sort', { space: store.space, sort, descending });
 }
 export async function moveBookmark(id: number, to: Category) {
   const found = store.board!.bookmarks.find((b) => b.id === id);

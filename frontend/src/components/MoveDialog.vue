@@ -5,12 +5,13 @@ import { t } from '../i18n';
 import type { Bookmark, Category } from '../api';
 import { categories, moveBookmark } from '../board';
 import { found } from '../hangul';
+import { isShut } from '../locks';
 import BaseDialog from './BaseDialog.vue';
 
 const props = defineProps<{ bookmark: Bookmark }>();
 const emit = defineEmits<{ close: [] }>();
 const query = ref('');
-const matching = computed(() => categories.value.filter((c) => found(c.name, query.value)));
+const matching = computed(() => categories.value.filter((c) => !isShut(c) && found(c.name, query.value)));
 
 function pick(c: Category) {
   emit('close');

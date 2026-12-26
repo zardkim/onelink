@@ -114,6 +114,12 @@ MESSAGES: dict[str, dict[str, str]] = {"en": {
     "백업 파일이 없습니다.": "There are no backup files.",
     "{}(으)로 되돌렸습니다. 서버를 다시 시작하고 로그인해 주세요.": "Restored from {}. Start the server again and log in.",
     # 자동 분류가 권하는 새 카테고리 이름
+    "사이트 이름": "Site name",
+    "잠긴 카테고리입니다. 비밀번호를 먼저 입력해 주세요.": "This category is locked. Enter its PIN first.",
+    "계정 비밀번호가 맞지 않습니다.": "The account password is incorrect.",
+    "숨긴 카테고리가 아닙니다.": "This category isn't hidden.",
+    "비밀번호가 맞지 않습니다.": "The PIN is incorrect.",
+    "휴지통에 없는 항목입니다. 목록을 새로 고쳐 주세요.": "This item is no longer in the trash. Refresh the list.",
     "AI": "AI", "개발": "Development", "디자인": "Design", "서버·NAS": "Servers & NAS", "뉴스": "News", "쇼핑": "Shopping",
     "금융": "Finance", "공공기관": "Government", "동영상": "Videos", "음악": "Music", "커뮤니티": "Community", "교육": "Education",
     "여행": "Travel", "요리·건강": "Food & Health", "게임": "Games", "업무 도구": "Work tools",

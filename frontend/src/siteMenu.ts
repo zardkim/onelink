@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 import { Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CircleCheck, CircleHelp, Copy, ExternalLink, Eye, EyeOff, FolderInput, History, Pencil, Star, StarOff, Trash2 } from '@lucide/vue';
 import type { Bookmark, Category } from './api';
-import { prefs, visit } from './board';
+import { isHidden, prefs, visit } from './board';
 import { copy } from './copy';
 import { t } from './i18n';
 import type { MenuItem } from './menu';
@@ -9,7 +9,8 @@ import { change, checkSite, store } from './store';
 import { toast } from './toast';
 
 export type Dialog =
-  | { kind: 'add' }
+  | { kind: 'add'; category?: Category }
+  | { kind: 'pin'; category: Category; start: 'set' | 'open' }
   | { kind: 'edit' | 'remove' | 'move'; bookmark: Bookmark }
   | { kind: 'category' | 'delete-category'; category: Category };
 /** 메뉴에서 연 대화상자. BoardDialogs가 그린다. */
@@ -23,7 +24,7 @@ export function bookmarkMenu(b: Bookmark, move?: (by: -1 | 1) => void, extra: Me
     { label: t('새 탭에서 열기'), icon: ExternalLink, run: () => (visit(b.id), window.open(b.url, '_blank', 'noopener,noreferrer')) },
     { label: t('주소 복사'), icon: Copy, run: () => copy(b.url).then((ok) => (ok ? toast(t('주소를 복사했습니다.')) : toast(t('복사하지 못했습니다.'), 'bad'))) },
     { label: t('수정'), icon: Pencil, run: () => (dialog.value = { kind: 'edit', bookmark: b }) },
-    { label: b.is_favorite ? t('즐겨찾기에서 빼기') : t('즐겨찾기에 추가'), icon: b.is_favorite ? StarOff : Star, run: flag(b, { is_favorite: !b.is_favorite }) },
+    ...(isHidden(b) ? [] : [{ label: b.is_favorite ? t('즐겨찾기에서 빼기') : t('즐겨찾기에 추가'), icon: b.is_favorite ? StarOff : Star, run: flag(b, { is_favorite: !b.is_favorite }) }]),
     { label: t('카테고리 이동'), icon: FolderInput, run: () => (dialog.value = { kind: 'move', bookmark: b }) },
     ...(move ? [
       { label: icons ? t('앞으로 이동') : t('위로 이동'), icon: icons ? ArrowLeft : ArrowUp, run: () => move(-1) },

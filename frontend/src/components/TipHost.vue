@@ -9,13 +9,16 @@ const text = ref('');
 let now: HTMLElement | null = null;
 let timer = 0;
 let closedAt = 0;
+let watching = 0;
 
 function hide() {
   clearTimeout(timer);
+  clearInterval(watching);
   now = null;
   const el = box.value;
   if (!el?.matches(':popover-open')) return;
   el.hidePopover();
+  el.textContent = ''; // 숨긴 카테고리를 잠근 뒤에 이름과 주소가 남지 않게 한다
   closedAt = Date.now();
 }
 function show() {
@@ -23,6 +26,8 @@ function show() {
   if (!now?.isConnected || !el) return hide();
   el.textContent = text.value;
   if (el.matches(':popover-open')) el.hidePopover();
+  clearInterval(watching);
+  watching = window.setInterval(() => now?.isConnected || hide(), 300); // 가리키던 것이 목록에서 사라지면 함께 닫는다
   el.showPopover(); // 나중에 연 것이 위에 온다. 대화상자와 메뉴 위에도 보인다.
   const at = now.getBoundingClientRect();
   const { offsetWidth: w, offsetHeight: h, style } = el;

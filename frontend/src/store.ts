@@ -1,5 +1,5 @@
 import { reactive } from 'vue';
-import { api, ApiError, message, unreachable, type AuthConfig, type Board, type Bookmark, type Me, type Space } from './api';
+import { api, ApiError, keys, message, unreachable, type AuthConfig, type Board, type Bookmark, type Me, type Space } from './api';
 import { forget, recall, remember } from './offline';
 import { applyLanguage, t } from './i18n';
 import { applyTheme } from './themes';
@@ -21,6 +21,7 @@ export const store = reactive({
 export const notify = (error: unknown) => toast(message(error), 'bad');
 
 export function signedIn(me: Me) {
+  keys.clear();
   store.me = me;
   store.board = null;
   store.space = 'personal';
@@ -29,6 +30,7 @@ export function signedIn(me: Me) {
 }
 
 export function signedOut() {
+  keys.clear();
   clearTimeout(pollTimer);
   latest++;
   store.me = store.board = store.config = null;
@@ -68,6 +70,13 @@ export async function saveMe(changes: Partial<Pick<Me, 'theme' | 'language' | 'w
   }
 }
 
+/** 숨긴 카테고리는 열어 두었어도 기기에 저장하지 않는다. */
+export function withoutHidden(board: Board): Board {
+  if (!board.categories.some((c) => c.hidden)) return board;
+  const secret = new Set(board.categories.filter((c) => c.hidden).map((c) => c.id));
+  return { categories: board.categories.map((c) => (c.hidden ? { ...c, open: false } : c)), bookmarks: board.bookmarks.filter((b) => !secret.has(b.category_id)) };
+}
+
 let pollTimer = 0;
 let latest = 0;
 
@@ -84,7 +93,8 @@ export async function loadBoard(tries = 6) {
   }
   if (turn !== latest || !store.me) return; // 그 사이 더 새로운 요청이 있었다
   store.savedAt = new Date().toISOString();
-  remember(store.me, board, store.savedAt);
+  for (const c of board.categories) if (!c.open) keys.delete(c.id); // 서버에서 시간이 지났거나 번호가 바뀌었다
+  remember(store.me, withoutHidden(board), store.savedAt);
   store.board = board;
   store.offline = false;
   if (tries > 0 && board.bookmarks.some((b) => b.pending)) {

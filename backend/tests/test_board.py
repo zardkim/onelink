@@ -120,3 +120,16 @@ def test_category_sort(admin, other):
     assert admin.put(f"{V}/categories/sort", json={"space": "personal", "sort": "visits"}).status_code == 204
     assert sorts(admin) == {one: "visits", two: "visits"} and sorts(other) == {theirs: "manual"}
     assert admin.put(f"{V}/categories/sort", json={"space": "work", "sort": "name"}).status_code == 403
+
+
+def test_sort_direction(admin):
+    a, b = cat(admin), cat(admin, "뉴스")
+    now = lambda: {c["id"]: (c["sort"], c["descending"]) for c in admin.get(f"{V}/board").json()["categories"]}  # noqa: E731
+    patch = lambda **body: admin.patch(f"{V}/categories/{a}", json=body).status_code  # noqa: E731
+    assert patch(sort="name") == 200 and now()[a] == ("name", False)
+    assert patch(sort="newest") == 200 and now()[a] == ("newest", True)
+    assert patch(sort="newest", descending=False) == 200 and now()[a] == ("newest", False)
+    admin.put(f"{V}/categories/sort", json={"space": "personal", "sort": "name", "descending": True})
+    assert now() == {a: ("name", True), b: ("name", True)}
+    admin.put(f"{V}/categories/sort", json={"space": "personal", "sort": "visits"})
+    assert now()[b] == ("visits", True)

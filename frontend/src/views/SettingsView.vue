@@ -15,11 +15,14 @@ import MoreMenu from '../components/MoreMenu.vue';
 import { holdMenu, type MenuItem } from '../menu';
 import PageFrame from '../components/PageFrame.vue';
 import PasswordDialog from '../components/PasswordDialog.vue';
+import TrashSettings from '../components/TrashSettings.vue';
 import ExtensionSettings from '../components/ExtensionSettings.vue';
 import SettingsSection from '../components/SettingsSection.vue';
 import StatsSettings from '../components/StatsSettings.vue';
+import SiteNameSettings from '../components/SiteNameSettings.vue';
 import TransferSettings from '../components/TransferSettings.vue';
 import { shape } from '../desk';
+import { site } from '../site';
 import { logOut, notify, saveMe, store } from '../store';
 import { paint, resolve, themes } from '../themes';
 import { toast } from '../toast';
@@ -36,7 +39,7 @@ const at = (id: string) => `/settings/${id}`;
 const groups = computed((): { name: string; items: Entry[] }[] => [
   { name: '', items: [[at('account'), t('계정'), UserIcon], [at('display'), t('화면과 언어'), Palette], [at('bookmarks'), t('북마크'), Bookmark], [at('apps'), t('앱과 확장'), Puzzle], [at('stats'), t('통계'), ChartColumn], [at('about'), t('정보'), Info]] },
   { name: t('도구'), items: tools() },
-  ...(isAdmin.value ? [{ name: t('관리자 설정'), items: [[at('users'), t('사용자'), Users], [at('ai'), t('AI 연결'), Plug], [at('server'), t('서버 관리'), Server]] as Entry[] }] : []),
+  ...(isAdmin.value ? [{ name: t('관리자 설정'), items: [[at('users'), t('사용자'), Users], [at('ai'), t('AI 연결'), Plug], [at('trash'), t('휴지통'), Trash2], [at('server'), t('서버 관리'), Server]] as Entry[] }] : []),
 ]);
 /** 주소에 적힌 항목. 비어 있으면 좁은 화면에는 메뉴만, 넓은 화면에는 첫 항목이 보인다. */
 const chosen = computed(() => String(route.params.section ?? ''));
@@ -45,7 +48,7 @@ const section = computed(() => chosen.value || 'account');
 const TIPS: Record<string, string> = {
   account: t('비밀번호 변경, 로그아웃'), display: t('테마, 카드 수, 배경, 언어'), bookmarks: t('업무 공간, 자동 분류, 방문 기록, 가져오기와 내보내기'), apps: t('앱으로 설치, 브라우저 확장, 북마크 버튼'),
   stats: t('북마크 수, 카테고리, 추가한 달, 자주 찾는 곳'), about: t('버전, 사용 안내, 라이선스'),
-  users: t('회원가입 허용, 사용자 추가와 중지'), ai: t('자동 분류에 쓸 AI 고르기'), server: t('백업, 상태 자동 확인, 내부망 접속'),
+  users: t('회원가입 허용, 사용자 추가와 중지'), ai: t('자동 분류에 쓸 AI 고르기'), trash: t('삭제한 북마크와 카테고리 되돌리기'), server: t('사이트 이름, 백업, 상태 자동 확인, 내부망 접속'),
 };
 const title = computed(() => groups.value.flatMap((g) => g.items).find(([to]) => to === at(section.value))?.[1]);
 watchEffect(() => {
@@ -83,6 +86,8 @@ async function setServer(changes: Partial<ServerSettings>) {
   server.value = { ...before, ...changes };
   try {
     server.value = await api<ServerSettings>('PUT', '/admin/settings', server.value);
+    site.value = server.value.site_name;
+    if (changes.site_name) toast(t('저장했습니다.'));
   } catch (e) {
     server.value = before;
     notify(e);
@@ -184,6 +189,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
         <StatsSettings v-else-if="section === 'stats'" />
         <AboutSettings v-else-if="section === 'about'" />
         <AiSettings v-else-if="section === 'ai' && isAdmin" />
+        <TrashSettings v-else-if="section === 'trash' && isAdmin" />
         <div v-else-if="section === 'users' && server">
           <SettingsSection :title="t('사용자')">
             <div>
@@ -206,6 +212,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
           </SettingsSection>
         </div>
         <div v-else-if="section === 'server' && server">
+          <SiteNameSettings :key="server.site_name" :name="server.site_name" @save="setServer({ site_name: $event })" />
           <BackupSettings />
           <SettingsSection :title="t('상태 자동 확인')" :text="t('등록한 사이트에 접속되는지 확인합니다.')">
             <div role="group" :aria-label="t('확인 주기')" class="flex flex-wrap gap-2">

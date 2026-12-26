@@ -1,29 +1,33 @@
 <script setup lang="ts">
-import { Check, Trash2 } from '@lucide/vue';
+import { Check, CopyCheck, Eye, Trash2 } from '@lucide/vue';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { formatDate, t } from '../i18n';
-import { api, type Bookmark, type DuplicateGroup } from '../api';
+import { api, type Bookmark, type Duplicates } from '../api';
 import PageFrame from '../components/PageFrame.vue';
 import SiteIcon from '../components/SiteIcon.vue';
 import SpaceChips from '../components/SpaceChips.vue';
+import { bookmarks } from '../board';
 import { loadBoard, notify, store } from '../store';
 import { toast } from '../toast';
 
-const groups = ref<DuplicateGroup[] | null>(null);
+const result = ref<Duplicates | null>(null);
 /** 묶음마다 남길 북마크. 고르지 않으면 가장 먼저 등록한 것. */
 const keeping = reactive<Record<string, number>>({});
 const busy = ref(false);
+/** 마지막으로 검사한 시각 */
+const checkedAt = ref('');
 
 async function load() {
   await loadBoard(0);
-  groups.value = await api<DuplicateGroup[]>('GET', '/duplicates');
+  result.value = await api<Duplicates>('GET', '/duplicates');
+  checkedAt.value = new Date().toISOString();
 }
 onMounted(() => load().catch(notify));
 
 const shown = computed(() => {
   const bookmarks = new Map(store.board?.bookmarks.map((b) => [b.id, b]) ?? []);
   const categories = new Map(store.board?.categories.map((c) => [c.id, c.name]) ?? []);
-  return (groups.value ?? []).filter((g) => g.space === store.space).map((g) => {
+  return (result.value?.groups ?? []).filter((g) => g.space === store.space).map((g) => {
     const rows = g.items.flatMap((i) => {
       const bookmark = bookmarks.get(i.id);
       return bookmark ? [{ bookmark, category: categories.get(bookmark.category_id), date: formatDate(i.created_at, { dateStyle: 'medium' }) }] : [];
@@ -34,6 +38,25 @@ const shown = computed(() => {
   }).filter((g) => g.rows.length > 1);
 });
 type Group = (typeof shown.value)[number];
+const total = computed(() => bookmarks.value.length);
+const extra = computed(() => shown.value.reduce((sum, g) => sum + g.rows.length - 1, 0));
+const TITLES = { same: t('같은 주소'), similar: t('비슷한 주소'), title: t('같은 사이트, 같은 이름') };
+const HINTS = {
+  same: '', similar: t('http와 https 또는 www.만 다릅니다. 서로 다른 사이트일 수도 있으니 열어서 확인해 보세요.'),
+  title: t('이름은 같지만 주소가 다릅니다. 같은 곳으로 가는지 열어서 확인해 보세요.'),
+};
+
+async function check() {
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    await load();
+    toast(extra.value ? t('중복 검사를 마쳤습니다. 정리할 수 있는 북마크 {count}개', { count: extra.value }) : t('중복 검사를 마쳤습니다. 중복된 북마크가 없습니다.'));
+  } catch (e) {
+    notify(e);
+  }
+  busy.value = false;
+}
 
 async function act(path: string, body: unknown, done: string) {
   if (busy.value) return;
@@ -57,15 +80,22 @@ const keepAll = (g: Group) =>
 
 <template>
   <PageFrame>
-  <main v-if="groups" class="mx-auto flex max-w-[1100px] flex-col gap-4 px-4 pt-8 pb-24 text-base md:px-6">
-    <h1 class="text-3xl">{{ t('중복 점검') }}</h1>
+  <main v-if="result" class="mx-auto flex max-w-[1100px] flex-col gap-4 px-4 pt-8 pb-24 text-base md:px-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-3xl">{{ t('중복 검사') }}</h1>
+      <button type="button" class="btn" :disabled="busy" @click="check"><CopyCheck />{{ busy ? t('검사 중') : t('다시 검사') }}</button>
+    </div>
     <SpaceChips />
-    <p v-if="shown.length" class="text-muted">{{ t('남길 북마크를 고르세요. 나머지는 삭제되고, 즐겨찾기 표시는 남긴 북마크로 옮겨집니다.') }}</p>
-    <p v-else class="card p-5">{{ t('중복된 북마크가 없습니다.') }}</p>
+    <div class="card flex flex-col gap-1 p-5">
+      <p class="font-semibold">{{ t('북마크 {total}개를 검사했습니다.', { total }) }} {{ extra ? t('정리할 수 있는 북마크가 {count}개 있습니다.', { count: extra }) : t('중복된 북마크가 없습니다.') }}</p>
+      <p class="text-muted">{{ t('주소가 같거나 거의 같은 것, 같은 사이트에서 이름까지 같은 것을 찾습니다. 숨긴 카테고리는 검사하지 않습니다.') }} {{ t('{time}에 검사함', { time: formatDate(checkedAt, { timeStyle: 'short' }) }) }}</p>
+      <button v-if="result.kept[store.space]" type="button" class="btn mt-2 self-start" :disabled="busy" @click="act('/duplicates/show-kept', { space: store.space }, t('모두 유지하기로 한 묶음을 다시 보여 줍니다.'))"><Eye />{{ t('모두 유지한 묶음 {count}개 다시 보기', { count: result.kept[store.space] }) }}</button>
+    </div>
+    <p v-if="shown.length" class="text-muted">{{ t('남길 북마크를 고르세요. 나머지는 휴지통으로 가고, 즐겨찾기 표시는 남긴 북마크로 옮겨집니다.') }}</p>
     <section v-for="(g, n) in shown" :key="g.id" class="card">
       <div class="card-head">
-        <h2 :id="`group-${n}`" class="text-lg">{{ t('{title} {count}개', { title: g.kind === 'same' ? t('같은 주소') : t('비슷한 주소'), count: g.rows.length }) }}</h2>
-        <p v-if="g.kind === 'similar'" class="text-muted">{{ t('http와 https 또는 www.만 다릅니다. 서로 다른 사이트일 수도 있으니 열어서 확인해 보세요.') }}</p>
+        <h2 :id="`group-${n}`" class="text-lg">{{ t('{title} {count}개', { title: TITLES[g.kind], count: g.rows.length }) }}</h2>
+        <p v-if="HINTS[g.kind]" class="text-muted">{{ HINTS[g.kind] }}</p>
       </div>
       <ul class="rows" role="radiogroup" :aria-labelledby="`group-${n}`">
         <li v-for="r in g.rows" :key="r.bookmark.id" class="flex items-center gap-2 pr-2 pl-4 md:pl-5">

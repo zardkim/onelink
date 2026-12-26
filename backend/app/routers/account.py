@@ -12,7 +12,7 @@ from ..auth import (
     is_https, login_limit, photo_limit, signup_limit, start_session, username_key,
 )
 from ..models import User
-from ..settings import get_bool, put
+from ..settings import get_bool, put, site_name
 
 router = APIRouter()
 _setup_lock = threading.Lock()
@@ -37,7 +37,7 @@ def create_user(db, username: str, password: str, role: str) -> User:
 
 @router.get("/auth/config")
 def auth_config(db: DB):
-    return {"needs_setup": needs_setup(db), "signup_enabled": get_bool(db, "signup_enabled")}
+    return {"needs_setup": needs_setup(db), "signup_enabled": get_bool(db, "signup_enabled"), "site_name": site_name(db)}
 
 
 @router.post("/setup", status_code=201, response_model=schemas.Me)

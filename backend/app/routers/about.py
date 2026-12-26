@@ -18,7 +18,7 @@ from .. import config, schemas, visits
 from ..auth import DB, CurrentUser
 from ..classify import site_of
 from ..db import utcnow
-from ..models import Bookmark, Favicon, SiteCheck, User
+from ..models import Bookmark, Category, Favicon, SiteCheck, User
 from .board import _categories, _out
 from .extension import _version
 
@@ -101,7 +101,7 @@ def stats(user: CurrentUser, db: DB, offset: Annotated[int, Query(ge=-1440, le=1
         # 다른 사용자의 북마크는 개수만 센다.
         result["server"] = {
             "users": db.scalar(select(func.count()).select_from(User)),
-            "bookmarks": db.scalar(select(func.count()).select_from(Bookmark)),
+            "bookmarks": db.scalar(select(func.count()).select_from(Bookmark).join(Category).where(Category.pin_hash.is_(None))),
             "size": sum(p.stat().st_size for p in (config.DB_PATH, config.DB_PATH.with_name(config.DB_PATH.name + "-wal")) if p.is_file()),
         }
     return result

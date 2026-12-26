@@ -49,6 +49,8 @@ self.addEventListener('fetch', (event) => {
   const path = url.pathname;
   if (request.mode === 'navigate') {
     if (!path.startsWith('/api/') && path !== '/healthz') event.respondWith(page(request));
+  } else if (path.endsWith('.webmanifest')) {
+    event.respondWith(fetch(request).catch(() => kept(APP, path))); // 사이트 이름이 들어 있어 서버의 것을 먼저 쓴다
   } else if (FILES.includes(path)) {
     event.respondWith(kept(APP, path).then((saved) => saved ?? fetch(request)));
   } else if (path.startsWith('/assets/') && path.endsWith('.woff2')) {

@@ -42,7 +42,7 @@ onMounted(async () => {
 });
 onBeforeUnmount(() => turn++);
 
-const categories = computed(() => store.board?.categories.filter((c) => c.space === store.space) ?? []);
+const categories = computed(() => store.board?.categories.filter((c) => c.space === store.space && !c.hidden) ?? []);
 const nameOf = computed(() => new Map(categories.value.map((c) => [c.id, c.name])));
 const mine = computed(() => (store.board?.bookmarks ?? []).filter((b) => nameOf.value.has(b.category_id)));
 const targets = computed(() => mine.value.filter((b) => !scope.value || b.category_id === scope.value));

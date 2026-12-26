@@ -4,7 +4,7 @@ from test_board import V, cat, mark
 
 
 def groups(c):
-    return [(g["kind"], [i["id"] for i in g["items"]]) for g in c.get(f"{V}/duplicates").json()]
+    return [(g["kind"], [i["id"] for i in g["items"]]) for g in c.get(f"{V}/duplicates").json()["groups"]]
 
 
 def merge(c, keep, *remove):
@@ -12,7 +12,7 @@ def merge(c, keep, *remove):
 
 
 def keep_all(c, index=0):
-    g = c.get(f"{V}/duplicates").json()[index]
+    g = c.get(f"{V}/duplicates").json()["groups"][index]
     body = {"key": g["key"], "space": g["space"], "ids": [i["id"] for i in g["items"]]}
     assert c.post(f"{V}/duplicates/keep-all", json=body).status_code == 204
 
@@ -63,7 +63,7 @@ def test_keep_all_until_something_new(admin):
 def test_keep_all_does_not_hide_unseen_item(admin):
     a = cat(admin)
     x, y = mark(admin, a), mark(admin, a)
-    g = admin.get(f"{V}/duplicates").json()[0]
+    g = admin.get(f"{V}/duplicates").json()["groups"][0]
     mark(admin, a)
     admin.post(f"{V}/duplicates/keep-all", json={"key": g["key"], "space": "personal", "ids": [x, y]})
     assert len(groups(admin)[0][1]) == 3
@@ -101,3 +101,20 @@ def test_lookup_tells_where(admin, url, similar):
     b = mark(admin, a)
     assert admin.get(f"{V}/bookmarks/lookup", params={"url": url}).json() == [
         {"id": b, "category_id": a, "category": "개발", "title": "example.com", "url": "https://example.com", "similar": similar}]
+
+
+def test_same_name_on_one_site(admin):
+    a, b = cat(admin), cat(admin, "뉴스")
+    first = mark(admin, a, "https://www.shop.com/", title="멋진 가게")
+    second = mark(admin, b, "https://m.shop.com/main?x=1", title=" 멋진  가게 ")
+    mark(admin, a, "https://other.com/", title="멋진 가게")
+    mark(admin, a, "https://www.shop.com/a", title="로그인"), mark(admin, a, "https://www.shop.com/b", title="로그인")
+    mark(admin, a, "http://192.168.0.2:5000/", title="DSM"), mark(admin, a, "http://192.168.0.2:5001/", title="DSM")
+    assert groups(admin) == [("title", [first, second])]
+    keep_all(admin)
+    r = admin.get(f"{V}/duplicates").json()
+    assert r["groups"] == [] and r["kept"] == {"personal": 1, "work": 0}
+    assert admin.post(f"{V}/duplicates/show-kept", json={"space": "personal"}).status_code == 204
+    assert merge(admin, first, second) == 204 and groups(admin) == []
+    x, y = mark(admin, a, "https://x.com/1", title="하나"), mark(admin, a, "https://x.com/2", title="둘")
+    assert merge(admin, x, y) == 409

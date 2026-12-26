@@ -1,3 +1,4 @@
+import json
 import logging
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
@@ -12,7 +13,8 @@ from sqlalchemy import text
 from . import config, favicons, i18n, status, vault
 from .auth import DB, bearer
 from .db import SessionLocal, migrate
-from .routers import about, account, admin, board, classify, duplicates, extension, organize, transfer
+from .routers import about, account, admin, board, classify, duplicates, extension, organize, transfer, trash
+from .settings import site_name
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -24,8 +26,9 @@ HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "same-origin",
 }
+MANIFESTS = ("manifest.webmanifest", "manifest.en.webmanifest")
 LABELS = {"username": "아이디", "password": "비밀번호", "new": "새 비밀번호", "name": "이름",
-          "title": "이름", "url": "주소", "color": "색상", "api_key": "API 키", "model": "모델"}
+          "title": "이름", "url": "주소", "color": "색상", "api_key": "API 키", "model": "모델", "site_name": "사이트 이름", "pin": "비밀번호"}
 
 
 @asynccontextmanager
@@ -41,7 +44,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="OneLink", version=config.VERSION, docs_url=None, redoc_url=None, openapi_url=None,
               lifespan=lifespan)
-for module in (about, account, admin, board, classify, duplicates, extension, organize, transfer):
+for module in (about, account, admin, board, classify, duplicates, extension, organize, transfer, trash):
     app.include_router(module.router, prefix="/api/v1")
 
 
@@ -119,6 +122,11 @@ def unknown_api(path: str):
 @app.get("/{path:path}", include_in_schema=False)
 def web(path: str):
     """빌드된 화면 파일을 내보내고, 나머지 주소는 화면이 직접 처리하도록 index.html을 준다."""
+    if path in MANIFESTS and (config.STATIC_DIR / path).is_file():
+        with SessionLocal() as db:
+            name = site_name(db)
+        data = json.loads((config.STATIC_DIR / path).read_text("utf-8")) | {"name": name, "short_name": name}
+        return JSONResponse(data, media_type="application/manifest+json", headers={"Cache-Control": "no-cache"})
     file = (config.STATIC_DIR / path).resolve()
     if path and file.is_relative_to(config.STATIC_DIR) and file.is_file():
         cache = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"

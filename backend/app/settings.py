@@ -11,6 +11,10 @@ def get_text(db: Session, key: str) -> str | None:
     return row.value if row else None
 
 
+def site_name(db: Session) -> str:
+    return get_text(db, "site_name") or "OneLink"
+
+
 def get_int(db: Session, key: str) -> int:
     value = get_text(db, key)
     return int(DEFAULTS[key]) if value is None else int(value)

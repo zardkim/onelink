@@ -13,7 +13,7 @@ from fastapi import Cookie, Depends, HTTPException, Request, Response
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from . import config
+from . import config, hidden
 from .db import get_db, utcnow
 from .models import ApiToken, LoginSession, PairingCode, User
 
@@ -28,12 +28,15 @@ def hash_password(password: str) -> str:
     return _hasher.hash(password)
 
 
-def check_password(user: User | None, password: str) -> bool:
+def matches(hashed: str, password: str) -> bool:
     try:
-        _hasher.verify(user.password_hash if user else _DUMMY, password)
+        return _hasher.verify(hashed, password)
     except (VerificationError, InvalidHashError):
         return False
-    return user is not None
+
+
+def check_password(user: User | None, password: str) -> bool:
+    return matches(user.password_hash if user else _DUMMY, password) and user is not None
 
 
 def username_key(username: str) -> str:
@@ -97,6 +100,7 @@ def current_user(
         session.expires_at = utcnow() + timedelta(days=config.SESSION_DAYS)
         db.commit()
         _set_cookie(request, response, token)
+    user.opened = hidden.opened(request, user.id)
     return user
 
 
@@ -170,6 +174,7 @@ class RateLimit:
 
 
 login_limit = RateLimit(10, 300)
+pin_limit = RateLimit(5, 300)
 signup_limit = RateLimit(20, 3600)
 pairing_limit = RateLimit(20, 300)
 check_limit = RateLimit(60, 300)

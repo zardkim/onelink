@@ -27,7 +27,7 @@ function is(state: State) {
 
 const dialog = ref<{ kind: 'edit' | 'remove'; bookmark: Bookmark } | null>(null);
 const waiting = ref(0);
-const names = computed(() => new Map(store.board?.categories.map((c) => [c.id, c]) ?? []));
+const names = computed(() => new Map(store.board?.categories.filter((c) => !c.hidden).map((c) => [c.id, c]) ?? []));
 const mine = computed(() => (store.board?.bookmarks ?? []).filter((b) => names.value.get(b.category_id)?.space === store.space));
 const groups = computed(() => GROUPS.map((g) => ({ ...g, rows: mine.value.filter(g.has) })).filter((g) => g.rows.length));
 const count = (state: State) => mine.value.filter(is(state)).length;
@@ -131,6 +131,6 @@ function menu(bookmark: Bookmark): MenuItem[] {
   </PageFrame>
   <template v-if="dialog && store.board">
     <BookmarkDialog v-if="dialog.kind === 'edit'" :bookmark="dialog.bookmark" @close="dialog = null" />
-    <ConfirmDialog v-else :title="t('북마크 삭제')" :text="t('‘{name}’을(를) 삭제할까요?', { name: dialog.bookmark.title })" :action="t('삭제')" @confirm="change('DELETE', `/bookmarks/${dialog!.bookmark.id}`)" @close="dialog = null" />
+    <ConfirmDialog v-else :title="t('북마크 삭제')" :text="t('‘{name}’을(를) 삭제할까요? 30일 안에는 관리자가 휴지통에서 되돌릴 수 있습니다.', { name: dialog.bookmark.title })" :action="t('삭제')" @confirm="change('DELETE', `/bookmarks/${dialog!.bookmark.id}`)" @close="dialog = null" />
   </template>
 </template>

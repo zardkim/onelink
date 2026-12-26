@@ -39,7 +39,8 @@ def import_bookmarks(data: Annotated[bytes, Body(media_type="text/html")], user:
     categories = {c.name: c for c in _categories(db, user) if c.space == space}
     known = defaultdict(list)
     for row in db.scalars(select(Bookmark).join(Category, Category.id == Bookmark.category_id)
-                          .where(Bookmark.user_id == user.id, Category.space == space).order_by(Bookmark.position, Bookmark.id)):
+                          .where(Bookmark.user_id == user.id, Category.space == space, Category.pin_hash.is_(None))
+                          .order_by(Bookmark.position, Bookmark.id)):
         known[row.normalized_url].append(row)
     ready, seen, placed, duplicates, skipped = [], set(), [], 0, 0
     for link in links:

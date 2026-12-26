@@ -33,7 +33,7 @@ const paragraphs = (text: string) => text.trim().split(/\n{2,}/).map((p) => p.re
 <template>
   <div v-if="about">
     <SettingsSection :title="t('사이트 정보')">
-      <div class="flex flex-col gap-1"><BrandMark class="text-2xl!" /><p class="text-muted">{{ t('직접 설치해 쓰는 북마크 시작 페이지입니다.') }}</p></div>
+      <div class="flex flex-col gap-1"><BrandMark name="OneLink" class="text-2xl!" /><p class="text-muted">{{ t('직접 설치해 쓰는 북마크 시작 페이지입니다.') }}</p></div>
       <dl class="grid gap-x-6 sm:grid-cols-[auto_1fr] sm:gap-y-2">
         <dt class="text-muted">{{ t('버전') }}</dt><dd class="font-semibold max-sm:mb-2">{{ about.version }}</dd>
         <template v-if="about.extension"><dt class="text-muted">{{ t('브라우저 확장') }}</dt><dd class="font-semibold max-sm:mb-2">{{ about.extension }}</dd></template>

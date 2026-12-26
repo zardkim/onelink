@@ -3,7 +3,7 @@ import { Activity, ArrowDownWideNarrow, ArrowLeft } from '@lucide/vue';
 import { computed } from 'vue';
 import { t } from '../i18n';
 import type { Category } from '../api';
-import { categories, checking, MODES, prefs, SORTS, startCheck } from '../board';
+import { categories, checking, MODES, prefs, sortOf, startCheck } from '../board';
 import type { MenuItem } from '../menu';
 import { store } from '../store';
 import MoreMenu from './MoreMenu.vue';
@@ -12,8 +12,8 @@ import MoreMenu from './MoreMenu.vue';
 const props = defineProps<{ title: string; /** 모든 북마크를 보는 중이 아니면 돌아가는 단추를 둔다 */ back: boolean; count: number; broken: number; scope: number | null; details: boolean; category?: Category; menu: (c: Category) => MenuItem[]; sorts: (c?: Category) => MenuItem[] }>();
 /** 전체를 볼 때는 모든 카테고리가 같은 정렬일 때만 그 이름을 보여 준다. */
 const sort = computed(() => {
-  const used = new Set((props.category ? [props.category] : categories.value).map((c) => c.sort ?? 'manual'));
-  const name = used.size === 1 && SORTS.find(([id]) => used.has(id))?.[1];
+  const used = new Set((props.category ? [props.category] : categories.value).map(sortOf));
+  const name = used.size === 1 && [...used][0]![2];
   return name ? t('정렬: {name}', { name: t(name) }) : t('정렬');
 });
 </script>

@@ -8,12 +8,13 @@ import App from './App.vue';
 import { applyLanguage, savedLanguage } from './i18n';
 import { startWorker } from './install';
 import { router } from './router';
+import { loadSite } from './site';
 import { loadSession, watchConnection } from './store';
 import { applyTheme, savedTheme } from './themes';
 
 applyTheme(savedTheme());
 applyLanguage(savedLanguage());
-await loadSession();
+await Promise.all([loadSession(), loadSite()]);
 watchConnection();
 createApp(App).use(router).mount('#app');
 startWorker();

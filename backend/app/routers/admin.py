@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from .. import backups, favicons, i18n, schemas, status, wallpaper
 from ..auth import DB, AdminUser, end_sessions, hash_password
 from ..models import Bookmark, User
-from ..settings import DEFAULTS, get_bool, get_int, put
+from ..settings import DEFAULTS, get_bool, get_int, put, site_name
 from .account import create_user
 
 router = APIRouter(prefix="/admin")
@@ -66,13 +66,13 @@ def delete_user(user_id: int, _: AdminUser, db: DB):
 
 @router.get("/settings", response_model=schemas.ServerSettings)
 def settings(_: AdminUser, db: DB):
-    return {key: get_int(db, key) for key in DEFAULTS}
+    return {**{key: get_int(db, key) for key in DEFAULTS}, "site_name": site_name(db)}
 
 
 @router.put("/settings", response_model=schemas.ServerSettings)
 def update_settings(body: schemas.ServerSettings, _: AdminUser, db: DB):
     changed = body.allow_lan != get_bool(db, "allow_lan")
-    for key, value in body.model_dump().items():
+    for key, value in body.model_dump(exclude_none=True).items():
         put(db, key, value)
     if changed:
         status.forget_lan(db)
@@ -80,7 +80,7 @@ def update_settings(body: schemas.ServerSettings, _: AdminUser, db: DB):
     if changed and body.allow_lan:  # 그동안 접속할 수 없던 내부망 사이트의 아이콘을 다시 가져온다.
         for bookmark_id in db.scalars(select(Bookmark.id).where(Bookmark.favicon_id.is_(None))):
             favicons.enqueue(bookmark_id)
-    return body
+    return {**body.model_dump(), "site_name": site_name(db)}
 
 
 @router.get("/backup", response_model=schemas.BackupStatus)

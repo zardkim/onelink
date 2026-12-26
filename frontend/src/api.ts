@@ -3,11 +3,11 @@ import { locale, t } from './i18n';
 export type Space = 'personal' | 'work';
 export interface User { id: number; username: string; role: 'admin' | 'user'; is_active: boolean }
 export interface Me extends User { theme: string; language: string; work_enabled: boolean; auto_category: boolean; track_visits: boolean; wallpaper: string; photo: string | null }
-export interface AuthConfig { needs_setup: boolean; signup_enabled: boolean }
-export interface ServerSettings { signup_enabled: boolean; allow_lan: boolean; check_hours: 0 | 1 | 6 | 24 }
+export interface AuthConfig { needs_setup: boolean; signup_enabled: boolean; site_name: string }
+export interface ServerSettings { signup_enabled: boolean; allow_lan: boolean; check_hours: 0 | 1 | 6 | 24; site_name: string }
 export type State = 'ok' | 'limited' | 'gone' | 'down' | 'unknown';
 export type Sort = 'manual' | 'name' | 'newest' | 'visits';
-export interface Category { id: number; space: Space; name: string; color: string; is_collapsed: boolean; sort: Sort }
+export interface Category { id: number; space: Space; name: string; color: string; is_collapsed: boolean; sort: Sort; descending: boolean; /** 숫자 6자리를 넣어야 보이는 카테고리 */ hidden: boolean; /** 이 화면에서 열어 두었는지 */ open: boolean }
 export interface Bookmark {
   id: number; category_id: number; title: string; url: string; icon: string | null; is_favorite: boolean; pending: boolean;
   check_enabled: boolean; state: State; reason: string; retrying: boolean; confirmed: boolean; checked_at: string | null;
@@ -16,7 +16,10 @@ export interface Bookmark {
 export interface Board { categories: Category[]; bookmarks: Bookmark[] }
 
 export interface Found { id: number; category_id: number; category: string; title: string; url: string; similar: boolean }
-export interface DuplicateGroup { key: string; kind: 'same' | 'similar'; space: Space; items: { id: number; created_at: string }[] }
+export interface DuplicateGroup { key: string; kind: 'same' | 'similar' | 'title'; space: Space; items: { id: number; created_at: string }[] }
+export interface Duplicates { groups: DuplicateGroup[]; kept: Record<Space, number> }
+export interface TrashItem { id: number; kind: 'bookmark' | 'category'; username: string; hidden: boolean; name: string; url: string; category: string; count: number; deleted_at: string }
+export interface TrashList { days: number; total: number; items: TrashItem[] }
 export interface Device { id: number; name: string; created_at: string; last_used_at: string | null }
 export interface Suggestion { category_id: number | null; new_name: string | null; source: 'history' | 'rule' | 'ai' | null; can_ask: boolean }
 export interface AiProvider { id: string; name: string; model: string; url: string; has_key: boolean; key_lost: boolean; models: { id: string; name: string }[] }
@@ -34,6 +37,9 @@ export class ApiError extends Error {
   }
 }
 
+/** 열어 둔 숨긴 카테고리의 열쇠. locks.ts가 채운다. */
+export const keys = new Map<number, string>();
+
 let onExpired = () => {};
 export const whenExpired = (handler: () => void) => (onExpired = handler);
 
@@ -49,6 +55,7 @@ async function send(method: string, path: string, body?: unknown, wait?: number)
       method,
       headers: {
         'Accept-Language': locale.value, // 서버의 안내 문구도 화면과 같은 언어로 받는다
+        ...(keys.size && { 'X-OneLink-Keys': [...keys.values()].join(',') }),
         ...(body !== undefined && { 'Content-Type': file ? body.type.startsWith('image/') ? body.type : 'text/html' : 'application/json' }),
       },
       body: body === undefined || file ? body : JSON.stringify(body),
