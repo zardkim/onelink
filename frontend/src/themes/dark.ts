@@ -1,8 +1,10 @@
+import { Moon } from '@lucide/vue';
 import type { Theme } from './types';
 
 export default {
   id: 'dark',
   name: '다크',
+  icon: Moon,
   order: 2,
   scheme: 'dark',
   bar: ['#24336f'],

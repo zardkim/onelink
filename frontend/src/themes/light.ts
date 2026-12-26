@@ -1,8 +1,10 @@
+import { Sun } from '@lucide/vue';
 import type { Theme } from './types';
 
 export default {
   id: 'light',
   name: '라이트',
+  icon: Sun,
   order: 1,
   scheme: 'light',
   bar: ['#2447d8'],

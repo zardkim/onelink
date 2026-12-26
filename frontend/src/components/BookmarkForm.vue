@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { t } from '../i18n';
 import { api, type Bookmark, type Category, type Found, type Suggestion } from '../api';
 import { loadBoard, notify, store } from '../store';
+import CategorySelect from './CategorySelect.vue';
 import ColorPicker, { suggestColor } from './ColorPicker.vue';
 
 const props = defineProps<{ bookmark?: Bookmark; initial?: { url: string; title: string } }>();
 const emit = defineEmits<{ cancel: []; saved: [] }>();
 
 const NEW = 0;
+const field = useId();
+const nameBox = ref<HTMLInputElement | null>(null);
 const categories = computed(() => store.board!.categories.filter((c) => c.space === store.space));
 const url = ref(props.bookmark?.url ?? props.initial?.url ?? '');
 const title = ref(props.bookmark?.title ?? props.initial?.title.slice(0, 300) ?? '');
@@ -48,10 +51,12 @@ let suggestTurn = 0;
 /** 저장이 분류를 기다리는 중이면 풀어 준다. */
 let release = () => {};
 
-function pick(id: number) {
+function pick(id: number, name?: string) {
   picked.value = true;
   source.value = null;
   category.value = id;
+  if (name) newName.value = name;
+  else if (id === NEW) nextTick(() => nameBox.value?.focus());
   release();
 }
 
@@ -134,14 +139,11 @@ async function save(moving?: Found) {
       </ul>
     </div>
     <label class="field">{{ t('이름') }}<input v-model="title" class="input" maxlength="300" :placeholder="t('비워 두면 사이트 제목을 가져옵니다')" /></label>
-    <div role="group" :aria-label="t('카테고리')" class="field gap-2">
-      {{ t('카테고리') }}
-      <div class="flex flex-wrap gap-2">
-        <button v-for="c in categories" :key="c.id" type="button" class="chip" :aria-pressed="category === c.id" @click="pick(c.id)">{{ c.name }}</button>
-        <button type="button" class="chip" :aria-pressed="category === NEW" @click="pick(NEW)">{{ t('새 카테고리') }}</button>
-      </div>
+    <div class="field gap-2">
+      <label :for="field">{{ t('카테고리') }}</label>
+      <CategorySelect :id="field" :value="category" :categories="categories" @pick="pick" />
       <template v-if="category === NEW">
-        <input v-model="newName" class="input" maxlength="60" :aria-label="t('새 카테고리 이름')" :placeholder="t('새 카테고리 이름')" @input="picked = true, release()" />
+        <input ref="nameBox" v-model="newName" class="input" maxlength="60" :aria-label="t('새 카테고리 이름')" :placeholder="t('새 카테고리 이름')" @input="picked = true, release()" />
         <ColorPicker v-model="newColor" />
       </template>
       <p v-if="auto && (thinking || source) && !picked" role="status" class="hint">{{ thinking ? t('어울리는 카테고리를 찾고 있습니다.') : SOURCES[source!] }}</p>

@@ -2,6 +2,7 @@ import type { Language } from './text';
 
 export default {
   name: 'English',
+  mark: 'A',
   messages: {
     '서버에 연결할 수 없습니다': 'Can\'t reach the server',
     '이 기기에 저장된 목록도 없습니다. 네트워크와 서버를 확인한 뒤 다시 시도해 주세요.': 'There is no saved list on this device either. Check your network and the server, then try again.',
@@ -247,6 +248,7 @@ export default {
     '비워 두면 사이트 제목을 가져옵니다': 'Leave empty to use the site\'s title',
     '카테고리': 'Category',
     '새 카테고리': 'New category',
+    '‘{name}’ 새로 만들기': 'Create “{name}”',
     '새 카테고리 이름': 'New category name',
     '어울리는 카테고리를 찾고 있습니다.': 'Looking for a matching category.',
     '즐겨찾기에도 표시': 'Also show in favorites',

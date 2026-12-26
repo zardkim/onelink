@@ -1,7 +1,11 @@
+import type { Component } from 'vue';
+
 export interface Theme {
   /** 소문자, 숫자, 빼기만. 계정에 이 값이 저장되므로 나중에 바꾸지 않는다. */
   id: string;
   name: string;
+  /** 프로필 메뉴에서 이 테마를 고르는 단추 */
+  icon: Component;
   /** 설정 화면에 보이는 순서 */
   order: number;
   scheme: 'light' | 'dark';

@@ -1,8 +1,10 @@
+import { Sparkles } from '@lucide/vue';
 import type { Theme } from './types';
 
 export default {
   id: 'neon',
   name: '네온',
+  icon: Sparkles,
   order: 3,
   scheme: 'dark',
   bar: ['#0e7490', '#4f46e5', '#a21caf'],

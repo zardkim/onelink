@@ -4,7 +4,7 @@ import { fill, type Language } from './text';
 // 이 폴더에 언어 파일을 하나 추가하면 설정 화면에 자동으로 나타난다. 화면 코드에 쓴 한국어 문장이 번역의 열쇠다.
 const files = import.meta.glob<Language>(['./*.ts', '!./index.ts', '!./text.ts', '!./*.test.ts'], { eager: true, import: 'default' });
 const others = Object.fromEntries(Object.entries(files).map(([path, language]) => [path.slice(2, -3), language]));
-export const languages = [{ id: 'ko', name: '한국어' }, ...Object.entries(others).map(([id, { name }]) => ({ id, name }))];
+export const languages = [{ id: 'ko', name: '한국어', mark: '가' }, ...Object.entries(others).map(([id, { name, mark }]) => ({ id, name, mark }))];
 
 const KEY = 'onelink.language';
 const known = (id: string | null) => languages.some((l) => l.id === id);
