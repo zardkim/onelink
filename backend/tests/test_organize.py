@@ -3,7 +3,7 @@ from test_classify import claude, turn_on  # noqa: F401
 
 
 def plan(c, **body):
-    r = c.post(f"{V}/organize/plan", json={"space": "personal", **body})
+    r = c.post(f"{V}/organize/plan", json={"space": "personal", "together": 0, **body})
     assert r.status_code == 200
     return {g["site"]: g for g in r.json()["groups"]}, r.json()
 
@@ -23,12 +23,37 @@ def test_plan_groups_by_site_without_ai(admin):
     settled = mark(admin, dev, "https://unknown2.example.org")
     assert admin.get(f"{V}/organize").json() == {"ai": None, "parallel": 3, "batch": 20}
     groups, whole = plan(admin)
-    assert groups["docker.com"] == {"site": "docker.com", "ids": [a, b], "ask": False, "category_id": dev, "new_name": None}
+    assert groups["docker.com"] == {"site": "docker.com", "ids": [a, b], "ask": False, "by_site": False, "category_id": dev, "new_name": None}
     assert groups["coupang.com"]["new_name"] == "쇼핑"
     assert (groups["example.com"]["category_id"], groups["example.com"]["new_name"], groups["example.com"]["ask"]) == (None, None, False)
     assert groups["example.org"]["category_id"] == dev and groups["example.org"]["ids"] == [settled]  # 모르는 것은 옮기지 않는다
     assert "개발" not in whole["names"] and "쇼핑" in whole["names"] and whole["kept"] == []
     assert ask(admin, [unknown]).status_code == 409
+
+
+def test_address_comes_before_topic(admin, claude):
+    pile, dev, own = cat(admin, "가져온 북마크"), cat(admin, "개발"), cat(admin, "우리 회사")
+    aa = [mark(admin, c, f"https://{h}.aa.com/x") for h, c in (("a", pile), ("b", dev), ("c", pile))]
+    git = [mark(admin, dev, f"https://github.com/{n}") for n in "ab"]
+    corp = mark(admin, own, "https://mail.corp.co.kr"), mark(admin, pile, "https://wiki.corp.co.kr")
+    lan = [mark(admin, pile, f"http://192.168.0.1:{n}") for n in (80, 81)]
+    one = mark(admin, pile, "https://coupang.com")
+    turn_on(admin)
+    r = admin.post(f"{V}/organize/plan", json={"space": "personal"}).json()  # 따로 정하지 않으면 두 개부터 모은다
+    groups = {g["site"]: g for g in r["groups"]}
+    assert groups["aa.com"] == {"site": "aa.com", "ids": aa, "ask": False, "by_site": True, "category_id": None, "new_name": "aa.com"}
+    assert groups["github.com"]["new_name"] == "github.com" and groups["github.com"]["ids"] == git
+    assert groups["corp.co.kr"]["category_id"] == own and groups["corp.co.kr"]["ids"] == [corp[1]]  # 이름을 바꾼 주소 카테고리
+    assert groups["192.168.0.1"]["new_name"] == "서버·NAS" and groups["192.168.0.1"]["ids"] == lan
+    assert groups["coupang.com"]["new_name"] == "쇼핑" and groups["coupang.com"]["ids"] == [one]
+    assert plan(admin, together=3)[0]["github.com"]["category_id"] == dev
+    # 옮긴 뒤에는 그대로 있고, 새 북마크도 따라간다
+    move(admin, {"name": "aa.com", "ids": aa})
+    made = next(c["id"] for c in admin.get(f"{V}/categories").json() if c["name"] == "aa.com")
+    groups, whole = plan(admin, together=5)
+    assert groups["aa.com"]["category_id"] == made and made not in whole["kept"]
+    r = admin.post(f"{V}/bookmarks/suggest", json={"url": "https://d.aa.com", "ask": True}).json()
+    assert (r["category_id"], r["source"]) == (made, "history") and claude.requests == []
 
 
 def test_narrow_categories_are_merged_and_own_ones_kept(admin, claude):
@@ -77,7 +102,7 @@ def test_one_category_follows_the_same_site_elsewhere(admin):
     mark(admin, craft, "https://a.knit.com")
     b = mark(admin, pile, "https://b.knit.com")
     groups, _ = plan(admin, category_id=pile)
-    assert groups["knit.com"] == {"site": "knit.com", "ids": [b], "ask": False, "category_id": craft, "new_name": None}
+    assert groups["knit.com"] == {"site": "knit.com", "ids": [b], "ask": False, "by_site": False, "category_id": craft, "new_name": None}
 
 
 def test_move_removes_only_empty_categories(admin, other):

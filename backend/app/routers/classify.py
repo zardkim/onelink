@@ -1,4 +1,4 @@
-from collections import Counter
+from collections import Counter, defaultdict
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
@@ -23,7 +23,11 @@ def suggest(body: schemas.SuggestRequest, user: WebOrExtensionUser, db: DB):
     rows = db.execute(select(Bookmark.url, Bookmark.category_id).where(
         Bookmark.user_id == user.id, Bookmark.category_id.in_(categories))).all()
     counts = Counter(c for _, c in rows)
-    home = classify.majority([c for url, c in rows if site in url and classify.site_of(url) == site], categories)
+    inside = defaultdict(set)
+    for url, c in rows:
+        inside[c].add(classify.site_of(url))
+    home = classify.site_category(site, categories, inside) or classify.majority(
+        [c for url, c in rows if site in url and classify.site_of(url) == site], categories)
     if home:
         return classify.Choice(home, None, "history")._asdict()
     if topic := classify.group_topic(site, [body.url]):

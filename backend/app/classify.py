@@ -1,4 +1,4 @@
-"""새 북마크가 들어갈 카테고리를 고른다. 같은 사이트의 내 북마크, 앱의 사이트 목록 순으로 보고 그래도 모르면 AI에 묻는다."""
+"""새 북마크가 들어갈 카테고리를 고른다. 주소 묶음, 같은 사이트의 내 북마크, 앱의 사이트 목록 순으로 보고 그래도 모르면 AI에 묻는다."""
 
 import ipaddress
 import re
@@ -120,7 +120,9 @@ def site_of(url: str) -> str:
         return host
     except ValueError:
         site = _suffixes.privatesuffix(host) or host
-    return host if site in PORTALS or site in HOSTING else site
+    if site in HOSTING:  # me.tistory.com의 주인은 me다. a.me.iptime.org도 me.iptime.org로 묶는다
+        return ".".join(host.split(".")[-site.count(".") - 2:])
+    return host if site in PORTALS else site
 
 
 def host_of(url: str) -> str:
@@ -159,7 +161,7 @@ def group_topic(site: str, urls: list[str]) -> Topic | None:
 def topic_of(name: str) -> Topic | None:
     """카테고리 이름이 뜻하는 주제. 없으면 사용자가 자기 기준으로 만든 카테고리다."""
     name = name.lower()
-    if is_vague(name):
+    if is_vague(name) or is_site(name):
         return None
     tokens = re.findall(r"[a-z0-9]+|[가-힣]+", name)
     if "ai" in tokens:  # "AI Design Tools"도 AI다
@@ -190,9 +192,20 @@ def is_bland(title: str) -> bool:
     return bool(_BLAND.fullmatch(title.strip()))
 
 
+def is_site(name: str) -> bool:
+    """주소 묶음으로 만든 카테고리의 이름(aa.com)"""
+    return bool(re.fullmatch(r"[\w-]+(\.[\w-]+)+", name.strip()))
+
+
+def site_category(site: str, categories: dict[int, str], inside: dict[int, set[str]]) -> int | None:
+    """이 사이트만 모아 둔 카테고리. 이름을 "우리 회사"처럼 바꿨어도 이 사이트만 들어 있으면 알아본다."""
+    named = next((i for i, n in categories.items() if n.casefold() == site.casefold()), None)
+    return named or next((i for i in own(categories) if inside.get(i) == {site}), None)
+
+
 def own(categories: dict[int, str]) -> dict[int, str]:
     """사용자가 자기 기준으로 만든 카테고리("우리 가족")"""
-    return {i: n for i, n in categories.items() if not is_vague(n) and not topic_of(n)}
+    return {i: n for i, n in categories.items() if not is_vague(n) and not is_site(n) and not topic_of(n)}
 
 
 def options(categories: dict[int, str]) -> dict[str, str]:

@@ -1,6 +1,7 @@
 """이미 담긴 북마크를 다시 분류한다. 추천만 하고, 사용자가 고른 것만 옮긴다.
 
-같은 사이트의 북마크를 한 묶음으로 만들고, 묶음마다 넓은 주제 하나를 정한 뒤 내 카테고리와 맞춘다.
+같은 사이트의 북마크가 여럿이면 그 주소의 카테고리(aa.com)로 모으는 것이 먼저다.
+남은 사이트만 넓은 주제로 나누고 내 카테고리와 맞춘다.
 """
 
 from collections import Counter, defaultdict
@@ -45,27 +46,44 @@ def plan(body: schemas.PlanRequest, user: CurrentUser, db: DB):
     categories, rows, counts = _load(db, user, body.space)
     if body.category_id is not None and _category(db, user, body.category_id).id not in categories:
         raise HTTPException(404, "카테고리를 찾을 수 없습니다.")
+    inside = defaultdict(set)
+    for row in rows:
+        inside[row.category_id].add(classify.site_of(row.url))
     kept = [] if body.category_id else [i for i in classify.own(categories) if counts[i]]
     groups, elsewhere = defaultdict(list), defaultdict(list)
     for row in rows:
-        inside = row.category_id == body.category_id if body.category_id else row.category_id not in kept
-        (groups if inside else elsewhere)[classify.site_of(row.url)].append(row)
+        chosen = row.category_id == body.category_id if body.category_id else row.category_id not in kept
+        (groups if chosen else elsewhere)[classify.site_of(row.url)].append(row)
     use_ai = ai.enabled(db)
     result = []
     for site, found in groups.items():
+        others = elsewhere[site] if body.category_id else []
+        choice = _by_site(site, found, others, categories, inside, body.together)
+        by_site = bool(choice.source)
         # 한 카테고리만 정리할 때는 같은 사이트가 이미 모여 있는 곳으로 보낸다.
-        home = classify.majority([b.category_id for b in elsewhere[site]], categories) if body.category_id else None
+        home = classify.majority([b.category_id for b in others], categories)
         topic = classify.group_topic(site, [b.url for b in found])
-        if home:
+        if by_site:
+            pass
+        elif home:
             known = classify.topic_of(categories[home])
             choice = classify.place(known.name if known else categories[home], categories, counts, "history")
         elif topic:
             choice = classify.place(topic.name, categories, counts, "rule")
         else:
             choice = classify.Choice() if use_ai else _fallback(found, categories, counts)
-        result.append({"site": site, "ids": [b.id for b in found], "ask": use_ai and not choice.source, **_placed(choice)})
+        result.append({"site": site, "ids": [b.id for b in found], "ask": use_ai and not choice.source, "by_site": by_site, **_placed(choice)})
     taken = {t.name for n in categories.values() if (t := classify.topic_of(n))}
     return {"groups": result, "kept": kept, "names": [i18n.t(t.name) for t in classify.TOPICS if t.name not in taken]}
+
+
+def _by_site(site: str, found: list, others: list, categories: dict[int, str], inside: dict, together: int) -> classify.Choice:
+    """주소 묶음. 주제보다 먼저다. 내부망은 장비마다 주소가 달라 묶지 않고 서버·NAS에 모은다."""
+    if not together or classify.is_private(site):
+        return classify.Choice()
+    if home := classify.site_category(site, categories, inside):
+        return classify.Choice(home, None, "site")
+    return classify.Choice(None, site[:60], "site") if len(found) + len(others) >= together else classify.Choice()
 
 
 def _fallback(rows: list[Bookmark], categories: dict[int, str], counts: Counter) -> classify.Choice:

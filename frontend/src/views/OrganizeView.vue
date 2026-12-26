@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, CircleAlert, FolderInput, Play, Square } from '@lucide/vue';
+import { ChevronDown, CircleAlert, Globe, FolderInput, Play, Square } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { t } from '../i18n';
 import { api, ApiError, type Bookmark, type Organizer, type Placed, type Plan, type SiteGroup } from '../api';
@@ -14,6 +14,8 @@ import { toast } from '../toast';
 
 const organizer = ref<Organizer | null>(null);
 const scope = ref(0);
+/** 같은 주소의 북마크가 이만큼 있으면 그 주소의 카테고리로 모은다. */
+const together = ref(2);
 const rows = ref<Row[]>([]);
 const kept = ref<number[]>([]);
 /** 새로 만들 수 있는 카테고리. 옮기기 전에 이름을 고칠 수 있다. */
@@ -76,17 +78,18 @@ async function start() {
   const add = (group: SiteGroup, answer: Placed) => {
     const row = rowOf(++lastKey, group, placeOf(answer), byId);
     if (row) rows.value.push(row);
+    if (row?.bySite) opened.value.add(row.key); // 어떤 주소를 모았는지 바로 보이게 한다
     done.value++;
   };
   let plan: Plan;
   try {
-    plan = await api<Plan>('POST', '/organize/plan', { space: store.space, category_id: scope.value || null });
+    plan = await api<Plan>('POST', '/organize/plan', { space: store.space, category_id: scope.value || null, together: together.value });
   } catch (e) {
     notify(e);
     return mark === turn && stop();
   }
   if (mark !== turn) return;
-  [kept.value, names.value, total.value] = [plan.kept, plan.names, plan.groups.length];
+  [kept.value, names.value, total.value] = [plan.kept, [...plan.names, ...plan.groups.flatMap((g) => (g.by_site && g.new_name) || [])], plan.groups.length];
   for (const g of plan.groups) if (!g.ask) add(g, g);
 
   const queue = batches(plan, organizer.value!.batch);
@@ -118,10 +121,10 @@ async function send(row: Row, value: string, only?: Bookmark) {
   let moved = row;
   if (only && row.bookmarks.length > 1) {
     row.bookmarks = row.bookmarks.filter((b) => b.id !== only.id);
-    moved = { key: ++lastKey, site: row.site, bookmarks: [only], to, on: true };
+    moved = { key: ++lastKey, site: row.site, bookmarks: [only], to, on: true, bySite: false };
     rows.value.push(moved);
   }
-  Object.assign(moved, { to, on: true });
+  Object.assign(moved, { to, on: true, bySite: to !== null && rows.value.some((r) => r !== moved && r.bySite && r.to === to) });
   // 지금 있는 카테고리를 골랐으면 옮길 것이 없다.
   rows.value = rows.value.map((r) => (r.key === moved.key ? { ...r, bookmarks: r.bookmarks.filter((b) => b.category_id !== to) } : r)).filter((r) => r.bookmarks.length);
   await nextTick();
@@ -130,6 +133,7 @@ async function send(row: Row, value: string, only?: Bookmark) {
 const valueOf = (to: Place) => (typeof to === 'number' ? `#${to}` : to ?? '');
 const allOn = (card: Card) => card.rows.every((r) => r.on);
 const toggle = (card: Card, on: boolean) => card.rows.forEach((r) => (r.on = on));
+const hostOf = (url: string) => new URL(url).host.replace(/^www\./, '');
 const flip = (key: number) => opened.value.delete(key) || opened.value.add(key);
 
 async function move() {
@@ -170,13 +174,19 @@ async function move() {
           <RouterLink v-if="store.me?.role === 'admin'" to="/settings/ai" class="flex min-h-11 w-fit items-center font-semibold text-accent">{{ t('AI 연결하기') }}</RouterLink>
           <p v-else class="text-muted">{{ t('관리자가 AI를 연결하면 더 많은 사이트를 분류할 수 있습니다.') }}</p>
         </div>
-        <p class="text-muted">{{ t('같은 사이트의 북마크는 한 묶음으로 옮깁니다. 비슷한 카테고리가 여러 개면 북마크가 가장 많은 하나로 모읍니다.') }}</p>
+        <p class="text-muted">{{ t('먼저 같은 주소를 모읍니다. a.example.com과 b.example.com은 example.com 카테고리로 갑니다. 남은 사이트는 AI, 개발, 쇼핑 같은 넓은 분류로 나눕니다.') }}</p>
         <p v-if="!mine.length">{{ t('이 공간에 북마크가 없습니다.') }}</p>
         <form v-else class="flex flex-wrap items-end gap-3" @submit.prevent="start">
           <label class="field w-full max-w-sm">{{ t('분류할 북마크') }}
             <select v-model="scope" class="input" :disabled="running">
               <option :value="0">{{ t('전체 {count}개', { count: mine.length }) }}</option>
               <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }} ({{ mine.filter((b) => b.category_id === c.id).length }})</option>
+            </select>
+          </label>
+          <label class="field w-full max-w-xs">{{ t('주소로 모으기') }}
+            <select v-model="together" class="input" :disabled="running">
+              <option v-for="n in [2, 3, 5]" :key="n" :value="n">{{ t('같은 주소가 {count}개 이상이면', { count: n }) }}</option>
+              <option :value="0">{{ t('모으지 않음') }}</option>
             </select>
           </label>
           <button v-if="running" type="button" class="btn" @click="stop"><Square />{{ t('멈추기') }}</button>
@@ -206,10 +216,11 @@ async function move() {
           </template>
           <template v-else>
             <input type="checkbox" class="check" :checked="allOn(card)" :aria-label="t('모두 선택')" @change="toggle(card, ($event.target as HTMLInputElement).checked)" />
+            <Globe v-if="card.bySite" class="size-5 flex-none text-accent" />
             <h3 v-if="typeof card.to === 'number'" class="min-w-0 truncate text-lg font-semibold">{{ label(card.to) }}</h3>
             <template v-else>
               <input :value="renamed[card.to] ?? card.to" class="input min-h-11 w-0 max-w-44 flex-1 font-semibold" maxlength="60" :aria-label="t('새 카테고리 이름: {name}', { name: card.to })" @input="renamed[card.to as string] = ($event.target as HTMLInputElement).value" />
-              <span class="flex-none text-sm font-medium text-accent">{{ t('새 카테고리') }}</span>
+              <span class="flex-none text-sm font-medium text-accent">{{ card.bySite ? t('새 주소 카테고리') : t('새 카테고리') }}</span>
             </template>
           </template>
           <span class="ml-auto text-muted">{{ t('{count}개', { count: card.count }) }}</span>
@@ -222,7 +233,7 @@ async function move() {
                 <SiteIcon :bookmark="r.bookmarks[0]!" :size="24" />
                 <span class="min-w-0">
                   <span class="block truncate font-medium">{{ r.bookmarks.length > 1 ? r.site : r.bookmarks[0]!.title }}</span>
-                  <span class="block truncate text-sm text-muted">{{ r.bookmarks.length > 1 ? r.bookmarks.map((b) => b.title).join(', ') : `${r.site} · ${nameOf.get(r.bookmarks[0]!.category_id)}` }}</span>
+                  <span class="block truncate text-sm text-muted">{{ r.bookmarks.length > 1 ? r.bookmarks.map((b) => (r.bySite ? hostOf(b.url) : b.title)).join(', ') : `${r.site} · ${nameOf.get(r.bookmarks[0]!.category_id)}` }}</span>
                 </span>
               </label>
               <button v-if="r.bookmarks.length > 1" type="button" class="flex min-h-11 items-center gap-1 px-1 font-semibold text-accent" :aria-expanded="opened.has(r.key)" :aria-label="t('{name}의 북마크 하나씩 보기', { name: r.site })" @click="flip(r.key)">{{ t('{count}개', { count: r.bookmarks.length }) }}<ChevronDown class="size-4 transition-transform" :class="{ 'rotate-180': opened.has(r.key) }" /></button>
@@ -230,7 +241,7 @@ async function move() {
             </div>
             <ul v-if="r.bookmarks.length > 1 && opened.has(r.key)" class="mb-1 ml-2 border-l-2 border-line pl-4">
               <li v-for="b in r.bookmarks" :key="b.id" class="flex flex-wrap items-center gap-x-4 gap-y-1 py-1">
-                <span class="min-w-0 flex-[1_1_240px]"><span class="block truncate">{{ b.title }}</span><span class="block truncate text-sm text-muted">{{ nameOf.get(b.category_id) }}</span></span>
+                <span class="min-w-0 flex-[1_1_240px]"><span class="block truncate">{{ b.title }}</span><span class="block truncate text-sm text-muted">{{ hostOf(b.url) }} · {{ nameOf.get(b.category_id) }}</span></span>
                 <PlaceSelect class="w-full sm:w-56" :value="valueOf(r.to)" :categories="categories" :names="names" :label="label" :aria-label="t('{name}을(를) 옮길 카테고리', { name: b.title })" @pick="send(r, $event, b)" />
               </li>
             </ul>

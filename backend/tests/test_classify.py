@@ -15,6 +15,7 @@ from test_board import V, cat, mark
     ("https://kb.synology.com", "synology.com"), ("https://jeju.go.kr/x", "jeju.go.kr"),
     ("https://mail.naver.com", "mail.naver.com"), ("https://maps.google.com", "maps.google.com"), ("https://www.naver.com", "naver.com"),
     ("https://me.github.io", "me.github.io"), ("https://me.tistory.com", "me.tistory.com"), ("https://a.synology.me:5001", "a.synology.me"),
+    ("https://a.me.iptime.org", "me.iptime.org"), ("https://b.me.synology.me", "me.synology.me"), ("https://a.nurilab.pe.kr", "nurilab.pe.kr"),
     ("http://192.168.0.1:8080", "192.168.0.1"), ("http://1.1.1.1", "1.1.1.1"), ("http://nas.local", "nas.local"),
 ])
 def test_site(url, site):
@@ -42,7 +43,7 @@ def test_group_topic():
 @pytest.mark.parametrize("category, topic", [
     ("AI 도구", "AI"), ("AI 에이전트", "AI"), ("AI Website Builder", "AI"), ("AI_Tools_Analysis", "AI"), ("Chair", None),
     ("프로그래밍", "개발"), ("개발 자료", "개발"), ("dev", "개발"), ("우리 집 서버", "서버·NAS"), ("News", "뉴스"), ("공공", "공공기관"),
-    ("우리 가족", None), ("프로젝트 A", None), ("가져온 북마크", None), ("기타", None),
+    ("우리 가족", None), ("프로젝트 A", None), ("가져온 북마크", None), ("기타", None), ("news.com", None), ("shop.example.co.kr", None),
 ])
 def test_topic_of_category(category, topic):
     found = classify.topic_of(category)

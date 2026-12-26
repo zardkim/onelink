@@ -150,6 +150,7 @@ class Organizer(BaseModel):
 class PlanRequest(In):
     space: Space
     category_id: int | None = None  # 한 카테고리만 정리할 때
+    together: Annotated[int, Field(ge=0, le=100)] = 2  # 같은 사이트가 이만큼 있으면 그 주소의 카테고리로 모은다. 0이면 모으지 않는다
 
 
 class Placed(BaseModel):
@@ -162,6 +163,7 @@ class SiteGroup(Placed):
     site: str
     ids: list[int]
     ask: bool  # AI에게 물어야 하는지
+    by_site: bool  # 주소로 모은 것인지
 
 
 class Plan(BaseModel):
