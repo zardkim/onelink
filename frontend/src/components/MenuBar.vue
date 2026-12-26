@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue';
-import { AppWindow, Image, LayoutGrid, List, PanelLeft, Settings, SunMoon, TriangleAlert } from '@lucide/vue';
+import { AppWindow, Image, LayoutGrid, List, PanelLeft, Settings, TriangleAlert } from '@lucide/vue';
 import { useRouter } from 'vue-router';
 import { formatDate, t } from '../i18n';
 import type { Space } from '../api';
@@ -8,9 +8,10 @@ import { prefs } from '../board';
 import { menu, openMenu, type MenuItem } from '../menu';
 import { notify, saveMe, store } from '../store';
 import BrandMark from './BrandMark.vue';
+import ProfileMark from './ProfileMark.vue';
 
 const props = defineProps<{ broken: number; tools: () => MenuItem[] }>();
-const emit = defineEmits<{ space: [space: Space]; theme: [] }>();
+const emit = defineEmits<{ space: [space: Space] }>();
 const router = useRouter();
 
 const look = (): MenuItem[] => [
@@ -48,8 +49,8 @@ onBeforeUnmount(() => clearTimeout(timer));
     <button v-for="d in drops" :key="d.name" type="button" class="entry" aria-haspopup="menu" :aria-expanded="menu?.label === t(d.name)" @click="opened($event, t(d.name), d.items())">{{ t(d.name) }}</button>
     <div class="ml-auto flex items-center gap-1">
       <RouterLink v-if="broken" to="/broken" class="entry gap-1.5" :title="t('열리지 않는 사이트')" :aria-label="`${t('열리지 않는 사이트')} ${broken}`"><TriangleAlert class="size-[18px]" />{{ broken }}</RouterLink>
-      <button type="button" class="entry" :aria-label="t('라이트·다크 테마 전환')" :title="t('라이트·다크 테마 전환')" @click="emit('theme')"><SunMoon class="size-[18px]" /></button>
       <RouterLink to="/settings" class="entry" :aria-label="t('설정')" :title="t('설정')"><Settings class="size-[18px]" /></RouterLink>
+      <button type="button" class="entry" popovertarget="profile" aria-haspopup="dialog" :aria-label="t('프로필')" :title="t('프로필')"><ProfileMark class="size-6! text-xs!" /></button>
       <time :datetime="now" class="ml-2 whitespace-nowrap tabular-nums max-lg:hidden">{{ formatDate(now, { month: 'short', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' }) }}</time>
     </div>
   </header>

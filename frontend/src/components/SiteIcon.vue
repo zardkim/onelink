@@ -47,7 +47,7 @@ const box = computed(() => ({ width: `${props.size}px`, height: `${props.size}px
 </script>
 
 <template>
-  <img v-if="bookmark.icon && !failed" :src="bookmark.icon" alt="" draggable="false" class="flex-none object-contain" :style="box" :data-tone="tone" @load="measure" @error="failed = true" />
+  <img v-if="bookmark.icon && !failed" :src="bookmark.icon" alt="" decoding="sync" draggable="false" class="flex-none object-contain" :style="box" :data-tone="tone" @load="measure" @error="failed = true" />
   <span v-else aria-hidden="true" class="grid flex-none place-items-center font-bold text-white uppercase" :style="{ ...box, background: color, fontSize: `${size * 0.52}px` }">{{ [...bookmark.title][0] }}</span>
 </template>
 

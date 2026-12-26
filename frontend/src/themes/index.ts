@@ -42,20 +42,6 @@ export function applyTheme(id: string) {
   }
 }
 
-/** 밝기를 바꿀 때 갈 테마. 네온에서 라이트로 갔다가 돌아오면 다시 네온이 되도록 떠난 테마를 기억한다. */
-export function opposite(id: string): string {
-  const now = resolve(id);
-  const scheme = now.scheme === 'dark' ? 'light' : 'dark';
-  try {
-    localStorage.setItem(`onelink.last-${now.scheme}`, now.id);
-    const last = byId(localStorage.getItem(`onelink.last-${scheme}`) ?? '');
-    if (last?.scheme === scheme) return last.id;
-  } catch {
-    // 저장소를 막아 둔 브라우저에서는 기본 테마로 바꾼다.
-  }
-  return scheme;
-}
-
 export function savedTheme(): string {
   try {
     return JSON.parse(localStorage.getItem('onelink.theme') ?? 'null')?.id ?? 'system';

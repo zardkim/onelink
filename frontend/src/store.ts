@@ -50,6 +50,13 @@ export async function loadSession() {
   }
 }
 
+export async function logOut() {
+  await api('POST', '/auth/logout');
+  signedOut();
+  const { router } = await import('./router'); // router가 이 파일을 쓴다
+  await router.replace('/login');
+}
+
 export async function saveMe(changes: Partial<Pick<Me, 'theme' | 'language' | 'work_enabled' | 'auto_category' | 'track_visits' | 'layout' | 'wallpaper'>>) {
   const me = await api<Me>('PATCH', '/me/settings', changes);
   store.me = me;

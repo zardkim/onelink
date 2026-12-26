@@ -13,7 +13,7 @@ defineProps<{ menu: (b: Bookmark) => MenuItem[] }>();
 const groups = computed(() => {
   const room = Math.max(4, Math.min(14, Math.floor((size.width - 56) / (size.width < 768 ? 56 : 64))));
   if (!latest.value.length) return [{ name: t('즐겨찾기'), rows: favorites.value.slice(0, room) }].filter((g) => g.rows.length);
-  const left = frequent.value.slice(0, Math.ceil(room * 0.6));
+  const left = frequent.value.slice(0, Math.min(8, Math.ceil(room * 0.6)));
   const right = latest.value.filter((b) => !left.includes(b)).slice(0, Math.min(6, room - left.length));
   return [{ name: t('자주 찾는'), rows: left }, { name: t('최근 방문'), rows: right }].filter((g) => g.rows.length);
 });
@@ -63,7 +63,8 @@ const groups = computed(() => {
     transform: scale(1.18);
   }
 }
-@media (prefers-reduced-transparency: reduce) {
+/* 흐림 효과는 휴대폰에서 스크롤할 때 깜빡이므로 쓰지 않는다. */
+@media (max-width: 767px), (prefers-reduced-transparency: reduce) {
   .dock {
     background: #5b6478;
     backdrop-filter: none;

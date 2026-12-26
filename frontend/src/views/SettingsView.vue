@@ -18,7 +18,7 @@ import PasswordDialog from '../components/PasswordDialog.vue';
 import ExtensionSettings from '../components/ExtensionSettings.vue';
 import SettingsSection from '../components/SettingsSection.vue';
 import TransferSettings from '../components/TransferSettings.vue';
-import { notify, saveMe, signedOut, store } from '../store';
+import { logOut, notify, saveMe, store } from '../store';
 import { paint, resolve, themes } from '../themes';
 import { toast } from '../toast';
 import { tools, type Entry } from '../tools';
@@ -99,15 +99,6 @@ function menu(user: User): MenuItem[] {
   ];
 }
 
-async function logOut() {
-  try {
-    await api('POST', '/auth/logout');
-    signedOut();
-    await router.replace('/login');
-  } catch (e) {
-    notify(e);
-  }
-}
 const HOURS = [[1, t('1시간마다')], [6, t('6시간마다')], [24, t('하루에 한 번')], [0, t('끄기')]] as const;
 const checked = (e: Event) => (e.target as HTMLInputElement).checked;
 </script>
@@ -138,7 +129,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
           <SettingsSection :title="t('계정')" :text="t('{name}(으)로 로그인되어 있습니다.', { name: store.me?.username ?? '' })">
             <div class="flex flex-wrap gap-2">
               <button type="button" class="btn" @click="dialog = { kind: 'password' }"><KeyRound />{{ t('비밀번호 변경') }}</button>
-              <button type="button" class="btn" @click="logOut"><LogOut />{{ t('로그아웃') }}</button>
+              <button type="button" class="btn" @click="logOut().catch(notify)"><LogOut />{{ t('로그아웃') }}</button>
             </div>
           </SettingsSection>
         </div>

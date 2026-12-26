@@ -2,12 +2,12 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Briefcase, ChevronDown, Copy, ExternalLink, Eye, EyeOff, History, FolderInput, GripVertical, 
-  Menu, PanelLeft, Pencil, Plus, Settings, Star, StarOff, SunMoon, Trash2, User, Wrench,
+  Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Briefcase, ChartNoAxesColumn, ChevronDown, Clock, Copy, ExternalLink, Eye, EyeOff, History, FolderInput, GripVertical, 
+  Menu, PanelLeft, Pencil, Plus, Settings, Star, StarOff, Trash2, User, Wrench,
 } from '@lucide/vue';
 import { t } from '../i18n';
 import type { Bookmark, Category, Space } from '../api';
-import { bookmarks, byCategory, categories, favorites, isBroken, orderCategories, prefs, startCheck, stopCheck, visit } from '../board';
+import { bookmarks, byCategory, categories, favorites, frequent, isBroken, orderCategories, prefs, recent, startCheck, stopCheck, visit } from '../board';
 import BookmarkDialog from '../components/BookmarkDialog.vue';
 import BrandMark from '../components/BrandMark.vue';
 import CategoryDialog from '../components/CategoryDialog.vue';
@@ -18,17 +18,18 @@ import MenuBar from '../components/MenuBar.vue';
 import MoreMenu from '../components/MoreMenu.vue';
 import MoveDialog from '../components/MoveDialog.vue';
 import PaneHead from '../components/PaneHead.vue';
+import ProfileMark from '../components/ProfileMark.vue';
+import ProfilePanel from '../components/ProfilePanel.vue';
 import SearchBox from '../components/SearchBox.vue';
 import SideBar from '../components/SideBar.vue';
 import SiteList from '../components/SiteList.vue';
-import TopStrip from '../components/TopStrip.vue';
+import SitesPanel from '../components/SitesPanel.vue';
 import { copy } from '../copy';
 import { backdrop, size } from '../desk';
 import type { MenuItem } from '../menu';
 import { shift } from '../ordering';
 import { touch } from '../sortable';
-import { change, checkSite, loadBoard, notify, saveMe, store } from '../store';
-import { opposite } from '../themes';
+import { change, checkSite, loadBoard, notify, store } from '../store';
 import { toast } from '../toast';
 import { tools } from '../tools';
 
@@ -119,7 +120,7 @@ function bookmarkMenu(b: Bookmark, move?: (by: -1 | 1) => void): MenuItem[] {
     { label: t('삭제'), icon: Trash2, bad: true, run: () => (dialog.value = { kind: 'remove', bookmark: b }) },
   ];
 }
-const stripMenu = (b: Bookmark): MenuItem[] => [
+const siteMenu = (b: Bookmark): MenuItem[] => [
   ...bookmarkMenu(b).slice(0, -1),
   ...(store.me?.track_visits && b.last_visited_at ? [{ label: t('방문 기록에서 지우기'), icon: History, run: () => change('DELETE', `/bookmarks/${b.id}/visit`) }] : []),
   ...bookmarkMenu(b).slice(-1),
@@ -148,7 +149,6 @@ function toggle(c: Category) {
 }
 
 const toolMenu = () => tools().map(([to, label, icon]) => ({ label, icon, run: () => void router.push(to) }));
-const flipTheme = () => saveMe({ theme: opposite(store.me!.theme) }).catch(notify);
 
 function openDrawer() {
   drawer.value = true;
@@ -179,10 +179,11 @@ onBeforeUnmount(() => {
 <template>
   <div class="shell" :class="{ isolate: shape !== 'basic' }" @click="opened" @auxclick="opened">
   <div v-if="shape !== 'basic'" aria-hidden="true" class="backdrop" :style="{ backgroundImage: backdrop(store.me) }" />
-  <MenuBar v-if="shape === 'desk'" :broken="broken.length" :tools="toolMenu" @space="setSpace" @theme="flipTheme" />
+  <MenuBar v-if="shape === 'desk'" :broken="broken.length" :tools="toolMenu" @space="setSpace" />
   <header v-else :inert="drawer" class="bar flex flex-wrap items-center gap-x-2 gap-y-2.5 px-4 py-3 md:gap-x-3 md:px-6 lg:gap-x-5 lg:px-8" :class="{ glass: shape === 'phone' }">
     <button v-if="categories.length" type="button" class="icon-btn -mx-2 max-md:hidden" :aria-label="prefs.folded ? t('사이드바 펼치기') : t('사이드바 접기')" :aria-expanded="!prefs.folded" :title="`${prefs.folded ? t('사이드바 펼치기') : t('사이드바 접기')} (Ctrl+B)`" @click="prefs.folded = !prefs.folded"><PanelLeft class="size-5" /></button>
-    <h1><BrandMark /></h1>
+    <!-- 좁은 화면에 공간 전환까지 있으면 이름은 감추고 표시만 남긴다. -->
+    <h1 :class="{ 'max-lg:[&>span]:gap-0 max-lg:[&>span]:text-[0px]': store.me?.work_enabled }"><BrandMark /></h1>
     <div v-if="store.me?.work_enabled" role="group" :aria-label="t('공간')" class="flex gap-1 rounded-[10px] bg-soft p-[3px]">
       <button v-for="[id, name, icon] in [['personal', t('개인'), User], ['work', t('업무'), Briefcase]] as const" :key="id" type="button" :aria-pressed="store.space === id" class="flex min-h-[38px] items-center gap-1.5 rounded-lg px-2 sm:px-3 lg:px-4 pointer-coarse:min-h-11 text-sm font-semibold aria-pressed:bg-white aria-pressed:text-[#17181c]" @click="setSpace(id)"><component :is="icon" class="size-4 max-lg:hidden" />{{ name }}</button>
     </div>
@@ -193,17 +194,23 @@ onBeforeUnmount(() => {
     <!-- 연결이 끊겨도 자리를 지킨다. 누르면 연결된 뒤에 쓸 수 있다고 안내한다. -->
     <div class="flex items-center gap-2 max-md:-mr-2.5 max-md:ml-auto max-md:gap-0 max-md:*:w-10">
       <button v-if="!store.offline" type="button" class="icon-btn bg-white! text-[#17181c] max-md:hidden" :aria-label="t('추가')" :title="t('추가')" @click="dialog = { kind: 'add' }"><Plus class="size-[22px]" /></button>
+      <template v-if="shape === 'basic'">
+        <button type="button" class="icon-btn" popovertarget="frequent" aria-haspopup="dialog" :aria-label="t('자주 찾는')" :title="t('자주 찾는')"><ChartNoAxesColumn class="size-5" /></button>
+        <button type="button" class="icon-btn" popovertarget="recent" aria-haspopup="dialog" :aria-label="t('최근 방문')" :title="t('최근 방문')"><Clock class="size-5" /></button>
+      </template>
       <MoreMenu :label="t('도구')" :icon="Wrench" :items="toolMenu" />
-      <button type="button" class="icon-btn" :aria-label="t('라이트·다크 테마 전환')" :title="t('라이트·다크 테마 전환')" @click="flipTheme">
-        <SunMoon class="size-5" />
-      </button>
       <RouterLink to="/settings" class="icon-btn" :aria-label="t('설정')" :title="t('설정')">
         <Settings class="size-5" />
       </RouterLink>
+      <button type="button" class="icon-btn" popovertarget="profile" aria-haspopup="dialog" :aria-label="t('프로필')" :title="t('프로필')"><ProfileMark /></button>
     </div>
   </header>
 
-  <TopStrip v-if="shape === 'basic' && !searching" :inert="drawer" :menu="stripMenu" />
+  <ProfilePanel />
+  <template v-if="shape === 'basic'">
+    <SitesPanel id="frequent" :title="t('자주 찾는')" :rows="frequent" :menu="siteMenu" :empty="t('두 번 이상 연 곳과 즐겨찾기가 여기에 나옵니다.')" />
+    <SitesPanel id="recent" :title="t('최근 방문')" :rows="recent" :menu="siteMenu" :empty="store.me?.track_visits ? t('북마크를 열면 여기에 나옵니다.') : t('방문 기록이 꺼져 있습니다. 설정의 북마크에서 켤 수 있습니다.')" />
+  </template>
 
   <div :class="{ basic: 'contents', phone: 'window mx-2 mt-2 mb-[calc(84px+env(safe-area-inset-bottom))] min-h-[70dvh]', desk: 'window mx-auto mt-5 mb-4 flex w-[calc(100%-64px)] max-w-[1480px] min-h-0 flex-1 flex-col' }[shape]">
   <div v-if="shape === 'desk'" class="flex flex-none items-center gap-3 border-b border-line bg-bg py-2 pr-3 pl-2">
@@ -225,7 +232,7 @@ onBeforeUnmount(() => {
         <PaneHead v-if="shape !== 'desk'" v-bind="head" :menu="categoryMenu" class="mb-4 flex-wrap md:mb-5" />
 
         <template v-if="everything">
-          <section v-for="c in categories" :key="c.id" :aria-label="c.name" class="part mb-6">
+          <section v-for="c in categories" :key="c.id" :aria-label="c.name" class="mb-6">
             <h3 class="mb-2 flex items-center gap-2.5 border-b border-line pb-1">
               <button type="button" class="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 text-left text-[17px] font-bold" :aria-expanded="!c.is_collapsed" @click="toggle(c)">
                 <span class="size-3.5 flex-none rounded" :style="{ background: c.color }" /><span class="truncate">{{ c.name }}</span>
@@ -249,7 +256,7 @@ onBeforeUnmount(() => {
     </main>
   </div>
   </div>
-  <DockBar v-if="shape !== 'basic' && !(touch && ordering)" :inert="drawer" :menu="stripMenu" :class="shape === 'desk' ? 'mb-3 flex-none self-center' : 'fixed bottom-[calc(8px+env(safe-area-inset-bottom))] left-1/2 z-10 -translate-x-1/2'" />
+  <DockBar v-if="shape !== 'basic' && !(touch && ordering)" :inert="drawer" :menu="siteMenu" :class="shape === 'desk' ? 'mb-3 flex-none self-center' : 'fixed bottom-[calc(8px+env(safe-area-inset-bottom))] left-1/2 z-10 -translate-x-1/2'" />
 
   <div v-if="touch && ordering" class="fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t border-line bg-bg px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
     <p class="min-w-0 flex-1">{{ t('손잡이를 끌어 순서를 바꾸세요.') }}</p>
