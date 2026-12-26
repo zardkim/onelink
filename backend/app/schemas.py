@@ -248,6 +248,8 @@ class ImportResult(BaseModel):
     duplicates: int
     skipped: int
     categories: int
+    moved: int  # 이미 있던 북마크 중 파일의 폴더로 옮긴 것
+    removed: int  # 옮기고 나서 비어 지운 카테고리
 
 
 class BookmarkUpdate(In):

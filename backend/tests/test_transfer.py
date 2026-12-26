@@ -53,7 +53,7 @@ def test_import_browser_file(admin, monkeypatch):
     queued = []
     monkeypatch.setattr(favicons, "enqueue", queued.append)
     r = send(admin, CHROME.encode())
-    assert r.json() == {"added": 5, "duplicates": 1, "skipped": 3, "categories": 4}
+    assert r.json() == {"added": 5, "duplicates": 1, "skipped": 3, "categories": 4, "moved": 0, "removed": 0}
     assert shape(admin) == {
         "북마크바": ["https://bar.com/"], "개발": ["https://dev.com/", "https://after.com/"],
         "개발 / 깊은 곳": ["https://deep.com/?a=1&b=2"], "가져온 북마크": ["https://loose.com/"],
@@ -76,6 +76,39 @@ def test_import_refuses_other_files(admin):
     assert TestClient(app).post(f"{V}/import", content=b"x", headers={"Content-Type": "text/html"}).status_code == 401
     big = admin.post(f"{V}/import", content=b"x", headers={"Content-Type": "text/html", "Content-Length": "99999999"})
     assert big.status_code == 413
+
+
+def test_import_moves_what_is_already_there(admin, other):
+    pile, dev, mine = cat(admin, "모음"), cat(admin, "개발"), cat(admin, "내 것")
+    empty = cat(admin, "원래 빈 것")
+    a, b = mark(admin, pile, "https://a.com", title="내 제목", is_favorite=True), mark(admin, pile, "https://b.com")
+    mark(admin, dev, "https://old.com"), mark(admin, mine, "https://keep.com"), mark(admin, mine, "https://loose.com")
+    theirs = cat(other, "남의 것")
+    mark(other, theirs, "https://a.com")
+    html = """<DL><p><DT><H3>새 폴더</H3><DL><p><DT><A HREF="https://new.com">N</A><DT><A HREF="https://a.com/">파일 제목</A></DL><p>
+      <DT><H3>개발</H3><DL><p><DT><A HREF="https://b.com">B</A><DT><A HREF="https://a.com">또</A></DL><p>
+      <DT><A HREF="https://loose.com">폴더 없음</A></DL><p>""".encode()
+    before = shape(admin)
+    assert send(admin, html).json() | {"added": 0} == {"added": 0, "duplicates": 4, "skipped": 0, "categories": 1, "moved": 0, "removed": 0}
+    assert shape(admin) == {**before, "새 폴더": ["https://new.com"]}  # 고르지 않으면 있던 것은 그대로다
+    r = send(admin, html, move=True).json()
+    assert r == {"added": 0, "duplicates": 2, "skipped": 0, "categories": 0, "moved": 2, "removed": 1}
+    assert list(shape(admin).items()) == [
+        ("새 폴더", ["https://new.com", "https://a.com"]), ("개발", ["https://b.com", "https://old.com"]),
+        ("내 것", ["https://keep.com", "https://loose.com"]), ("원래 빈 것", [])]
+    row = next(x for x in admin.get(f"{V}/board").json()["bookmarks"] if x["id"] == a)
+    assert row["title"] == "내 제목" and row["is_favorite"]  # 고친 제목과 즐겨찾기는 남는다
+    assert shape(other) == {"남의 것": ["https://a.com"]} and empty and b
+    assert send(admin, html, move=True).json()["moved"] == 0
+
+
+def test_export_restores_the_layout(admin):
+    one, two = cat(admin, "하나"), cat(admin, "둘")
+    ids = [mark(admin, c, f"https://{n}.com") for n, c in (("a", one), ("b", one), ("c", two))]
+    before, saved = shape(admin), admin.get(f"{V}/export").content
+    admin.post(f"{V}/organize/move", json={"space": "personal", "moves": [{"name": "섞임", "ids": ids}], "remove": [one, two]})
+    assert send(admin, saved, move=True).json() == {"added": 0, "duplicates": 0, "skipped": 0, "categories": 2, "moved": 3, "removed": 1}
+    assert list(shape(admin).items()) == list(before.items())
 
 
 def test_export_round_trip(admin, other):

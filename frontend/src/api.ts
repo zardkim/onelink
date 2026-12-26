@@ -24,7 +24,7 @@ export interface Organizer { ai: string | null; parallel: number; batch: number 
 export interface Placed { category_id: number | null; new_name: string | null }
 export interface SiteGroup extends Placed { site: string; ids: number[]; ask: boolean; by_site: boolean }
 export interface Plan { groups: SiteGroup[]; kept: number[]; names: string[] }
-export interface ImportResult { added: number; duplicates: number; skipped: number; categories: number }
+export interface ImportResult { added: number; duplicates: number; skipped: number; categories: number; moved: number; removed: number }
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {

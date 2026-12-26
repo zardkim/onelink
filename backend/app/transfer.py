@@ -21,6 +21,7 @@ class Link:
     icon: str = ""
     added: datetime | None = None
     favorite: bool = False
+    loose: bool = False  # 어느 폴더에도 들어 있지 않음
 
 
 @dataclass
@@ -51,7 +52,7 @@ class _Parser(HTMLParser):
         elif tag == "a":
             self._finish()
             self._link = Link(self._path(), a.get("href", ""), icon=a.get("icon", ""), added=_date(a.get("add_date", "")),
-                              favorite=a.get("onelink_favorite") == "1")
+                              favorite=a.get("onelink_favorite") == "1", loose=not any(f and f.name for f in self._stack))
             self._text = []
 
     def handle_endtag(self, tag):
