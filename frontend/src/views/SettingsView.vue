@@ -7,17 +7,17 @@ import { api, type ServerSettings, type User } from '../api';
 import AddUserDialog from '../components/AddUserDialog.vue';
 import AiSettings from '../components/AiSettings.vue';
 import BackupSettings from '../components/BackupSettings.vue';
-import BrandMark from '../components/BrandMark.vue';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
-import HomeLink from '../components/HomeLink.vue';
 import InstallSettings from '../components/InstallSettings.vue';
 import LayoutSettings from '../components/LayoutSettings.vue';
 import MoreMenu from '../components/MoreMenu.vue';
 import type { MenuItem } from '../menu';
+import PageFrame from '../components/PageFrame.vue';
 import PasswordDialog from '../components/PasswordDialog.vue';
 import ExtensionSettings from '../components/ExtensionSettings.vue';
 import SettingsSection from '../components/SettingsSection.vue';
 import TransferSettings from '../components/TransferSettings.vue';
+import { shape } from '../desk';
 import { logOut, notify, saveMe, store } from '../store';
 import { paint, resolve, themes } from '../themes';
 import { toast } from '../toast';
@@ -39,6 +39,11 @@ const groups = computed((): { name: string; items: Entry[] }[] => [
 /** 주소에 적힌 항목. 비어 있으면 좁은 화면에는 메뉴만, 넓은 화면에는 첫 항목이 보인다. */
 const chosen = computed(() => String(route.params.section ?? ''));
 const section = computed(() => chosen.value || 'account');
+/** 메뉴에 마우스를 올리면 보이는 설명 */
+const TIPS: Record<string, string> = {
+  account: t('비밀번호 변경, 로그아웃'), display: t('테마, 화면 모양, 배경, 언어'), bookmarks: t('업무 공간, 자동 분류, 방문 기록, 가져오기와 내보내기'), apps: t('앱으로 설치, 브라우저 확장, 북마크 버튼'),
+  users: t('회원가입 허용, 사용자 추가와 중지'), ai: t('자동 분류에 쓸 AI 고르기'), server: t('백업, 상태 자동 확인, 내부망 접속'),
+};
 const title = computed(() => groups.value.flatMap((g) => g.items).find(([to]) => to === at(section.value))?.[1]);
 watchEffect(() => {
   if (route.path.startsWith('/settings') && !title.value) router.replace('/settings');
@@ -104,17 +109,14 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
 </script>
 
 <template>
-  <header class="flex bar items-center gap-4 px-4 py-3 md:px-8">
-    <RouterLink to="/" class="flex min-h-11 items-center"><BrandMark /></RouterLink>
-    <HomeLink />
-  </header>
+  <PageFrame settings>
   <main class="mx-auto max-w-[1120px] px-4 pt-6 pb-14 text-base md:px-10 md:pt-8">
-    <h1 class="mb-4 text-3xl md:mb-7" :class="{ 'max-md:hidden': chosen }">{{ t('설정') }}</h1>
+    <h1 class="mb-4 text-3xl md:mb-7" :class="{ 'max-md:hidden': chosen, 'sr-only': shape === 'desk' }">{{ t('설정') }}</h1>
     <div class="md:flex md:items-start md:gap-6">
       <nav :aria-label="t('설정')" class="card md:w-[210px] md:flex-none" :class="{ 'max-md:hidden': chosen }">
         <div v-for="g in groups" :key="g.name" class="rows not-first:border-t not-first:border-line">
           <h2 v-if="g.name" class="bg-soft px-4 py-2 text-sm text-muted">{{ g.name }}</h2>
-          <RouterLink v-for="[to, name, icon] in g.items" :key="to" :to="to" class="flex min-h-12 items-center gap-3 border-l-4 border-l-transparent px-3 font-medium" :class="{ 'md:border-l-accent md:bg-soft md:font-semibold': to === at(section) }" :aria-current="to === at(section) ? 'page' : undefined">
+          <RouterLink v-for="[to, name, icon] in g.items" :key="to" :to="to" :data-tip="TIPS[to.split('/').pop()!]" class="flex min-h-12 items-center gap-3 border-l-4 border-l-transparent px-3 font-medium" :class="{ 'md:border-l-accent md:bg-soft md:font-semibold': to === at(section) }" :aria-current="to === at(section) ? 'page' : undefined">
             <component :is="icon" class="size-5 flex-none text-muted" /><span class="flex-1">{{ name }}</span>
             <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 fill-none stroke-muted stroke-2 md:hidden"><path d="m9 5 7 7-7 7" /></svg>
           </RouterLink>
@@ -214,6 +216,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
       </div>
     </div>
   </main>
+  </PageFrame>
 
   <PasswordDialog v-if="dialog?.kind === 'password'" @close="dialog = null" />
   <PasswordDialog v-else-if="dialog?.kind === 'reset'" :user="dialog.user" @close="dialog = null" />

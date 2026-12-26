@@ -5,9 +5,9 @@ import { t } from '../i18n';
 import { api, ApiError, type Bookmark, type Organizer, type Placed, type Plan, type SiteGroup } from '../api';
 import { suggestColor } from '../components/ColorPicker.vue';
 import PlaceSelect from '../components/PlaceSelect.vue';
+import PageFrame from '../components/PageFrame.vue';
 import SiteIcon from '../components/SiteIcon.vue';
 import SpaceChips from '../components/SpaceChips.vue';
-import TidyHeader from '../components/TidyHeader.vue';
 import { batches, cards, emptied, placeOf, rowOf, type Card, type Place, type Row } from '../organize';
 import { loadBoard, notify, store } from '../store';
 import { toast } from '../toast';
@@ -161,7 +161,7 @@ async function move() {
 </script>
 
 <template>
-  <TidyHeader />
+  <PageFrame>
   <main v-if="store.board && organizer" class="mx-auto flex max-w-[1100px] flex-col gap-4 px-4 pt-8 pb-24 text-base md:px-6">
     <h1 class="text-3xl">{{ t('AI 분류') }}</h1>
     <SpaceChips />
@@ -190,7 +190,7 @@ async function move() {
             </select>
           </label>
           <button v-if="running" type="button" class="btn" @click="stop"><Square />{{ t('멈추기') }}</button>
-          <button v-else class="btn btn-main" :disabled="!targets.length || moving"><Play />{{ t('분류 시작') }}</button>
+          <button v-else class="btn btn-main" :data-tip="t('추천만 만들고, 아직 옮기지는 않습니다.')" :disabled="!targets.length || moving"><Play />{{ t('분류 시작') }}</button>
         </form>
         <div v-if="total">
           <div role="progressbar" :aria-valuenow="done" aria-valuemin="0" :aria-valuemax="total" :aria-label="t('AI 분류')" class="mb-2 h-2 overflow-hidden rounded-full bg-line"><div class="h-full bg-accent" :style="{ width: `${(done / total) * 100}%` }" /></div>
@@ -248,10 +248,11 @@ async function move() {
           </li>
         </ul>
       </section>
-      <div class="card sticky bottom-3 flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 shadow-lg md:px-5">
-        <button type="button" class="btn btn-main" :disabled="!count || running || moving" @click="move"><FolderInput />{{ t('고른 {count}개 옮기기', { count }) }}</button>
+      <div class="card sticky bottom-(--dock-room,12px) flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 shadow-lg md:px-5">
+        <button type="button" class="btn btn-main" :data-tip="t('체크한 북마크를 추천한 카테고리로 옮깁니다.')" :disabled="!count || running || moving" @click="move"><FolderInput />{{ t('고른 {count}개 옮기기', { count }) }}</button>
         <label v-if="empty.length" class="flex min-h-11 min-w-0 flex-[1_1_240px] cursor-pointer items-center gap-3"><input v-model="clean" type="checkbox" class="check" /><span class="line-clamp-2">{{ t('비게 되는 카테고리 지우기: {names}', { names: listNames(empty) }) }}</span></label>
       </div>
     </template>
   </main>
+  </PageFrame>
 </template>

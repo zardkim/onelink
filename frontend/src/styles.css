@@ -77,6 +77,19 @@
   .rows :focus-visible {
     outline-offset: -3px;
   }
+  .cat {
+    border-color: var(--cat);
+    box-shadow: 0 1px 3px rgb(15 20 40 / 0.1), 0 14px 26px -8px color-mix(in srgb, var(--cat) var(--glow), transparent);
+  }
+  .cat-head {
+    background: var(--cat);
+    color: var(--cat-ink);
+    --muted: var(--cat-ink);
+  }
+  .cat-head :focus-visible {
+    outline-color: currentColor;
+    outline-offset: -3px;
+  }
   .btn {
     display: inline-flex;
     align-items: center;
@@ -225,6 +238,7 @@
 }
 .window {
   overflow: hidden;
+  overflow: clip; /* 안에서 화면 아래에 붙는 것이 움직이도록 스크롤 상자를 만들지 않는다 */
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--page);

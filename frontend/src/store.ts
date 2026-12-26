@@ -126,7 +126,8 @@ export async function checkSite(b: Bookmark) {
   toast(t('{name}: 확인하고 있습니다.', { name: b.title }), 'info');
   try {
     const now = await api<Bookmark>('POST', `/bookmarks/${b.id}/check`);
-    toast(`${b.title}: ${now.state === 'ok' ? t('정상입니다.') : now.reason}`, now.state === 'ok' ? 'ok' : 'bad');
+    const icon = now.icon !== b.icon ? ` ${t('아이콘을 새로 가져왔습니다.')}` : '';
+    toast(`${b.title}: ${now.state === 'ok' ? t('정상입니다.') : now.reason}${icon}`, now.state === 'ok' ? 'ok' : 'bad');
   } catch (error) {
     notify(error);
   }

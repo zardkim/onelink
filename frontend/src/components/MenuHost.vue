@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { Check, ChevronRight } from '@lucide/vue';
 import { menu, type MenuItem } from '../menu';
 
 const panel = ref<HTMLElement | null>(null);
@@ -9,7 +10,7 @@ watch(menu, (now) => {
   const el = panel.value!;
   if (!now) return el.hidePopover();
   top = now.source.getBoundingClientRect().top;
-  el.showPopover();
+  if (!el.matches(':popover-open')) el.showPopover();
   const { offsetWidth: w, offsetHeight: h, style } = el;
   const { at } = now;
   // 단추에서 열면 오른쪽 끝을 맞춰 아래에, 누른 자리에서 열면 그 옆에 둔다.
@@ -50,8 +51,9 @@ function step(event: KeyboardEvent, by: number) {
   all[(next + all.length) % all.length]?.focus();
 }
 function pick(item: MenuItem) {
+  if (item.more) return void (menu.value = { ...menu.value!, label: item.label, items: item.more() });
   leave();
-  item.run();
+  item.run?.();
 }
 </script>
 
@@ -62,7 +64,7 @@ function pick(item: MenuItem) {
     @keydown.down.prevent="step($event, 1)" @keydown.up.prevent="step($event, -1)" @keydown.esc.prevent.stop="leave" @keydown.tab.prevent="leave" @contextmenu.prevent
   >
     <template v-if="menu">
-      <button v-for="item in menu.items" :key="item.label" type="button" role="menuitem" class="flex min-h-10 w-full items-center gap-3 rounded-lg pr-4 pl-3 text-left font-medium hover:bg-soft focus-visible:bg-soft pointer-coarse:min-h-11" :class="{ 'text-bad': item.bad }" @click="pick(item)"><component :is="item.icon" class="size-[18px] flex-none" :class="{ 'text-muted': !item.bad }" />{{ item.label }}</button>
+      <button v-for="item in menu.items" :key="item.label" type="button" :role="item.checked === undefined ? 'menuitem' : 'menuitemradio'" :aria-checked="item.checked" :aria-haspopup="item.more && 'menu'" :data-tip="item.tip" class="flex min-h-10 w-full items-center gap-3 rounded-lg pr-4 pl-3 text-left font-medium hover:bg-soft focus-visible:bg-soft pointer-coarse:min-h-11" :class="{ 'text-bad': item.bad }" @click="pick(item)"><component :is="item.icon" class="size-[18px] flex-none" :class="{ 'text-muted': !item.bad }" />{{ item.label }}<Check v-if="item.checked" class="ml-auto size-4 flex-none text-accent" /><ChevronRight v-if="item.more" class="ml-auto size-4 flex-none text-muted" /></button>
     </template>
   </div>
 </template>

@@ -1,5 +1,6 @@
-import { reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import type { Me } from './api';
+import { store } from './store';
 
 const urls = import.meta.glob<string>('./wallpapers/*.svg', { eager: true, query: '?url', import: 'default' });
 /** 화면이 가진 배경. 이름은 설정에서 번역해 보여 준다. */
@@ -20,3 +21,6 @@ export function backdrop(me: Me | null): string {
 
 export const size = reactive({ width: innerWidth, height: innerHeight });
 addEventListener('resize', () => Object.assign(size, { width: innerWidth, height: innerHeight }));
+
+/** 데스크톱형은 넓은 화면에서 메뉴 막대·창·Dock, 휴대폰에서는 배경과 Dock만 쓴다. 옆으로 눕힌 휴대폰처럼 낮은 화면에는 자리가 없어 기본형으로 보인다. */
+export const shape = computed(() => (store.me?.layout !== 'desktop' ? 'basic' : size.width < 768 ? 'phone' : size.height < 520 ? 'basic' : 'desk'));

@@ -76,6 +76,8 @@ class Category(Base):
     color: Mapped[str] = mapped_column(String(7))
     position: Mapped[int] = mapped_column(default=0)
     is_collapsed: Mapped[bool] = mapped_column(default=False)
+    # manual이면 position 순서. 나머지는 화면이 정렬한다.
+    sort: Mapped[str] = mapped_column(String(8), default="manual", server_default="manual")
 
 
 class Favicon(Base):
@@ -107,6 +109,8 @@ class Bookmark(Base):
     icon_hint: Mapped[str | None] = mapped_column(Text)
     site_checked_at: Mapped[datetime | None]
     check_enabled: Mapped[bool] = mapped_column(default=True, server_default="1")
+    # 서버의 접속은 막지만 직접 열어 보니 정상이라고 사용자가 알려 준 사이트
+    limited_ok: Mapped[bool] = mapped_column(default=False, server_default="0")
     is_favorite: Mapped[bool] = mapped_column(default=False)
     position: Mapped[int] = mapped_column(default=0)
     # 마지막 방문 시각과, 그때의 방문 점수. 하나하나의 방문 이력은 남기지 않는다.

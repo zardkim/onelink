@@ -23,7 +23,7 @@ const groups = computed(() => {
   <div v-if="groups.length" class="dock flex rounded-[22px] border border-white/30 p-1.5 md:p-2">
     <nav v-for="(g, n) in groups" :key="g.name" :aria-label="g.name" class="flex gap-1 md:gap-2" :class="{ 'ml-1.5 border-l border-white/40 pl-1.5 md:ml-2.5 md:pl-2.5': n }">
       <a
-        v-for="b in g.rows" :key="b.id" :href="b.url" :data-visit="b.id" :aria-label="b.title" target="_blank" rel="noopener noreferrer" draggable="false" class="site hold relative rounded-2xl"
+        v-for="b in g.rows" :key="b.id" :href="b.url" :data-visit="b.id" :aria-label="b.title" data-tip="" target="_blank" rel="noopener noreferrer" draggable="false" class="site hold relative rounded-2xl"
         v-on="holdMenu(t('{name} 메뉴', { name: b.title }), () => menu(b))"
       >
         <SiteTile :bookmark="b" small class="tile" />

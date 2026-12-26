@@ -1,7 +1,9 @@
-import { computed, reactive, shallowRef, watch } from 'vue';
-import { api, type Bookmark, type Category } from './api';
-import { t } from './i18n';
+import { computed, reactive, shallowRef, watch, type Component } from 'vue';
+import { Columns3, LayoutGrid, List } from '@lucide/vue';
+import { api, type Bookmark, type Category, type Sort } from './api';
+import { locale, t } from './i18n';
 import { reorder } from './ordering';
+import { fillIn, sorted } from './sorting';
 import { change, loadBoard, notify, store } from './store';
 import { toast } from './toast';
 
@@ -10,8 +12,11 @@ export const categories = computed(() => store.board?.categories.filter((c) => c
 export const byCategory = computed(() => {
   const groups = new Map<number, Bookmark[]>(categories.value.map((c) => [c.id, []]));
   for (const b of store.board?.bookmarks ?? []) groups.get(b.category_id)?.push(b);
+  for (const c of categories.value) groups.set(c.id, sorted(groups.get(c.id)!, c.sort, locale.value));
   return groups;
 });
+/** 예전에 저장해 둔 목록에는 정렬 값이 없다. */
+export const isManual = (c: Category) => (c.sort ?? 'manual') === 'manual';
 export const bookmarks = computed(() => (store.board?.bookmarks ?? []).filter((b) => byCategory.value.has(b.category_id)));
 /** 사이트가 접속을 막은 것(제한)은 실제로 열릴 수 있어 세지 않는다. */
 export const isBroken = (b: Bookmark) => b.state === 'down' || b.state === 'gone';
@@ -31,13 +36,28 @@ export function visit(id: number) {
   if (store.me?.track_visits && !store.offline) api('POST', `/bookmarks/${id}/visit`).catch(() => {});
 }
 
-export function orderBookmarks(categoryId: number, ids: number[]) {
+/** 정렬을 정해 둔 카테고리로 끌어 넣으면 카테고리만 옮긴다. 직접 정한 순서는 그대로 남는다. */
+export function orderBookmarks(categoryId: number, shown: number[]) {
+  const to = categories.value.find((c) => c.id === categoryId)!;
+  const before = byCategory.value.get(categoryId)!.map((b) => b.id);
+  if (!isManual(to)) {
+    const come = shown.find((id) => !before.includes(id));
+    return void (come && moveBookmark(come, to));
+  }
+  const ids = fillIn(shown, before);
   store.board!.bookmarks = reorder(store.board!.bookmarks, ids, (b) => ({ ...b, category_id: categoryId }));
   change('PUT', '/bookmarks/order', { category_id: categoryId, ids });
 }
 export function orderCategories(ids: number[]) {
   store.board!.categories = reorder(store.board!.categories, ids, (c) => c);
   change('PUT', '/categories/order', { space: store.space, ids });
+}
+export const SORTS: [Sort, string][] = [['manual', '직접 정한 순서'], ['name', '이름순'], ['newest', '최근 추가순'], ['visits', '자주 찾는 순']];
+/** 카테고리 하나 또는, 비워 두면 지금 공간 전체의 정렬을 바꾼다. */
+export function setSort(sort: Sort, category?: Category) {
+  for (const c of category ? [category] : categories.value) c.sort = sort;
+  if (category) change('PATCH', `/categories/${category.id}`, { sort });
+  else change('PUT', '/categories/sort', { space: store.space, sort });
 }
 export async function moveBookmark(id: number, to: Category) {
   const found = store.board!.bookmarks.find((b) => b.id === id);
@@ -52,6 +72,8 @@ export async function moveBookmark(id: number, to: Category) {
 }
 
 /** 기기마다 따로 기억하는 화면 모양. 저장소를 막아 둔 브라우저에서는 창을 닫을 때까지만 남는다. */
+export type Mode = 'icon' | 'list' | 'card';
+export const MODES: [Mode, string, Component][] = [['icon', '아이콘으로 보기', LayoutGrid], ['list', '목록으로 보기', List], ['card', '카드로 보기', Columns3]];
 const KEY = 'onelink.board';
 function saved(): { mode?: string; folded?: boolean; last?: Record<string, string> } {
   try {
@@ -62,7 +84,7 @@ function saved(): { mode?: string; folded?: boolean; last?: Record<string, strin
 }
 const before = saved();
 export const prefs = reactive({
-  mode: before.mode === 'list' ? 'list' : 'icon' as 'icon' | 'list',
+  mode: (before.mode === 'list' || before.mode === 'card' ? before.mode : 'icon') as Mode,
   folded: before.folded === true,
   /** 공간마다 마지막에 본 곳 */
   last: { ...before.last } as Record<string, string>,

@@ -1,23 +1,22 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue';
-import { AppWindow, Image, LayoutGrid, List, PanelLeft, Settings, TriangleAlert } from '@lucide/vue';
+import { AppWindow, Image, PanelLeft, Settings, TriangleAlert } from '@lucide/vue';
 import { useRouter } from 'vue-router';
 import { formatDate, t } from '../i18n';
 import type { Space } from '../api';
-import { prefs } from '../board';
+import { MODES, prefs } from '../board';
 import { menu, openMenu, type MenuItem } from '../menu';
 import { notify, saveMe, store } from '../store';
 import BrandMark from './BrandMark.vue';
 import ProfileMark from './ProfileMark.vue';
 
-const props = defineProps<{ broken: number; tools: () => MenuItem[] }>();
+const props = defineProps<{ /** 북마크 화면인지. 다른 화면에서는 보기 방식을 바꿔도 보이는 것이 없다 */ board?: boolean; broken: number; tools: () => MenuItem[] }>();
 const emit = defineEmits<{ space: [space: Space] }>();
 const router = useRouter();
 
 const look = (): MenuItem[] => [
-  { label: t('아이콘으로 보기'), icon: LayoutGrid, run: () => (prefs.mode = 'icon') },
-  { label: t('목록으로 보기'), icon: List, run: () => (prefs.mode = 'list') },
-  { label: prefs.folded ? t('사이드바 펼치기') : t('사이드바 접기'), icon: PanelLeft, run: () => (prefs.folded = !prefs.folded) },
+  ...(!props.board ? [] : MODES.map(([mode, label, icon]) => ({ label: t(label), icon, checked: prefs.mode === mode, run: () => (prefs.mode = mode) }))),
+  ...(!props.board ? [] : [{ label: prefs.folded ? t('사이드바 펼치기') : t('사이드바 접기'), icon: PanelLeft, run: () => (prefs.folded = !prefs.folded) }]),
   { label: t('배경 바꾸기'), icon: Image, run: () => void router.push('/settings/display') },
   { label: t('기본형으로 바꾸기'), icon: AppWindow, run: () => void saveMe({ layout: 'basic' }).catch(notify) },
 ];
@@ -42,15 +41,15 @@ onBeforeUnmount(() => clearTimeout(timer));
 
 <template>
   <header class="glass flex flex-none items-center gap-1 px-4 text-[15px] font-medium text-white">
-    <h1 class="mr-2 [&_svg]:h-[18px] [&_svg]:text-white [&>span]:text-base"><BrandMark /></h1>
+    <component :is="board ? 'h1' : 'p'" class="mr-2 [&_svg]:h-[18px] [&_svg]:text-white [&_span]:text-base"><RouterLink to="/" class="entry -ml-2 px-2!" :data-tip="board ? undefined : t('북마크로 돌아가기')"><BrandMark /></RouterLink></component>
     <div v-if="store.me?.work_enabled" role="group" :aria-label="t('공간')" class="flex">
       <button v-for="[id, name] in [['personal', t('개인')], ['work', t('업무')]] as const" :key="id" type="button" :aria-pressed="store.space === id" class="entry aria-pressed:bg-white/22 aria-pressed:font-bold" @click="emit('space', id)">{{ name }}</button>
     </div>
     <button v-for="d in drops" :key="d.name" type="button" class="entry" aria-haspopup="menu" :aria-expanded="menu?.label === t(d.name)" @click="opened($event, t(d.name), d.items())">{{ t(d.name) }}</button>
     <div class="ml-auto flex items-center gap-1">
-      <RouterLink v-if="broken" to="/broken" class="entry gap-1.5" :title="t('열리지 않는 사이트')" :aria-label="`${t('열리지 않는 사이트')} ${broken}`"><TriangleAlert class="size-[18px]" />{{ broken }}</RouterLink>
-      <RouterLink to="/settings" class="entry" :aria-label="t('설정')" :title="t('설정')"><Settings class="size-[18px]" /></RouterLink>
-      <button type="button" class="entry" popovertarget="profile" aria-haspopup="dialog" :aria-label="t('프로필')" :title="t('프로필')"><ProfileMark class="size-6! text-xs!" /></button>
+      <RouterLink v-if="broken" to="/broken" class="entry gap-1.5" :aria-label="`${t('열리지 않는 사이트')} ${broken}`"><TriangleAlert class="size-[18px]" />{{ broken }}</RouterLink>
+      <RouterLink to="/settings" class="entry" :aria-label="t('설정')"><Settings class="size-[18px]" /></RouterLink>
+      <button type="button" class="entry" popovertarget="profile" aria-haspopup="dialog" :aria-label="t('프로필')"><ProfileMark class="size-6! text-xs!" /></button>
       <time :datetime="now" class="ml-2 whitespace-nowrap tabular-nums max-lg:hidden">{{ formatDate(now, { month: 'short', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' }) }}</time>
     </div>
   </header>

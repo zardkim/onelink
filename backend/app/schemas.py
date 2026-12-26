@@ -101,6 +101,9 @@ class BackupStatus(BaseModel):
     error: str
 
 
+Sort = Literal["manual", "name", "newest", "visits"]
+
+
 class CategoryCreate(In):
     name: CategoryName
     color: Color
@@ -112,11 +115,17 @@ class CategoryUpdate(In):
     color: Color | None = None
     space: Space | None = None
     is_collapsed: bool | None = None
+    sort: Sort | None = None
 
 
 class CategoryOrder(In):
     space: Space
     ids: list[int]
+
+
+class CategorySort(In):
+    space: Space
+    sort: Sort
 
 
 class CategoryOut(Out):
@@ -125,6 +134,7 @@ class CategoryOut(Out):
     name: str
     color: str
     is_collapsed: bool
+    sort: Sort
 
 
 class BookmarkCreate(In):
@@ -266,6 +276,7 @@ class BookmarkUpdate(In):
     title: Title | None = None
     is_favorite: bool | None = None
     check_enabled: bool | None = None
+    limited_ok: bool | None = None
 
 
 class BookmarkOrder(In):
@@ -283,6 +294,8 @@ class BookmarkOut(BaseModel):
     pending: bool
     check_enabled: bool
     state: Literal["ok", "limited", "gone", "down", "unknown"]
+    # 제한된 사이트지만 사용자가 정상이라고 확인해 state가 ok로 나간다
+    confirmed: bool
     reason: str
     # 한 번 실패해 잠시 뒤 다시 확인할 예정
     retrying: bool

@@ -1,3 +1,4 @@
+from concurrent.futures import wait
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Cookie, HTTPException, Request, Response
@@ -11,6 +12,7 @@ from ..models import Bookmark, Category, Favicon, SiteCheck, User
 from ..urls import InvalidUrl, clean, normalize, variants
 
 router = APIRouter()
+ICON_WAIT = 5
 
 
 # --- 소유자 확인: 남의 항목은 없는 것과 똑같이 404로 답한다. ---
@@ -53,11 +55,13 @@ def _categories(db, user: User) -> list[Category]:
 
 def _out(b: Bookmark, digest: str | None, check: SiteCheck | None) -> schemas.BookmarkOut:
     check = check if b.check_enabled else None
+    confirmed = bool(check and check.state == "limited" and b.limited_ok)
+    state = "ok" if confirmed else check.state if check else "unknown"
     return schemas.BookmarkOut(
         id=b.id, category_id=b.category_id, title=b.title, url=b.url, is_favorite=b.is_favorite,
         icon=f"/api/v1/favicons/{digest}.png" if digest else None, pending=b.site_checked_at is None,
-        check_enabled=b.check_enabled, state=check.state if check else "unknown",
-        reason=i18n.t(check.reason) if check else "", retrying=bool(check and check.fail_count == 1), checked_at=check.checked_at if check else None,
+        check_enabled=b.check_enabled, state=state, confirmed=confirmed,
+        reason=i18n.t(check.reason) if check and not confirmed else "", retrying=bool(check and check.fail_count == 1), checked_at=check.checked_at if check else None,
         last_visited_at=b.last_visited_at, visits=round(visits.score(b, utcnow()), 4),
     )
 
@@ -105,6 +109,14 @@ def order_categories(body: schemas.CategoryOrder, user: CurrentUser, db: DB):
     # 다른 기기에서 막 추가한 항목이 목록에 없어도 뒤에 그대로 남긴다.
     for position, id_ in enumerate([*body.ids, *(i for i in rows if i not in body.ids)]):
         rows[id_].position = position
+    db.commit()
+
+
+@router.put("/categories/sort", status_code=204)
+def sort_categories(body: schemas.CategorySort, user: CurrentUser, db: DB):
+    """한 공간의 모든 카테고리를 같은 방식으로 정렬한다."""
+    _check_space(user, body.space)
+    db.execute(update(Category).where(Category.user_id == user.id, Category.space == body.space).values(sort=body.sort))
     db.commit()
 
 
@@ -213,10 +225,13 @@ def update_bookmark(bookmark_id: int, body: schemas.BookmarkUpdate, user: Curren
         row.is_favorite = body.is_favorite
     if body.check_enabled is not None:
         row.check_enabled = body.check_enabled
+    if body.limited_ok is not None:
+        row.limited_ok = body.limited_ok
     changed = body.url is not None and body.url != row.url
     if changed:
         row.url, row.normalized_url = body.url, normalize(body.url)
         row.favicon_id = row.site_checked_at = row.icon_hint = None
+        row.limited_ok = False
     if body.title:
         row.title, row.title_auto = body.title, False
     elif body.title == "":
@@ -263,12 +278,18 @@ def forget_visits(user: CurrentUser, db: DB):
 
 @router.post("/bookmarks/{bookmark_id}/check", response_model=schemas.BookmarkOut)
 def check_bookmark(bookmark_id: int, user: CurrentUser, db: DB):
+    """접속해 보면서 아이콘도 새로 가져온다. 아이콘이 늦으면 pending으로 답하고 뒤에서 마친다."""
     row = _bookmark(db, user, bookmark_id)
     if not row.check_enabled:
         raise HTTPException(409, "검사에서 제외한 사이트입니다.")
     check_limit.hit(str(user.id))
+    row.site_checked_at = None
     db.commit()  # 접속을 기다리는 동안 DB 연결을 붙잡지 않는다
+    icon = favicons.enqueue(row.id)
     status.check_now(row.url)
+    if icon:
+        wait([icon], timeout=ICON_WAIT)
+    db.refresh(row)
     return _one(db, row)
 
 

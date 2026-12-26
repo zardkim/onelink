@@ -3,9 +3,9 @@ import { Check, Trash2 } from '@lucide/vue';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { formatDate, t } from '../i18n';
 import { api, type Bookmark, type DuplicateGroup } from '../api';
+import PageFrame from '../components/PageFrame.vue';
 import SiteIcon from '../components/SiteIcon.vue';
 import SpaceChips from '../components/SpaceChips.vue';
-import TidyHeader from '../components/TidyHeader.vue';
 import { loadBoard, notify, store } from '../store';
 import { toast } from '../toast';
 
@@ -56,7 +56,7 @@ const keepAll = (g: Group) =>
 </script>
 
 <template>
-  <TidyHeader />
+  <PageFrame>
   <main v-if="groups" class="mx-auto flex max-w-[1100px] flex-col gap-4 px-4 pt-8 pb-24 text-base md:px-6">
     <h1 class="text-3xl">{{ t('중복 점검') }}</h1>
     <SpaceChips />
@@ -82,9 +82,10 @@ const keepAll = (g: Group) =>
         </li>
       </ul>
       <div class="flex flex-wrap gap-2 border-t border-line bg-soft px-4 py-3 md:px-5">
-        <button type="button" class="btn btn-main" :disabled="busy" @click="merge(g, g.chosen!)"><Trash2 />{{ t('나머지 {count}개 삭제', { count: g.rows.length - 1 }) }}</button>
-        <button type="button" class="btn" :disabled="busy" @click="keepAll(g)"><Check />{{ t('모두 유지') }}</button>
+        <button type="button" class="btn btn-main" :data-tip="t('고른 북마크만 남기고 지웁니다.')" :disabled="busy" @click="merge(g, g.chosen!)"><Trash2 />{{ t('나머지 {count}개 삭제', { count: g.rows.length - 1 }) }}</button>
+        <button type="button" class="btn" :data-tip="t('지우지 않고, 이 묶음을 다시 알리지 않습니다.')" :disabled="busy" @click="keepAll(g)"><Check />{{ t('모두 유지') }}</button>
       </div>
     </section>
   </main>
+  </PageFrame>
 </template>

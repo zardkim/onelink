@@ -1,6 +1,8 @@
 import type { Component } from 'vue';
+import type { Router } from 'vue-router';
 import { Activity, CopyCheck, Sparkles } from '@lucide/vue';
 import { t } from './i18n';
+import type { MenuItem } from './menu';
 
 export type Entry = [to: string, name: string, icon: Component];
 
@@ -10,3 +12,4 @@ export const tools = (): Entry[] => [
   ['/duplicates', t('중복 점검'), CopyCheck],
   ['/organize', t('AI 분류'), Sparkles],
 ];
+export const toolMenu = (router: Router) => (): MenuItem[] => tools().map(([to, label, icon]) => ({ label, icon, run: () => void router.push(to) }));

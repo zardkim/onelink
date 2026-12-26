@@ -1,7 +1,15 @@
 import { shallowRef, type Component } from 'vue';
 import { store } from './store';
 
-export interface MenuItem { label: string; icon: Component; run: () => void; bad?: boolean }
+export interface MenuItem {
+  label: string; icon: Component; bad?: boolean;
+  run?: () => void;
+  /** 누르면 같은 자리에 이어서 열리는 메뉴 */
+  more?: () => MenuItem[];
+  /** 여럿 중 하나를 고르는 항목에서 지금 고른 것인지 */
+  checked?: boolean;
+  tip?: string;
+}
 interface Point { x: number; y: number }
 interface OpenMenu { label: string; items: MenuItem[]; at: DOMRect | Point; source: HTMLElement }
 

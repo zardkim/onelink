@@ -1,0 +1,50 @@
+import { ref } from 'vue';
+import { Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CircleCheck, CircleHelp, Copy, ExternalLink, Eye, EyeOff, FolderInput, History, Pencil, Star, StarOff, Trash2 } from '@lucide/vue';
+import type { Bookmark, Category } from './api';
+import { prefs, visit } from './board';
+import { copy } from './copy';
+import { t } from './i18n';
+import type { MenuItem } from './menu';
+import { change, checkSite, store } from './store';
+import { toast } from './toast';
+
+export type Dialog =
+  | { kind: 'add' }
+  | { kind: 'edit' | 'remove' | 'move'; bookmark: Bookmark }
+  | { kind: 'category' | 'delete-category'; category: Category };
+/** 메뉴에서 연 대화상자. BoardDialogs가 그린다. */
+export const dialog = ref<Dialog | null>(null);
+
+const flag = (b: Bookmark, changes: Partial<Bookmark> & { limited_ok?: boolean }) => () => change('PATCH', `/bookmarks/${b.id}`, changes);
+/** extra는 이동 항목 뒤에 붙는다. */
+export function bookmarkMenu(b: Bookmark, move?: (by: -1 | 1) => void, extra: MenuItem[] = []): MenuItem[] {
+  const icons = prefs.mode === 'icon';
+  return [
+    { label: t('새 탭에서 열기'), icon: ExternalLink, run: () => (visit(b.id), window.open(b.url, '_blank', 'noopener,noreferrer')) },
+    { label: t('주소 복사'), icon: Copy, run: () => copy(b.url).then((ok) => (ok ? toast(t('주소를 복사했습니다.')) : toast(t('복사하지 못했습니다.'), 'bad'))) },
+    { label: t('수정'), icon: Pencil, run: () => (dialog.value = { kind: 'edit', bookmark: b }) },
+    { label: b.is_favorite ? t('즐겨찾기에서 빼기') : t('즐겨찾기에 추가'), icon: b.is_favorite ? StarOff : Star, run: flag(b, { is_favorite: !b.is_favorite }) },
+    { label: t('카테고리 이동'), icon: FolderInput, run: () => (dialog.value = { kind: 'move', bookmark: b }) },
+    ...(move ? [
+      { label: icons ? t('앞으로 이동') : t('위로 이동'), icon: icons ? ArrowLeft : ArrowUp, run: () => move(-1) },
+      { label: icons ? t('뒤로 이동') : t('아래로 이동'), icon: icons ? ArrowRight : ArrowDown, run: () => move(1) },
+      ...extra,
+    ] : []),
+    ...(b.check_enabled ? [{ label: t('접속 확인'), icon: Activity, tip: t('사이트가 열리는지 확인하고 아이콘도 새로 가져옵니다.'), run: () => checkSite(b) }] : []),
+    ...(b.state === 'limited' ? [{ label: t('정상으로 바꾸기'), icon: CircleCheck, tip: t('직접 열어 보니 정상이면 누르세요. 물음표가 사라지고, 나중에 장애가 나면 다시 알려 줍니다.'), run: flag(b, { limited_ok: true }) }] : []),
+    ...(b.confirmed ? [{ label: t('정상으로 바꾼 것 취소'), icon: CircleHelp, run: flag(b, { limited_ok: false }) }] : []),
+    { label: b.check_enabled ? t('접속 확인에서 제외') : t('접속 확인에 포함'), icon: b.check_enabled ? EyeOff : Eye, run: flag(b, { check_enabled: !b.check_enabled }) },
+    { label: t('삭제'), icon: Trash2, bad: true, run: () => (dialog.value = { kind: 'remove', bookmark: b }) },
+  ];
+}
+/** Dock과 자주 찾는·최근 방문 목록의 메뉴 */
+export const siteMenu = (b: Bookmark): MenuItem[] => [
+  ...bookmarkMenu(b).slice(0, -1),
+  ...(store.me?.track_visits && b.last_visited_at ? [{ label: t('방문 기록에서 지우기'), icon: History, run: () => change('DELETE', `/bookmarks/${b.id}/visit`) }] : []),
+  ...bookmarkMenu(b).slice(-1),
+];
+/** 링크를 누르거나 가운데 단추로 열면 기록한다. */
+export function opened(event: MouseEvent) {
+  const link = (event.target as HTMLElement).closest<HTMLElement>('[data-visit]');
+  if (link && event.button < 2 && !event.defaultPrevented) visit(Number(link.dataset.visit));
+}

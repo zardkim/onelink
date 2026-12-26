@@ -1,6 +1,7 @@
 import socket
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -13,6 +14,7 @@ from app.models import Bookmark, SiteCheck, User
 from app.safe_http import FetchError, fetch
 
 from test_board import V, cat, mark
+from test_wallpaper import picture
 
 seen: list[tuple[str, str]] = []
 
@@ -273,3 +275,31 @@ def test_single_failure_is_recorded_when_others_answer(admin, site, cut):
     cut.add("a.example")
     status.sweep()
     assert fails() == {"a.example": ("ok", 1), "b.example": ("ok", 0)}
+
+
+def test_check_also_refreshes_the_icon(admin, site, monkeypatch):
+    b = mark(admin, cat(admin), site("/"))
+    png = picture((16, 16), "PNG")
+    monkeypatch.setattr(favicons, "look_up", lambda *_: ("", png))
+    with ThreadPoolExecutor(1) as pool:
+        monkeypatch.setattr(favicons, "enqueue", lambda id_: pool.submit(favicons.refresh, id_))
+        got = admin.post(f"{V}/bookmarks/{b}/check").json()
+    assert got["state"] == "ok" and not got["pending"]
+    assert admin.get(got["icon"]).status_code == 200
+
+
+def test_user_confirms_a_limited_site(admin, other, site):
+    b = mark(admin, cat(admin), site("/code/403"))
+    got = admin.post(f"{V}/bookmarks/{b}/check").json()
+    assert (got["state"], got["confirmed"]) == ("limited", False)
+    assert other.patch(f"{V}/bookmarks/{b}", json={"limited_ok": True}).status_code == 404
+    got = admin.patch(f"{V}/bookmarks/{b}", json={"limited_ok": True}).json()
+    assert (got["state"], got["confirmed"], got["reason"]) == ("ok", True, "")
+    assert admin.post(f"{V}/bookmarks/{b}/check").json()["confirmed"]  # 다시 확인해도 그대로다
+    # 장애나 없어진 페이지는 가리지 않는다
+    with SessionLocal() as db:
+        db.get(SiteCheck, site("/code/403")).state = "down"
+        db.commit()
+    assert (rows(admin)["code/403"]["state"], rows(admin)["code/403"]["confirmed"]) == ("down", False)
+    assert not admin.patch(f"{V}/bookmarks/{b}", json={"url": site("/code/401")}).json()["confirmed"]
+    assert admin.post(f"{V}/bookmarks/{b}/check").json()["state"] == "limited"

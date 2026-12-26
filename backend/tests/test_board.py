@@ -108,3 +108,15 @@ def test_favicon_is_only_for_owner(admin, other):
     icon = admin.get(f"{V}/board").json()["bookmarks"][0]["icon"]
     assert admin.get(icon).content == b"png-bytes"
     assert other.get(icon).status_code == 404
+
+
+def test_category_sort(admin, other):
+    one, two, theirs = cat(admin, "하나"), cat(admin, "둘"), cat(other)
+    sorts = lambda c: {x["id"]: x["sort"] for x in c.get(f"{V}/board").json()["categories"]}  # noqa: E731
+    assert sorts(admin) == {one: "manual", two: "manual"}
+    assert admin.patch(f"{V}/categories/{one}", json={"sort": "name"}).json()["sort"] == "name"
+    assert admin.patch(f"{V}/categories/{one}", json={"sort": "color"}).status_code == 422
+    assert other.patch(f"{V}/categories/{one}", json={"sort": "name"}).status_code == 404
+    assert admin.put(f"{V}/categories/sort", json={"space": "personal", "sort": "visits"}).status_code == 204
+    assert sorts(admin) == {one: "visits", two: "visits"} and sorts(other) == {theirs: "manual"}
+    assert admin.put(f"{V}/categories/sort", json={"space": "work", "sort": "name"}).status_code == 403

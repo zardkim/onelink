@@ -1,5 +1,5 @@
 import Sortable from 'sortablejs';
-import { onBeforeUnmount, onMounted, shallowRef, watch, type Ref } from 'vue';
+import { onBeforeUnmount, shallowRef, watch, type Ref } from 'vue';
 
 const idsOf = (el: HTMLElement) => [...el.children].map((c) => Number((c as HTMLElement).dataset.id)).filter(Boolean);
 
@@ -18,15 +18,20 @@ export function takeDragged() {
 export function useSortable(
   el: Ref<HTMLElement | null>,
   enabled: () => boolean,
-  options: { group: string; handle?: string; touchHandle: string },
+  options: { group: string; handle?: string; touchHandle: string; /** 목록 안에서 순서를 바꿀 수 있는지 */ sorting?: () => boolean; /** 다른 목록에서 받지 않는다 */ closed?: boolean },
   done: (target: HTMLElement, ids: number[]) => void,
 ) {
   let sortable: Sortable | undefined;
-  const { touchHandle, ...rest } = options;
-  onMounted(() => {
-    if (!el.value) return;
-    sortable = Sortable.create(el.value, {
+  const { touchHandle, sorting = () => true, closed, group, ...rest } = options;
+  // 목록이 나중에 생기거나 사라질 수 있다.
+  watch(el, (now) => {
+    sortable?.destroy();
+    sortable = undefined;
+    if (!now) return;
+    sortable = Sortable.create(now, {
       ...rest,
+      group: closed ? { name: group, put: false } : group,
+      sort: sorting(),
       ...(touch && { handle: touchHandle }),
       animation: 120,
       ghostClass: 'dragging',
@@ -43,7 +48,8 @@ export function useSortable(
         if (from !== to || before !== idsOf(from).join()) done(to, ids);
       },
     });
-  });
+  }, { immediate: true, flush: 'post' });
   watch(enabled, (on) => sortable?.option('disabled', !on));
+  watch(sorting, (on) => sortable?.option('sort', on));
   onBeforeUnmount(() => sortable?.destroy());
 }

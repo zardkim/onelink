@@ -5,7 +5,7 @@ import io
 import logging
 import re
 import warnings
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
@@ -180,8 +180,8 @@ def refresh(bookmark_id: int) -> None:
         log.exception("사이트 정보를 처리하지 못함 (북마크 %s)", bookmark_id)
 
 
-def enqueue(bookmark_id: int) -> None:
-    _pool.submit(refresh, bookmark_id)
+def enqueue(bookmark_id: int) -> Future:
+    return _pool.submit(refresh, bookmark_id)
 
 
 def resume() -> None:

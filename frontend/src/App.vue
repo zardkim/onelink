@@ -3,6 +3,7 @@ import { locale, t } from './i18n';
 import BrandMark from './components/BrandMark.vue';
 import ConnectionBanner from './components/ConnectionBanner.vue';
 import MenuHost from './components/MenuHost.vue';
+import TipHost from './components/TipHost.vue';
 import ToastStack from './components/ToastStack.vue';
 import { store } from './store';
 
@@ -25,4 +26,5 @@ const reload = () => location.reload();
   </template>
   <MenuHost />
   <ToastStack />
+  <TipHost />
 </template>
