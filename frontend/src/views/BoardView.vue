@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Activity, ArrowDown, ArrowDownWideNarrow, ArrowUp, Briefcase, ChartNoAxesColumn, ChevronDown, Clock, GripVertical, Menu, PanelLeft, Pencil, Plus, Settings, Trash2, TriangleAlert, User, Wrench } from '@lucide/vue';
+import { Activity, ArrowDown, ArrowDownWideNarrow, ArrowUp, Briefcase, ChartNoAxesColumn, ChevronDown, Clock, GripVertical, Pencil, Plus, Settings, Star, Trash2, TriangleAlert, User, Wrench } from '@lucide/vue';
 import { textOn } from '../color';
 import { dropped, fitting, inColumns } from '../columns';
 import { t } from '../i18n';
@@ -17,7 +17,6 @@ import PaneHead from '../components/PaneHead.vue';
 import ProfileMark from '../components/ProfileMark.vue';
 import ProfilePanel from '../components/ProfilePanel.vue';
 import SearchBox from '../components/SearchBox.vue';
-import SideBar from '../components/SideBar.vue';
 import SiteList from '../components/SiteList.vue';
 import SitesPanel from '../components/SitesPanel.vue';
 import { backdrop, frame, shape } from '../desk';
@@ -30,18 +29,13 @@ import { toolMenu } from '../tools';
 
 const query = ref('');
 const arranging = ref(false);
-const drawer = ref(false);
 const search = ref<InstanceType<typeof SearchBox> | null>(null);
 const pane = ref<HTMLElement | null>(null);
-const side = ref<InstanceType<typeof SideBar> | null>(null);
 const route = useRoute();
 const router = useRouter();
 
-/** 지금 보는 곳. 첫 화면('/')에서는 마지막에 본 곳을 연다. */
-const current = computed(() => {
-  const at = route.path === '/' ? prefs.last[store.space] ?? '/all' : route.path;
-  return /^\/(all|favorites|broken)$/.test(at) || categories.value.some((c) => at === `/c/${c.id}`) ? at : '/all';
-});
+/** 지금 보는 곳. 카테고리 하나를 보는 주소(/c/번호)는 메뉴에 없지만 저장해 둔 주소로는 열린다. */
+const current = computed(() => (/^\/(favorites|broken)$/.test(route.path) || categories.value.some((c) => route.path === `/c/${c.id}`) ? route.path : '/all'));
 const category = computed(() => categories.value.find((c) => current.value === `/c/${c.id}`));
 // 다른 공간의 카테고리 주소로 들어오면 그 공간으로 바꾼다.
 watch(() => [route.path, store.board], () => {
@@ -49,17 +43,12 @@ watch(() => [route.path, store.board], () => {
   if (wanted) store.space = wanted.space;
 }, { immediate: true, flush: 'sync' });
 watch(() => route.path, () => {
-  drawer.value = false;
   query.value = '';
   nextTick(() => (pane.value?.scrollTo(0, 0), scrollTo(0, 0))); // 휴대폰은 화면 전체가 움직인다
 });
-watch([current, () => !!store.board], () => {
-  if (!store.board) return;
-  prefs.last[store.space] = current.value;
-  // 새 북마크는 보고 있는 카테고리에 먼저 담는다.
-  if (category.value) sessionStorage.setItem(`onelink.category.${store.space}`, String(category.value.id));
-}, { immediate: true });
-/** 주소를 먼저 비워야 지금 카테고리가 새 공간의 '마지막에 본 곳'을 지우지 않는다. */
+// 새 북마크는 보고 있는 카테고리에 먼저 담는다.
+watch(category, (c) => c && sessionStorage.setItem(`onelink.category.${store.space}`, String(c.id)), { immediate: true });
+/** 카테고리 주소에 있으면 그 카테고리의 공간으로 되돌아가므로 주소를 먼저 비운다. */
 async function setSpace(space: Space) {
   await router.push('/');
   store.space = space;
@@ -93,7 +82,6 @@ const rowsIn = ({ c, rows }: { c: Category; rows: Bookmark[] }) => {
 };
 const width = ref(0);
 const columns = computed(() => (cards.value ? inColumns(groups.value, fitting(prefs.columns, width.value), rowsIn) : [groups.value]));
-/** 순서는 사이드바의 카테고리와 함께 쓴다. */
 const movable = computed(() => cards.value && everything.value && ordering.value && !touch);
 function dropCard(id: number, column: HTMLElement, index: number) {
   const moving = groups.value.find((g) => g.c.id === id)!;
@@ -107,12 +95,12 @@ const brokenHere = computed(() => (current.value === '/broken' && !searching.val
 const scope = computed(() => (searching.value ? null : category.value ? category.value.id : everything.value ? 0 : null));
 
 const head = computed(() => ({
-  title: view.value.title, count: view.value.rows.length, broken: brokenHere.value, scope: scope.value,
+  title: view.value.title, back: !searching.value && current.value !== '/all', count: view.value.rows.length, broken: brokenHere.value, scope: scope.value,
   details: current.value === '/broken' && !searching.value, category: searching.value ? undefined : category.value,
 }));
 
 const ordering = computed(() => !searching.value && !store.offline && (!touch || arranging.value));
-const arrange = (withDrawer: boolean): MenuItem[] => (touch ? [{ label: t('순서 편집'), icon: GripVertical, run: () => ((arranging.value = true), (drawer.value = withDrawer)) }] : []);
+const arrange = (): MenuItem[] => (touch ? [{ label: t('순서 편집'), icon: GripVertical, run: () => (arranging.value = true) }] : []);
 
 const sorts = (c?: Category): MenuItem[] => {
   const now = c ? [c] : categories.value;
@@ -120,7 +108,7 @@ const sorts = (c?: Category): MenuItem[] => {
 };
 const sortName = (c: Category) => (isManual(c) ? '' : t(SORTS.find(([id]) => id === c.sort)![1]));
 
-const rowMenu = (b: Bookmark, move?: (by: -1 | 1) => void) => bookmarkMenu(b, move, arrange(false));
+const rowMenu = (b: Bookmark, move?: (by: -1 | 1) => void) => bookmarkMenu(b, move, arrange());
 function categoryMenu(c: Category): MenuItem[] {
   const move = (by: -1 | 1) => orderCategories(shift(categories.value.map((x) => x.id), c.id, by));
   return [
@@ -129,7 +117,6 @@ function categoryMenu(c: Category): MenuItem[] {
     { label: t('수정'), icon: Pencil, run: () => (dialog.value = { kind: 'category', category: c }) },
     { label: t('위로 이동'), icon: ArrowUp, run: () => move(-1) },
     { label: t('아래로 이동'), icon: ArrowDown, run: () => move(1) },
-    ...arrange(true),
     { label: t('삭제'), icon: Trash2, bad: true, run: () => (dialog.value = { kind: 'delete-category', category: c }) },
   ];
 }
@@ -140,22 +127,11 @@ function toggle(c: Category) {
   if (!store.offline) change('PATCH', `/categories/${c.id}`, { is_collapsed: c.is_collapsed });
 }
 
-
-function openDrawer() {
-  drawer.value = true;
-  nextTick(() => (side.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>('[aria-current]')?.focus());
-}
 function shortcut(event: KeyboardEvent) {
   const typing = (event.target as HTMLElement).closest('input, textarea, select, dialog');
-  if (event.key === 'Escape') drawer.value = false;
-  if (typing) return;
-  if (event.key === '/' && !event.ctrlKey && !event.metaKey) {
-    event.preventDefault();
-    search.value?.focus();
-  } else if (event.code === 'KeyB' && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
-    event.preventDefault();
-    prefs.folded = !prefs.folded;
-  }
+  if (typing || event.key !== '/' || event.ctrlKey || event.metaKey) return;
+  event.preventDefault();
+  search.value?.focus();
 }
 onMounted(() => {
   watcher.observe(pane.value!);
@@ -170,24 +146,23 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="shell" :class="{ isolate: shape !== 'basic' }" @click="opened" @auxclick="opened">
-  <div v-if="shape !== 'basic'" aria-hidden="true" class="backdrop" :style="{ backgroundImage: backdrop(store.me) }" />
+  <div class="shell" :class="{ isolate: shape !== 'low' }" @click="opened" @auxclick="opened">
+  <div v-if="shape !== 'low'" aria-hidden="true" class="backdrop" :style="{ backgroundImage: backdrop(store.me) }" />
   <MenuBar v-if="shape === 'desk'" board :broken="broken.length" :tools="toolMenu(router)" @space="setSpace" />
-  <header v-else :inert="drawer" class="bar flex flex-wrap items-center gap-x-2 gap-y-2.5 px-4 py-3 md:gap-x-3 md:px-6 lg:gap-x-5 lg:px-8" :class="{ glass: shape === 'phone' }">
-    <button v-if="categories.length" type="button" class="icon-btn -mx-2 max-md:hidden" :aria-label="prefs.folded ? t('사이드바 펼치기') : t('사이드바 접기')" :aria-expanded="!prefs.folded" :data-tip="`${prefs.folded ? t('사이드바 펼치기') : t('사이드바 접기')} (Ctrl+B)`" @click="prefs.folded = !prefs.folded"><PanelLeft class="size-5" /></button>
+  <header v-else class="bar flex flex-wrap items-center gap-x-2 gap-y-2.5 px-4 py-3 md:gap-x-3 md:px-6 lg:gap-x-5 lg:px-8" :class="{ glass: shape === 'phone' }">
     <!-- 좁은 화면에 공간 전환까지 있으면 이름은 감추고 표시만 남긴다. -->
-    <h1 :class="{ 'max-lg:[&>span]:gap-0 max-lg:[&>span]:text-[0px]': store.me?.work_enabled }"><BrandMark /></h1>
+    <h1 :class="{ 'max-lg:[&_span]:gap-0 max-lg:[&_span]:text-[0px]': store.me?.work_enabled }"><RouterLink to="/" class="flex min-h-11 items-center"><BrandMark /></RouterLink></h1>
     <div v-if="store.me?.work_enabled" role="group" :aria-label="t('공간')" class="flex gap-1 rounded-[10px] bg-soft p-[3px]">
       <button v-for="[id, name, icon] in [['personal', t('개인'), User], ['work', t('업무'), Briefcase]] as const" :key="id" type="button" :aria-pressed="store.space === id" class="flex min-h-[38px] items-center gap-1.5 rounded-lg px-2 sm:px-3 lg:px-4 pointer-coarse:min-h-11 text-sm font-semibold aria-pressed:bg-white aria-pressed:text-[#17181c]" @click="setSpace(id)"><component :is="icon" class="size-4 max-lg:hidden" />{{ name }}</button>
     </div>
     <div class="flex items-center gap-2 max-md:order-1 max-md:w-full md:mx-auto md:min-w-[130px] md:max-w-[480px] md:flex-1">
-      <button v-if="categories.length" type="button" class="icon-btn relative -ml-2 md:hidden" :aria-label="t('카테고리 열기')" @click="openDrawer"><Menu class="size-6" /><span v-if="broken.length" class="absolute top-1.5 right-1 size-2.5 rounded-full bg-[#ff6b5e] ring-2 ring-white" /></button>
+      <RouterLink to="/favorites" class="icon-btn -ml-2 aria-[current=page]:bg-white/22" :aria-label="t('즐겨찾기')"><Star class="size-[22px]" /></RouterLink>
       <SearchBox ref="search" v-model="query" class="h-[46px] flex-1 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white" />
     </div>
     <!-- 연결이 끊겨도 자리를 지킨다. 누르면 연결된 뒤에 쓸 수 있다고 안내한다. -->
     <div class="flex items-center gap-2 max-md:-mr-2.5 max-md:ml-auto max-md:gap-0 max-md:*:w-10">
       <button v-if="!store.offline" type="button" class="icon-btn bg-white! text-[#17181c] max-md:hidden" :aria-label="t('추가')" @click="dialog = { kind: 'add' }"><Plus class="size-[22px]" /></button>
-      <template v-if="shape === 'basic'">
+      <template v-if="shape === 'low'">
         <button type="button" class="icon-btn" popovertarget="frequent" aria-haspopup="dialog" :aria-label="t('자주 찾는')"><ChartNoAxesColumn class="size-5" /></button>
         <button type="button" class="icon-btn" popovertarget="recent" aria-haspopup="dialog" :aria-label="t('최근 방문')"><Clock class="size-5" /></button>
       </template>
@@ -200,27 +175,18 @@ onBeforeUnmount(() => {
   </header>
 
   <ProfilePanel />
-  <template v-if="shape === 'basic'">
+  <template v-if="shape === 'low'">
     <SitesPanel id="frequent" :title="t('자주 찾는')" :rows="frequent" :menu="siteMenu" :empty="t('두 번 이상 연 곳과 즐겨찾기가 여기에 나옵니다.')" />
     <SitesPanel id="recent" :title="t('최근 방문')" :rows="recent" :menu="siteMenu" :empty="store.me?.track_visits ? t('북마크를 열면 여기에 나옵니다.') : t('방문 기록이 꺼져 있습니다. 설정의 북마크에서 켤 수 있습니다.')" />
   </template>
 
-  <div :class="shape === 'basic' ? 'contents' : frame">
-  <div v-if="shape === 'desk'" class="flex flex-none items-center gap-3 border-b border-line bg-bg py-2 pr-3 pl-2">
-    <button v-if="categories.length" type="button" class="icon-btn size-10!" :aria-label="prefs.folded ? t('사이드바 펼치기') : t('사이드바 접기')" :aria-expanded="!prefs.folded" :data-tip="`${prefs.folded ? t('사이드바 펼치기') : t('사이드바 접기')} (Ctrl+B)`" @click="prefs.folded = !prefs.folded"><PanelLeft class="size-5" /></button>
+  <div :class="shape === 'low' ? 'contents' : frame">
+  <div v-if="shape === 'desk'" class="flex flex-none items-center gap-3 border-b border-line bg-bg py-2 pr-3 pl-5">
     <PaneHead v-if="store.board && categories.length" v-bind="head" :menu="categoryMenu" :sorts="sorts" class="min-w-0 flex-1 [&>p]:max-lg:hidden [&_.word]:max-lg:sr-only" />
     <button v-if="!store.offline" type="button" class="btn ml-auto size-10! min-h-0! flex-none bg-bg! p-0!" :aria-label="t('추가')" @click="dialog = { kind: 'add' }"><Plus /></button>
     <SearchBox ref="search" v-model="query" class="h-10 w-60 border border-line focus-within:outline-2 focus-within:outline-accent max-xl:w-40" />
   </div>
-  <div class="md:flex md:min-h-0 md:flex-1">
-    <div v-if="drawer" class="fixed inset-0 z-20 bg-shade md:hidden" @click="drawer = false" />
-    <SideBar
-      v-if="categories.length" ref="side" :current="searching ? '' : current" :folded="prefs.folded && !drawer" :ordering="ordering" :menu="categoryMenu"
-      class="flex-none max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-20 max-md:w-[min(300px,84vw)] max-md:pt-[calc(12px+env(safe-area-inset-top))] max-md:pb-24"
-      :class="[prefs.folded ? 'md:w-[60px]' : 'md:w-[236px]', { 'max-md:hidden': !drawer }]"
-      @click="($event.target as HTMLElement).closest('a') && (drawer = false)"
-    />
-    <main ref="pane" :inert="drawer" :class="shape === 'phone' ? 'px-2.5' : 'px-4'" class="min-w-0 flex-1 pt-4 pb-28 md:overflow-y-auto md:px-7 md:pt-5 md:pb-10">
+    <main ref="pane" :class="shape === 'phone' ? 'px-2.5' : 'px-4'" class="min-w-0 pt-4 pb-28 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-7 md:pt-5 md:pb-10">
       <template v-if="store.board && categories.length">
         <PaneHead v-if="shape !== 'desk'" v-bind="head" :menu="categoryMenu" :sorts="sorts" class="mb-4 flex-wrap md:mb-5" />
 
@@ -251,14 +217,13 @@ onBeforeUnmount(() => {
       </div>
     </main>
   </div>
-  </div>
-  <DockBar v-if="shape !== 'basic' && !(touch && ordering)" :inert="drawer" :menu="siteMenu" :class="shape === 'desk' ? 'mb-3 flex-none self-center' : 'fixed bottom-[calc(8px+env(safe-area-inset-bottom))] left-1/2 z-10 -translate-x-1/2'" />
+  <DockBar v-if="shape !== 'low' && !(touch && ordering)" :menu="siteMenu" :class="shape === 'desk' ? 'mb-3 flex-none self-center' : 'fixed bottom-[calc(8px+env(safe-area-inset-bottom))] left-1/2 z-10 -translate-x-1/2'" />
 
   <div v-if="touch && ordering" class="fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t border-line bg-bg px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
     <p class="min-w-0 flex-1">{{ t('손잡이를 끌어 순서를 바꾸세요.') }}</p>
-    <button type="button" class="btn btn-main" @click="(arranging = false), (drawer = false)">{{ t('완료') }}</button>
+    <button type="button" class="btn btn-main" @click="arranging = false">{{ t('완료') }}</button>
   </div>
-  <button v-else-if="store.board && !store.offline && !drawer" type="button" :aria-label="t('북마크 추가')" class="fixed right-[calc(16px+env(safe-area-inset-right))] grid size-14 place-items-center rounded-2xl bg-accent text-on shadow-lg md:hidden" :class="shape === 'phone' && prefs.dock ? 'bottom-[calc(92px+env(safe-area-inset-bottom))]' : 'bottom-[calc(24px+env(safe-area-inset-bottom))]'" @click="dialog = { kind: 'add' }">
+  <button v-else-if="store.board && !store.offline" type="button" :aria-label="t('북마크 추가')" class="fixed right-[calc(16px+env(safe-area-inset-right))] grid size-14 place-items-center rounded-2xl bg-accent text-on shadow-lg md:hidden" :class="shape === 'phone' && prefs.dock ? 'bottom-[calc(92px+env(safe-area-inset-bottom))]' : 'bottom-[calc(24px+env(safe-area-inset-bottom))]'" @click="dialog = { kind: 'add' }">
     <Plus class="size-6" />
   </button>
 

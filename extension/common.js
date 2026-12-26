@@ -47,6 +47,14 @@ export async function api({ server, token }, method, path, body) {
   return data;
 }
 
+/** '1.10.0' > '1.9.0' 처럼 숫자로 비교한다. */
+export function isNewer(a, b) {
+  const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false;
+}
+export const version = chrome.runtime.getManifest().version;
+
 export function applyTheme(id) {
   // 라이트·다크가 아닌 테마를 쓰는 계정에서는 시스템 설정을 따른다.
   if (id === 'light' || id === 'dark') document.documentElement.dataset.theme = id;

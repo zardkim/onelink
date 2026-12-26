@@ -70,7 +70,7 @@ const day = (iso: string) => formatDate(iso, { dateStyle: 'medium' });
       <li>{{ t('‘압축해제된 확장 프로그램을 로드합니다’를 눌러 폴더를 고릅니다.') }}</li>
       <li>{{ t('확장 아이콘을 누르고 연결 코드를 입력합니다.') }}</li>
     </ol>
-    <p class="text-muted">{{ t('새 버전은 자동으로 설치되지 않습니다. 새로 내려받아 같은 폴더에 덮어쓰고 확장 관리 화면에서 새로고침을 누르세요.') }}</p>
+    <p class="text-muted">{{ t('새 버전이 나오면 확장 창에 알림이 뜹니다. 알림의 업데이트를 누르면 바뀝니다. 처음 한 번만 압축을 푼 폴더를 고릅니다.') }} {{ t('0.6.0이나 그 전 버전을 쓰고 있다면 이번 한 번만 예전 확장을 지우고 새로 설치해 다시 연결해 주세요.') }}</p>
     <ul v-if="devices.length" :aria-label="t('연결된 브라우저')">
       <li v-for="d in devices" :key="d.id" class="flex min-h-12 items-center gap-3">
         <span class="min-w-0 flex-1 truncate font-medium">{{ d.name }}</span>

@@ -21,12 +21,12 @@ def files():
     return sorted(p.name for p in config.WALLPAPER_DIR.glob("*"))
 
 
-def test_layout_and_builtin_wallpaper(admin):
+def test_builtin_wallpaper(admin):
     me = admin.get(f"{V}/auth/me").json()
-    assert (me["layout"], me["wallpaper"], me["photo"]) == ("basic", "hills", None)
-    me = admin.patch(f"{V}/me/settings", json={"layout": "desktop", "wallpaper": "sea"}).json()
-    assert (me["layout"], me["wallpaper"]) == ("desktop", "sea")
-    assert admin.patch(f"{V}/me/settings", json={"layout": "tiles"}).status_code == 422
+    assert (me["wallpaper"], me["photo"]) == ("hills", None) and "layout" not in me
+    # 예전 화면이 보내는 값은 무시한다
+    me = admin.patch(f"{V}/me/settings", json={"layout": "basic", "wallpaper": "sea"}).json()
+    assert me["wallpaper"] == "sea"
     assert admin.patch(f"{V}/me/settings", json={"wallpaper": "../x"}).status_code == 422
 
 

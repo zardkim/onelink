@@ -6,9 +6,18 @@
     <link rel="icon" href="icons/icon-32.png" />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="options.js"></script>
+    <script type="module" src="update.js"></script>
   </head>
   <body class="page">
     <h1><img src="icons/icon-128.png" alt="" /><span data-t="optionsTitle"></span></h1>
+    <section id="update" hidden>
+      <h2 data-t="updateTitle"></h2>
+      <p id="versions"></p>
+      <p id="update-help" class="hint"></p>
+      <p id="update-error" class="bad" role="alert" hidden></p>
+      <button id="update-now" class="main" type="button" data-t="updateNow"></button>
+      <p id="updated" role="status" hidden data-t="updated"></p>
+    </section>
     <form id="form">
       <p id="current" class="hint" hidden></p>
       <label><span data-t="server"></span><input id="server" required inputmode="url" spellcheck="false" placeholder="http://localhost:12700" /></label>

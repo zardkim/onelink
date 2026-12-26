@@ -41,7 +41,7 @@ const chosen = computed(() => String(route.params.section ?? ''));
 const section = computed(() => chosen.value || 'account');
 /** 메뉴에 마우스를 올리면 보이는 설명 */
 const TIPS: Record<string, string> = {
-  account: t('비밀번호 변경, 로그아웃'), display: t('테마, 화면 모양, 배경, 언어'), bookmarks: t('업무 공간, 자동 분류, 방문 기록, 가져오기와 내보내기'), apps: t('앱으로 설치, 브라우저 확장, 북마크 버튼'),
+  account: t('비밀번호 변경, 로그아웃'), display: t('테마, 카드 수, 배경, 언어'), bookmarks: t('업무 공간, 자동 분류, 방문 기록, 가져오기와 내보내기'), apps: t('앱으로 설치, 브라우저 확장, 북마크 버튼'),
   users: t('회원가입 허용, 사용자 추가와 중지'), ai: t('자동 분류에 쓸 AI 고르기'), server: t('백업, 상태 자동 확인, 내부망 접속'),
 };
 const title = computed(() => groups.value.flatMap((g) => g.items).find(([to]) => to === at(section.value))?.[1]);
@@ -167,9 +167,9 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
             <label class="flex min-h-11 items-center gap-3.5 font-medium"><input type="checkbox" class="check" :checked="store.me?.auto_category" @change="saveMe({ auto_category: checked($event) }).catch(notify)" />{{ t('자동 분류 사용') }}</label>
             <p class="text-muted">{{ t('내 북마크와 사이트 종류를 보고 고릅니다. 그래도 정하지 못하면, 관리자가 AI를 켠 경우에만 사이트의 주소, 제목, 설명과 내 카테고리 이름을 관리자가 고른 AI(Claude, ChatGPT, Gemini 또는 로컬 LLM)에 보내 고릅니다. 주소에서 물음표 뒷부분은 빼고 보내며, 내부망 주소는 보내지 않습니다.') }}</p>
           </SettingsSection>
-          <SettingsSection :title="t('방문 기록')" :text="t('자주 찾는 곳과 최근 방문한 곳을 메인 화면 위쪽에 보여 줍니다.')">
+          <SettingsSection :title="t('방문 기록')" :text="t('자주 찾는 곳과 최근 방문한 곳을 화면 아래쪽 Dock에 보여 줍니다.')">
             <label class="flex min-h-11 items-center gap-3.5 font-medium"><input type="checkbox" class="check" :checked="store.me?.track_visits" @change="saveMe({ track_visits: checked($event) }).catch(notify)" />{{ t('방문 기록 사용') }}</label>
-            <p class="text-muted">{{ store.me?.track_visits ? t('OneLink에서 연 북마크의 마지막 방문 시각과 자주 찾은 정도만 저장하며, 다른 사용자의 화면에는 나오지 않습니다.') : t('새로 기록하지 않고, 위쪽에는 즐겨찾기가 나옵니다. 지난 기록은 지울 때까지 남아 있습니다.') }}</p>
+            <p class="text-muted">{{ store.me?.track_visits ? t('OneLink에서 연 북마크의 마지막 방문 시각과 자주 찾은 정도만 저장하며, 다른 사용자의 화면에는 나오지 않습니다.') : t('새로 기록하지 않고, Dock에는 즐겨찾기가 나옵니다. 지난 기록은 지울 때까지 남아 있습니다.') }}</p>
             <div><button type="button" class="btn" @click="dialog = { kind: 'visits' }"><Eraser />{{ t('기록 지우기') }}</button></div>
           </SettingsSection>
           <TransferSettings />

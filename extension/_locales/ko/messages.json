@@ -12,7 +12,7 @@
     "message": "내 페이지 열기"
   },
   "update": {
-    "message": "새 확장 프로그램이 있습니다. OneLink 설정에서 다시 내려받아 주세요."
+    "message": "새 버전이 있습니다."
   },
   "loading": {
     "message": "불러오는 중입니다."
@@ -121,5 +121,35 @@
   },
   "needPermission": {
     "message": "접속을 허용해야 연결할 수 있습니다."
+  },
+  "updateNow": {
+    "message": "업데이트"
+  },
+  "updateTitle": {
+    "message": "확장 프로그램 업데이트"
+  },
+  "versions": {
+    "message": "지금 $1, 새 버전 $2"
+  },
+  "updateFirst": {
+    "message": "업데이트를 누르고, 이 확장의 압축을 푼 폴더를 고르세요. 폴더는 처음 한 번만 고르면 됩니다. 어디인지 모르면 확장 프로그램 관리 화면에서 OneLink의 세부정보를 여세요. 폴더 위치가 나옵니다."
+  },
+  "updateAgain": {
+    "message": "업데이트를 누르면 새 파일로 바꾸고 확장을 다시 시작합니다. 브라우저가 폴더를 고쳐도 되는지 물으면 허용을 누르세요."
+  },
+  "updateByHand": {
+    "message": "이 브라우저에서는 직접 바꿔야 합니다. OneLink 설정에서 새 파일을 내려받아 같은 폴더에 덮어쓴 뒤, 확장 프로그램 관리 화면에서 새로고침을 누르세요."
+  },
+  "updated": {
+    "message": "업데이트했습니다. 확장을 다시 시작합니다."
+  },
+  "needFolder": {
+    "message": "폴더를 고칠 수 있게 허용해야 업데이트할 수 있습니다."
+  },
+  "wrongFolder": {
+    "message": "지금 쓰는 확장의 폴더가 아닙니다. manifest.json이 들어 있는 OneLink 확장 폴더를 골라 주세요."
+  },
+  "cannotWrite": {
+    "message": "폴더에 파일을 쓰지 못했습니다. 다시 시도하거나, OneLink 설정에서 새 파일을 내려받아 같은 폴더에 덮어쓰세요."
   }
 }

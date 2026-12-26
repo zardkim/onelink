@@ -17,7 +17,7 @@ import MenuBar from './MenuBar.vue';
 import ProfilePanel from './ProfilePanel.vue';
 import ToolLinks from './ToolLinks.vue';
 
-/** 설정과 도구 화면의 틀. 화면 모양에 따라 위쪽 막대만 두거나, 데스크톱형의 창 안에 내용을 넣는다. */
+/** 설정과 도구 화면의 틀. 넓은 화면과 휴대폰에서는 창 안에, 낮은 화면에서는 위쪽 막대 아래에 내용을 넣는다. */
 const props = defineProps<{ settings?: boolean }>();
 const route = useRoute();
 const router = useRouter();
@@ -34,9 +34,9 @@ onMounted(() => store.board || loadBoard().catch(notify));
 </script>
 
 <template>
-  <!-- 설정에서 화면 모양을 바꿔도 내용을 다시 만들지 않도록 slot은 한 곳에만 둔다. -->
-  <div :class="{ shell: shape === 'desk', isolate: shape !== 'basic' }" @click="opened" @auxclick="opened">
-    <div v-if="shape !== 'basic'" aria-hidden="true" class="backdrop" :style="{ backgroundImage: backdrop(store.me) }" />
+  <!-- 창 크기가 바뀌어도 내용을 다시 만들지 않도록 slot은 한 곳에만 둔다. -->
+  <div :class="{ shell: shape === 'desk', isolate: shape !== 'low' }" @click="opened" @auxclick="opened">
+    <div v-if="shape !== 'low'" aria-hidden="true" class="backdrop" :style="{ backgroundImage: backdrop(store.me) }" />
     <template v-if="shape === 'desk'">
       <MenuBar :broken="broken" :tools="toolMenu(router)" @space="setSpace" />
       <ProfilePanel />
@@ -54,7 +54,7 @@ onMounted(() => store.board || loadBoard().catch(notify));
       </div>
       <div ref="pane" :class="{ 'min-h-0 flex-1 overflow-y-auto': shape === 'desk' }"><slot /></div>
     </div>
-    <template v-if="shape !== 'basic'">
+    <template v-if="shape !== 'low'">
       <DockBar :menu="siteMenu" :class="shape === 'desk' ? 'mb-3 flex-none self-center' : 'fixed bottom-[calc(8px+env(safe-area-inset-bottom))] left-1/2 z-10 -translate-x-1/2'" />
       <BoardDialogs />
     </template>

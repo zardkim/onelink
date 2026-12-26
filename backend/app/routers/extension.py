@@ -1,5 +1,6 @@
 """브라우저 확장 프로그램 내려받기와 연결."""
 
+import base64
 import io
 import json
 import secrets
@@ -26,6 +27,20 @@ def _version() -> str:
     return json.loads(manifest.read_text("utf-8"))["version"] if manifest.is_file() else ""
 
 
+def _files() -> dict[str, bytes]:
+    if not (config.EXTENSION_DIR / "manifest.json").is_file():
+        raise HTTPException(404, "이 서버에는 확장 프로그램 파일이 없습니다.")
+    found = {p.relative_to(config.EXTENSION_DIR).as_posix(): p for p in sorted(config.EXTENSION_DIR.rglob("*"))
+             if p.is_file() and not p.name.startswith(".")}
+    return {name: path.read_bytes() for name, path in found.items() if name != "config.json"}
+
+
+@router.get("/extension/files")
+def files(_: WebOrExtensionUser):
+    """설치된 확장이 스스로 업데이트할 때 받는 파일. 서버 주소(config.json)는 그대로 두므로 넣지 않는다."""
+    return {"version": _version(), "files": {name: base64.b64encode(body).decode() for name, body in _files().items()}}
+
+
 @router.post("/extension/download")
 def download(body: schemas.DownloadRequest, _: CurrentUser):
     """화면이 접속 중인 주소를 설정 파일로 넣어 zip을 만든다.
@@ -36,14 +51,10 @@ def download(body: schemas.DownloadRequest, _: CurrentUser):
         parts = urlsplit(clean(body.server))
     except InvalidUrl as exc:
         raise HTTPException(422, str(exc)) from exc
-    if not (config.EXTENSION_DIR / "manifest.json").is_file():
-        raise HTTPException(404, "이 서버에는 확장 프로그램 파일이 없습니다.")
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted(config.EXTENSION_DIR.rglob("*")):
-            name = path.relative_to(config.EXTENSION_DIR).as_posix()
-            if path.is_file() and name != "config.json" and not path.name.startswith("."):
-                archive.write(path, name)
+        for name, content in _files().items():
+            archive.writestr(name, content)
         archive.writestr("config.json", json.dumps({"server": f"{parts.scheme}://{parts.netloc}"}))
     return Response(out.getvalue(), media_type="application/zip",
                     headers={"Content-Disposition": 'attachment; filename="onelink-extension.zip"'})

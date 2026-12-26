@@ -1,4 +1,4 @@
-import { $, api, applyTheme, chip, load, save, t } from './common.js';
+import { $, api, applyTheme, chip, isNewer, load, save, t, version } from './common.js';
 import { combobox } from './combobox.js';
 
 const COLORS = ['#2f6fde', '#6d4bd1', '#be185d', '#c62f2f', '#c2410c', '#a16207', '#15803d', '#0f766e'];
@@ -14,13 +14,6 @@ function show(id, text) {
 function openOptions() {
   chrome.runtime.openOptionsPage();
   window.close();
-}
-
-/** '1.10.0' > '1.9.0' 처럼 숫자로 비교한다. */
-function isNewer(a, b) {
-  const [x, y] = [a, b].map((v) => v.split('.').map(Number));
-  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
-  return false;
 }
 
 const visible = () => state.categories.filter((c) => c.space === state.space);
@@ -130,6 +123,7 @@ async function start() {
   if (!state.settings.token) return openOptions();
   $('home').href = state.settings.server;
   $('reconnect').addEventListener('click', openOptions);
+  $('update-now').addEventListener('click', openOptions);
   [state.tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!/^https?:/.test(state.tab?.url ?? '')) return show('message', t('notAPage'));
 
@@ -141,7 +135,7 @@ async function start() {
     applyTheme(session.theme);
     state.categories = categories;
     $('spaces').hidden = !session.work_enabled;
-    $('update').hidden = !isNewer(session.latest_version, chrome.runtime.getManifest().version);
+    $('update').hidden = !isNewer(session.latest_version, version);
   } catch (error) {
     show('message', error.message);
     $('reconnect').hidden = false;

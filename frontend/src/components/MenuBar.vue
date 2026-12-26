@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue';
-import { AppWindow, Image, PanelBottomClose, PanelBottomOpen, PanelLeft, Settings, TriangleAlert } from '@lucide/vue';
+import { Image, PanelBottomClose, PanelBottomOpen, Settings, Star, TriangleAlert } from '@lucide/vue';
 import { useRouter } from 'vue-router';
 import { formatDate, t } from '../i18n';
 import type { Space } from '../api';
 import { MODES, prefs } from '../board';
 import { menu, openMenu, type MenuItem } from '../menu';
-import { notify, saveMe, store } from '../store';
+import { store } from '../store';
 import BrandMark from './BrandMark.vue';
 import ProfileMark from './ProfileMark.vue';
 
@@ -16,10 +16,8 @@ const router = useRouter();
 
 const look = (): MenuItem[] => [
   ...(!props.board ? [] : MODES.map(([mode, label, icon]) => ({ label: t(label), icon, checked: prefs.mode === mode, run: () => (prefs.mode = mode) }))),
-  ...(!props.board ? [] : [{ label: prefs.folded ? t('사이드바 펼치기') : t('사이드바 접기'), icon: PanelLeft, run: () => (prefs.folded = !prefs.folded) }]),
   { label: prefs.dock ? t('Dock 숨기기') : t('Dock 보이기'), icon: prefs.dock ? PanelBottomClose : PanelBottomOpen, run: () => (prefs.dock = !prefs.dock) },
   { label: t('배경 바꾸기'), icon: Image, run: () => void router.push('/settings/display') },
-  { label: t('기본형으로 바꾸기'), icon: AppWindow, run: () => void saveMe({ layout: 'basic' }).catch(notify) },
 ];
 const drops = [{ name: '도구', items: () => props.tools() }, { name: '보기', items: look }];
 const opened = (event: MouseEvent, name: string, items: MenuItem[]) => {
@@ -46,6 +44,7 @@ onBeforeUnmount(() => clearTimeout(timer));
     <div v-if="store.me?.work_enabled" role="group" :aria-label="t('공간')" class="flex">
       <button v-for="[id, name] in [['personal', t('개인')], ['work', t('업무')]] as const" :key="id" type="button" :aria-pressed="store.space === id" class="entry aria-pressed:bg-white/22 aria-pressed:font-bold" @click="emit('space', id)">{{ name }}</button>
     </div>
+    <RouterLink to="/favorites" class="entry gap-1.5 aria-[current=page]:bg-white/22 aria-[current=page]:font-bold"><Star class="size-4" />{{ t('즐겨찾기') }}</RouterLink>
     <button v-for="d in drops" :key="d.name" type="button" class="entry" aria-haspopup="menu" :aria-expanded="menu?.label === t(d.name)" @click="opened($event, t(d.name), d.items())">{{ t(d.name) }}</button>
     <div class="ml-auto flex items-center gap-1">
       <RouterLink v-if="broken" to="/broken" class="entry gap-1.5" :aria-label="`${t('열리지 않는 사이트')} ${broken}`"><TriangleAlert class="size-[18px]" />{{ broken }}</RouterLink>

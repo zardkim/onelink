@@ -189,7 +189,7 @@
     user-select: none;
   }
 }
-/* 북마크 화면은 창 높이에 맞추고 사이드바와 내용을 따로 스크롤한다. */
+/* 북마크 화면은 창 높이에 맞추고 안에서 스크롤한다. */
 @media (min-width: 768px) {
   #app:has(> .shell) {
     display: flex;
@@ -204,7 +204,7 @@
   }
 }
 
-/* 데스크톱형 */
+/* 배경 그림과 창, Dock */
 @media (min-width: 768px) {
   body:has(.dock) {
     --toast-lift: 76px; /* 알림이 Dock을 가리지 않게 한다 */

@@ -2,7 +2,7 @@ import { locale, t } from './i18n';
 
 export type Space = 'personal' | 'work';
 export interface User { id: number; username: string; role: 'admin' | 'user'; is_active: boolean }
-export interface Me extends User { theme: string; language: string; work_enabled: boolean; auto_category: boolean; track_visits: boolean; layout: 'basic' | 'desktop'; wallpaper: string; photo: string | null }
+export interface Me extends User { theme: string; language: string; work_enabled: boolean; auto_category: boolean; track_visits: boolean; wallpaper: string; photo: string | null }
 export interface AuthConfig { needs_setup: boolean; signup_enabled: boolean }
 export interface ServerSettings { signup_enabled: boolean; allow_lan: boolean; check_hours: 0 | 1 | 6 | 24 }
 export type State = 'ok' | 'limited' | 'gone' | 'down' | 'unknown';

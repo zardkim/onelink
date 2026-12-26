@@ -26,6 +26,7 @@ class User(Base):
     work_enabled: Mapped[bool] = mapped_column(default=False)
     auto_category: Mapped[bool] = mapped_column(default=True, server_default="1")
     track_visits: Mapped[bool] = mapped_column(default=True, server_default="1")
+    # 0.23.0부터 쓰지 않는다. 열을 지우면 users 표를 다시 만들어야 해서 남겨 둔다.
     layout: Mapped[str] = mapped_column(String(8), default="basic", server_default="basic")
     # 화면이 가진 그림의 이름, 또는 올린 사진을 뜻하는 photo
     wallpaper: Mapped[str] = mapped_column(String(32), default="hills", server_default="hills")

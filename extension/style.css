@@ -78,3 +78,7 @@ button:disabled { opacity: 0.55; cursor: default; }
 #category-list [role='option'] > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #category-list [aria-selected='true'] { background: var(--soft); }
 #category-list .make { color: var(--accent); font-weight: 600; }
+.notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 10px 10px 10px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.notice button { flex: none; background: var(--accent); color: var(--on); }
+section { display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; }
+h2 { margin: 0; font-size: 18px; }

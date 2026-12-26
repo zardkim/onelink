@@ -12,7 +12,7 @@
     "message": "Open my page"
   },
   "update": {
-    "message": "A new version of the extension is available. Download it again from OneLink Settings."
+    "message": "A new version is available."
   },
   "loading": {
     "message": "Loading."
@@ -121,5 +121,35 @@
   },
   "needPermission": {
     "message": "You need to allow access to connect."
+  },
+  "updateNow": {
+    "message": "Update"
+  },
+  "updateTitle": {
+    "message": "Update the extension"
+  },
+  "versions": {
+    "message": "Current version $1, new version $2"
+  },
+  "updateFirst": {
+    "message": "Press Update and choose the folder you unzipped this extension into. You only choose it once. If you don't remember it, open the details of OneLink on the extensions page. They show its location."
+  },
+  "updateAgain": {
+    "message": "Press Update to replace the files and restart the extension. If the browser asks to edit the folder, choose Allow."
+  },
+  "updateByHand": {
+    "message": "In this browser you need to update by hand. Download the new file in OneLink settings, overwrite the same folder, then press Reload on the extensions page."
+  },
+  "updated": {
+    "message": "Updated. The extension is restarting."
+  },
+  "needFolder": {
+    "message": "Allow access to the folder to update."
+  },
+  "wrongFolder": {
+    "message": "That isn't the folder of this extension. Choose the OneLink extension folder that contains manifest.json."
+  },
+  "cannotWrite": {
+    "message": "Couldn't write to the folder. Try again, or download the new file in OneLink settings and overwrite the same folder."
   }
 }

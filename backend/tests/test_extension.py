@@ -1,3 +1,4 @@
+import base64
 import io
 import json
 import zipfile
@@ -30,6 +31,17 @@ def test_download_contains_server_address(admin):
     assert admin.post(f"{V}/extension/download", json={"server": "javascript:alert(1)"}).status_code == 422
     assert admin.get(f"{V}/extension/download").status_code in (404, 405)
     assert TestClient(app).post(f"{V}/extension/download", json={"server": "http://a.com"}).status_code == 401
+
+
+def test_files_for_self_update(admin):
+    ext, _ = connect(admin)
+    r = ext.get(f"{V}/extension/files").json()
+    assert r["version"] == ext.get(f"{V}/extension/session").json()["latest_version"]
+    manifest = json.loads(base64.b64decode(r["files"]["manifest.json"]))
+    assert manifest["version"] == r["version"] and manifest["key"]  # key가 없으면 폴더가 바뀔 때 다른 확장이 된다
+    assert "icons/icon-128.png" in r["files"] and "config.json" not in r["files"]
+    assert not any(name.startswith(("/", ".")) or ".." in name for name in r["files"])
+    assert TestClient(app).get(f"{V}/extension/files").status_code == 401
 
 
 def test_pair_and_add(admin):
