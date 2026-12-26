@@ -75,17 +75,22 @@ export async function moveBookmark(id: number, to: Category) {
 export type Mode = 'icon' | 'list' | 'card';
 export const MODES: [Mode, string, Component][] = [['icon', '아이콘으로 보기', LayoutGrid], ['list', '목록으로 보기', List], ['card', '카드로 보기', Columns3]];
 const KEY = 'onelink.board';
-function saved(): { mode?: string; folded?: boolean; last?: Record<string, string> } {
+function saved(): { mode?: string; folded?: boolean; dock?: boolean; columns?: number; last?: Record<string, string> } {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? '{}');
   } catch {
     return {};
   }
 }
+export const COLUMNS = [1, 2, 3, 4, 5, 6];
 const before = saved();
 export const prefs = reactive({
   mode: (before.mode === 'list' || before.mode === 'card' ? before.mode : 'icon') as Mode,
   folded: before.folded === true,
+  /** 데스크톱형의 Dock을 보일지 */
+  dock: before.dock !== false,
+  /** 카드로 볼 때 한 줄에 놓을 칸 수. 자리가 모자라면 줄어든다 */
+  columns: COLUMNS.includes(before.columns!) ? before.columns! : 3,
   /** 공간마다 마지막에 본 곳 */
   last: { ...before.last } as Record<string, string>,
 });

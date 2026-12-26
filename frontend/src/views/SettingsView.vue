@@ -11,7 +11,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue';
 import InstallSettings from '../components/InstallSettings.vue';
 import LayoutSettings from '../components/LayoutSettings.vue';
 import MoreMenu from '../components/MoreMenu.vue';
-import type { MenuItem } from '../menu';
+import { holdMenu, type MenuItem } from '../menu';
 import PageFrame from '../components/PageFrame.vue';
 import PasswordDialog from '../components/PasswordDialog.vue';
 import ExtensionSettings from '../components/ExtensionSettings.vue';
@@ -190,7 +190,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
                 <tr><th scope="col" class="px-4 py-2.5 font-semibold">{{ t('아이디') }}</th><th scope="col" class="px-2 font-semibold">{{ t('권한') }}</th><td /></tr>
               </thead>
               <tbody class="rows">
-                <tr v-for="u in users" :key="u.id" class="row">
+                <tr v-for="u in users" :key="u.id" class="row pointer-coarse:h-12 pointer-coarse:select-none [-webkit-touch-callout:none]" v-on="holdMenu(t('{name} 메뉴', { name: u.username }), () => menu(u))">
                   <td class="w-full max-w-0 truncate px-4 font-medium" :class="{ 'text-muted': !u.is_active }">{{ u.username }}</td>
                   <td class="px-2 whitespace-nowrap text-muted">{{ u.is_active ? (u.role === 'admin' ? t('관리자') : t('일반 사용자')) : t('중지됨') }}</td>
                   <td class="px-1 py-0.5"><MoreMenu :label="t('{name} 메뉴', { name: u.username })" :items="() => menu(u)" /></td>

@@ -22,7 +22,7 @@ const hint = () => {
 
 <template>
   <li
-    :data-id="bookmark.id" class="row hold relative" :class="mode === 'icon' ? 'min-w-0' : 'flex items-center pr-1 pl-4'"
+    :data-id="bookmark.id" class="row hold relative" :class="mode === 'icon' ? 'min-w-0' : 'flex items-center pr-1 pl-4 pointer-coarse:pr-4'"
     v-on="holdMenu(t('{name} 메뉴', { name: bookmark.title }), items, !still)"
   >
     <template v-if="mode === 'icon'">
@@ -32,7 +32,7 @@ const hint = () => {
         <span v-if="name" class="-mt-1.5 w-full truncate text-[13px] text-muted">{{ name }}</span>
       </a>
       <span v-if="grip" class="grip absolute top-2 left-1/2 size-16 -translate-x-1/2 touch-none rounded-[17px] outline-2 outline-dashed outline-muted" />
-      <MoreMenu v-else-if="!store.offline" :label="t('{name} 메뉴', { name: bookmark.title })" :items="items" class="absolute top-0 right-0 pointer-coarse:hidden" />
+      <MoreMenu v-else-if="!store.offline" :label="t('{name} 메뉴', { name: bookmark.title })" :items="items" class="absolute top-0 right-0" />
     </template>
     <template v-else>
       <a :href="bookmark.url" :data-visit="bookmark.id" target="_blank" rel="noopener noreferrer" draggable="false" :data-tip="hint()" class="flex min-h-[46px] min-w-0 flex-1 items-center gap-3 md:min-h-[42px] pointer-coarse:min-h-[46px]" :class="{ 'pointer-events-none': still }">

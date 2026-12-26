@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { ImagePlus, Trash2 } from '@lucide/vue';
 import { api, type Me } from '../api';
+import { COLUMNS, prefs } from '../board';
 import { photoUrl, wallpapers } from '../desk';
 import { t } from '../i18n';
 import { notify, saveMe, store } from '../store';
@@ -42,6 +43,15 @@ function chosen() {
       </button>
     </div>
     <p class="text-muted">{{ store.me?.layout === 'desktop' ? t('넓은 화면에서는 메뉴 막대, 창, Dock이 나오고, 휴대폰에서는 배경과 Dock만 나옵니다. Dock에는 자주 찾는 곳과 최근 방문한 곳이 들어갑니다.') : t('데스크톱형을 고르면 배경 그림 위에 북마크 창과 Dock이 나옵니다.') }}</p>
+  </SettingsSection>
+  <SettingsSection :title="t('카드로 보기')" :text="t('이 기기에만 적용됩니다.')">
+    <div>
+      <p id="columns" class="mb-2 font-medium">{{ t('한 줄에 보일 카드 수') }}</p>
+      <div role="group" aria-labelledby="columns" class="flex flex-wrap gap-2">
+        <button v-for="n in COLUMNS" :key="n" type="button" class="chip" :aria-pressed="prefs.columns === n" @click="prefs.columns = n">{{ t('{count}칸', { count: n }) }}</button>
+      </div>
+    </div>
+    <p class="text-muted">{{ t('화면이 좁으면 카드가 읽히는 너비까지만 나누고, 휴대폰에서는 한 칸으로 나옵니다.') }}</p>
   </SettingsSection>
   <SettingsSection v-if="store.me?.layout === 'desktop'" :title="t('배경')" :text="t('사진은 나에게만 보입니다.')">
     <div role="group" :aria-label="t('배경')" class="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">

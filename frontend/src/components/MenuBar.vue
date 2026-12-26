@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue';
-import { AppWindow, Image, PanelLeft, Settings, TriangleAlert } from '@lucide/vue';
+import { AppWindow, Image, PanelBottomClose, PanelBottomOpen, PanelLeft, Settings, TriangleAlert } from '@lucide/vue';
 import { useRouter } from 'vue-router';
 import { formatDate, t } from '../i18n';
 import type { Space } from '../api';
@@ -17,6 +17,7 @@ const router = useRouter();
 const look = (): MenuItem[] => [
   ...(!props.board ? [] : MODES.map(([mode, label, icon]) => ({ label: t(label), icon, checked: prefs.mode === mode, run: () => (prefs.mode = mode) }))),
   ...(!props.board ? [] : [{ label: prefs.folded ? t('사이드바 펼치기') : t('사이드바 접기'), icon: PanelLeft, run: () => (prefs.folded = !prefs.folded) }]),
+  { label: prefs.dock ? t('Dock 숨기기') : t('Dock 보이기'), icon: prefs.dock ? PanelBottomClose : PanelBottomOpen, run: () => (prefs.dock = !prefs.dock) },
   { label: t('배경 바꾸기'), icon: Image, run: () => void router.push('/settings/display') },
   { label: t('기본형으로 바꾸기'), icon: AppWindow, run: () => void saveMe({ layout: 'basic' }).catch(notify) },
 ];

@@ -67,7 +67,7 @@ function drop(c: Category) {
           <span class="count" :class="{ 'sr-only': folded }">{{ count }}</span>
         </RouterLink>
         <DragGrip v-if="touch && ordering" class="category-grip" />
-        <MoreMenu v-else-if="!folded && !store.offline" :label="t('{name} 카테고리 메뉴', { name: c.name })" :items="() => menu(c)" class="side-more absolute right-0.5 pointer-coarse:hidden" />
+        <MoreMenu v-else-if="!folded && !store.offline" :label="t('{name} 카테고리 메뉴', { name: c.name })" :items="() => menu(c)" class="side-more absolute right-0.5" />
       </li>
     </ul>
   </nav>

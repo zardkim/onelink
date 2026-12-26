@@ -9,7 +9,7 @@ import MoreMenu from '../components/MoreMenu.vue';
 import SpaceChips from '../components/SpaceChips.vue';
 import PageFrame from '../components/PageFrame.vue';
 import SiteIcon from '../components/SiteIcon.vue';
-import type { MenuItem } from '../menu';
+import { holdMenu, type MenuItem } from '../menu';
 import { change, checkSite, loadBoard, notify, store } from '../store';
 
 const GROUPS: { title: string; text: string; has: (b: Bookmark) => boolean; confirm?: boolean }[] = [
@@ -108,7 +108,7 @@ function menu(bookmark: Bookmark): MenuItem[] {
           </tr>
         </thead>
         <tbody class="rows">
-          <tr v-for="b in g.rows" :key="b.id" class="row">
+          <tr v-for="b in g.rows" :key="b.id" class="row pointer-coarse:select-none [-webkit-touch-callout:none]" v-on="holdMenu(t('{name} 메뉴', { name: b.title }), () => menu(b))">
             <td class="pl-4 max-md:w-full max-md:max-w-0 md:pl-5">
               <a :href="b.url" target="_blank" rel="noopener noreferrer" class="flex min-h-14 items-center gap-3 py-1.5">
                 <SiteIcon :bookmark="b" :size="24" />
