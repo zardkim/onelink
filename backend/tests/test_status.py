@@ -166,6 +166,22 @@ def test_check_all_only_mine_and_works_when_schedule_is_off(admin, other, site):
     assert admin.get(f"{V}/status").json() == {"waiting": 0}
 
 
+def test_check_one_category(admin, other, site):
+    settings = {"signup_enabled": True, "allow_lan": False, "check_hours": 0}
+    admin.put(f"{V}/admin/settings", json=settings)
+    one, two = cat(admin, "하나"), cat(admin, "둘")
+    mark(admin, one, site("/one"))
+    mark(admin, two, site("/two"))
+    skipped = mark(admin, one, site("/skipped"))
+    admin.patch(f"{V}/bookmarks/{skipped}", json={"check_enabled": False})
+    assert other.post(f"{V}/categories/{one}/check").status_code == 404
+    assert admin.post(f"{V}/categories/{one}/check").json() == {"waiting": 1}
+    assert admin.get(f"{V}/status", params={"category_id": two}).json() == {"waiting": 0}
+    status.sweep()
+    assert {p for _, p in seen} == {"/one"}
+    assert admin.get(f"{V}/status", params={"category_id": one}).json() == {"waiting": 0}
+
+
 def test_hidden_work_space_and_stopped_user_are_skipped(admin, other, site):
     admin.patch(f"{V}/me/settings", json={"work_enabled": True})
     mark(admin, cat(admin, space="work"), site("/work"))

@@ -127,17 +127,22 @@ def _due(db):
     return or_(*rules)
 
 
-def waiting(db, user: User) -> int:
-    urls = _watched(_due(db), Bookmark.user_id == user.id).subquery()
+def _of(user: User, category_id: int | None) -> list:
+    """한 사용자의 전체, 또는 그중 한 카테고리"""
+    return [Bookmark.user_id == user.id, *([Bookmark.category_id == category_id] if category_id else [])]
+
+
+def waiting(db, user: User, category_id: int | None = None) -> int:
+    urls = _watched(_due(db), *_of(user, category_id)).subquery()
     return db.scalar(select(func.count()).select_from(urls))
 
 
-def request_all(db, user: User) -> None:
-    urls = list(db.scalars(_watched(Bookmark.user_id == user.id)))
+def request(db, user: User, category_id: int | None = None) -> None:
+    urls = list(db.scalars(_watched(*_of(user, category_id))))
     if urls:
         db.execute(insert(SiteCheck).prefix_with("OR IGNORE"), [
             {"url": u, "state": "unknown", "reason": "", "fail_count": 0, "requested": True} for u in urls])
-    db.execute(update(SiteCheck).where(SiteCheck.url.in_(_watched(Bookmark.user_id == user.id))).values(requested=True))
+    db.execute(update(SiteCheck).where(SiteCheck.url.in_(_watched(*_of(user, category_id)))).values(requested=True))
     db.commit()
     _wake.set()
 

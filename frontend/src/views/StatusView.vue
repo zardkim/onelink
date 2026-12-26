@@ -5,10 +5,11 @@ import { formatDate, t } from '../i18n';
 import { api, type Bookmark, type State } from '../api';
 import BookmarkDialog from '../components/BookmarkDialog.vue';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
-import MoreMenu, { type MenuItem } from '../components/MoreMenu.vue';
+import MoreMenu from '../components/MoreMenu.vue';
 import SpaceChips from '../components/SpaceChips.vue';
 import SiteIcon from '../components/SiteIcon.vue';
 import TidyHeader from '../components/TidyHeader.vue';
+import type { MenuItem } from '../menu';
 import { change, checkSite, loadBoard, notify, store } from '../store';
 
 const GROUPS: { title: string; text: string; has: (b: Bookmark) => boolean }[] = [
@@ -115,7 +116,7 @@ function menu(bookmark: Bookmark): MenuItem[] {
             <td class="px-3 text-sm max-md:hidden">{{ b.check_enabled ? b.reason : '' }}</td>
             <td class="truncate px-3 text-sm max-md:hidden">{{ names.get(b.category_id)?.name }}</td>
             <td class="px-3 text-sm text-muted max-md:hidden">{{ b.check_enabled ? when(b) : '' }}</td>
-            <td class="w-14 px-1"><MoreMenu :label="t('{name} 메뉴', { name: b.title })" :items="menu(b)" /></td>
+            <td class="w-14 px-1"><MoreMenu :label="t('{name} 메뉴', { name: b.title })" :items="() => menu(b)" /></td>
           </tr>
         </tbody>
       </table>

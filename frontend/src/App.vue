@@ -2,6 +2,7 @@
 import { locale, t } from './i18n';
 import BrandMark from './components/BrandMark.vue';
 import ConnectionBanner from './components/ConnectionBanner.vue';
+import MenuHost from './components/MenuHost.vue';
 import ToastStack from './components/ToastStack.vue';
 import { store } from './store';
 
@@ -22,5 +23,6 @@ const reload = () => location.reload();
     <!-- 언어를 바꾸면 화면을 처음부터 다시 그린다. -->
     <RouterView :key="locale" />
   </template>
+  <MenuHost />
   <ToastStack />
 </template>

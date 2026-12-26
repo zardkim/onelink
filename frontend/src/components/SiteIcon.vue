@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, watchEffect } from 'vue';
 import type { Bookmark } from '../api';
 
 const props = defineProps<{ bookmark: Bookmark; size: number }>();
+/** 아이콘을 대표하는 색. 아이콘 받침을 칠할 때 쓴다. */
+const emit = defineEmits<{ tint: [color: string] }>();
 const failed = ref(false);
 /** 배경이 투명한 아주 어두운(밝은) 아이콘은 같은 밝기의 테마에서 묻히므로 받침을 깐다. */
 const tone = ref<'dark' | 'light' | undefined>();
@@ -20,11 +22,14 @@ function measure(event: Event) {
   const { data } = context.getImageData(0, 0, 16, 16);
   let solid = 0;
   let light = 0;
+  const sum = [0, 0, 0];
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3]! < 128) continue;
     solid++;
+    for (let c = 0; c < 3; c++) sum[c]! += data[i + c]!;
     light += (0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!) / 255;
   }
+  if (solid) emit('tint', `rgb(${sum.map((v) => Math.round(v / solid)).join(' ')})`);
   if (!solid || solid > 245) return; // 배경이 꽉 찬 아이콘은 받침이 필요 없다
   const average = light / solid;
   tone.value = average < 0.25 ? 'dark' : average > 0.85 ? 'light' : undefined;
@@ -36,6 +41,7 @@ const color = computed(() => {
   const host = URL.parse(props.bookmark.url)?.hostname ?? props.bookmark.url;
   return COLORS[[...host].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) >>> 0, 0) % COLORS.length];
 });
+watchEffect(() => (!props.bookmark.icon || failed.value) && emit('tint', color.value));
 const box = computed(() => ({ width: `${props.size}px`, height: `${props.size}px`, borderRadius: `${props.size / 4}px` }));
 </script>
 

@@ -12,7 +12,8 @@ export const nextPath = (next: unknown) => (typeof next === 'string' && /^\/add(
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', component: BoardView },
+    // 주소가 바뀌어도 화면을 다시 만들지 않도록 한 줄로 둔다.
+    { path: '/:view(all|favorites|broken|c/\\d+)?', component: BoardView },
     { path: '/settings/:section?', component: () => import('./views/SettingsView.vue') },
     { path: '/status', component: () => import('./views/StatusView.vue') },
     { path: '/duplicates', component: () => import('./views/DuplicatesView.vue') },
@@ -28,7 +29,7 @@ export const router = createRouter({
 router.beforeEach(async (to) => {
   if (store.unreachable) return false;
   // 추가 화면은 공유받은 주소를 잃지 않도록 열어 둔다. 저장은 연결된 뒤에 된다.
-  if (store.offline && !['/', '/add'].includes(to.path)) {
+  if (store.offline && to.path !== '/add' && to.matched[0]?.components?.default !== BoardView) {
     if (!to.meta.guest) toast(t('서버에 연결된 뒤에 열 수 있습니다.'), 'info');
     return '/';
   }

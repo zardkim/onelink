@@ -74,21 +74,8 @@
   .rows > *:hover {
     background: var(--soft);
   }
-  .rows :focus-visible,
-  .cat-head :focus-visible {
+  .rows :focus-visible {
     outline-offset: -3px;
-  }
-  .cat {
-    border-color: var(--cat);
-    box-shadow: 0 1px 3px rgb(15 20 40 / 0.1), 0 14px 26px -8px color-mix(in srgb, var(--cat) var(--glow), transparent);
-  }
-  .cat-head {
-    background: var(--cat);
-    color: var(--cat-ink);
-    --muted: var(--cat-ink);
-  }
-  .cat-head :focus-visible {
-    outline-color: currentColor;
   }
   .btn {
     display: inline-flex;
@@ -180,4 +167,30 @@
 
 .dragging {
   opacity: 0.4;
+}
+
+/* 길게 누르면 우리 메뉴를 연다. 아이폰의 링크 미리보기와 글자 선택을 막는다. */
+@media (pointer: coarse) {
+  .hold {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+}
+/* 북마크 화면은 창 높이에 맞추고 사이드바와 내용을 따로 스크롤한다. */
+@media (min-width: 768px) {
+  #app:has(> .shell) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - env(safe-area-inset-top));
+  }
+  .shell {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+}
+.part {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px;
 }

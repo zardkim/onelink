@@ -1,0 +1,100 @@
+import { computed, reactive, shallowRef, watch } from 'vue';
+import { api, type Bookmark, type Category } from './api';
+import { t } from './i18n';
+import { reorder } from './ordering';
+import { change, loadBoard, notify, store } from './store';
+import { toast } from './toast';
+
+/** 지금 공간의 카테고리와 북마크 */
+export const categories = computed(() => store.board?.categories.filter((c) => c.space === store.space) ?? []);
+export const byCategory = computed(() => {
+  const groups = new Map<number, Bookmark[]>(categories.value.map((c) => [c.id, []]));
+  for (const b of store.board?.bookmarks ?? []) groups.get(b.category_id)?.push(b);
+  return groups;
+});
+export const bookmarks = computed(() => (store.board?.bookmarks ?? []).filter((b) => byCategory.value.has(b.category_id)));
+/** 사이트가 접속을 막은 것(제한)은 실제로 열릴 수 있어 세지 않는다. */
+export const isBroken = (b: Bookmark) => b.state === 'down' || b.state === 'gone';
+
+export function orderBookmarks(categoryId: number, ids: number[]) {
+  store.board!.bookmarks = reorder(store.board!.bookmarks, ids, (b) => ({ ...b, category_id: categoryId }));
+  change('PUT', '/bookmarks/order', { category_id: categoryId, ids });
+}
+export function orderCategories(ids: number[]) {
+  store.board!.categories = reorder(store.board!.categories, ids, (c) => c);
+  change('PUT', '/categories/order', { space: store.space, ids });
+}
+export async function moveBookmark(id: number, to: Category) {
+  const found = store.board!.bookmarks.find((b) => b.id === id);
+  if (!found || found.category_id === to.id) return;
+  try {
+    await api('PATCH', `/bookmarks/${id}`, { category_id: to.id });
+    toast(t('‘{name}’(으)로 옮겼습니다.', { name: to.name }));
+  } catch (error) {
+    notify(error);
+  }
+  await loadBoard().catch(notify);
+}
+
+/** 기기마다 따로 기억하는 화면 모양. 저장소를 막아 둔 브라우저에서는 창을 닫을 때까지만 남는다. */
+const KEY = 'onelink.board';
+function saved(): { mode?: string; folded?: boolean; last?: Record<string, string> } {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? '{}');
+  } catch {
+    return {};
+  }
+}
+const before = saved();
+export const prefs = reactive({
+  mode: before.mode === 'list' ? 'list' : 'icon' as 'icon' | 'list',
+  folded: before.folded === true,
+  /** 공간마다 마지막에 본 곳 */
+  last: { ...before.last } as Record<string, string>,
+});
+watch(prefs, () => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(prefs));
+  } catch {
+    // 기억하지 못해도 쓰는 데는 문제가 없다.
+  }
+});
+
+/** 진행 중인 점검. id가 0이면 전체 */
+export const checking = shallowRef<{ id: number; left: number } | null>(null);
+let timer = 0;
+
+export async function startCheck(id: number) {
+  stopCheck();
+  try {
+    const { waiting } = await api<{ waiting: number }>('POST', id ? `/categories/${id}/check` : '/status/check-all');
+    checking.value = { id, left: waiting };
+    timer = window.setTimeout(follow, 1500);
+  } catch (error) {
+    notify(error);
+  }
+}
+export function stopCheck() {
+  clearTimeout(timer);
+  checking.value = null;
+}
+async function follow() {
+  const now = checking.value;
+  if (!now) return;
+  try {
+    const { waiting } = await api<{ waiting: number }>('GET', now.id ? `/status?category_id=${now.id}` : '/status');
+    await loadBoard(0);
+    if (checking.value !== now) return; // 그 사이 다른 점검을 시작했거나 화면을 떠났다
+    if (waiting) {
+      checking.value = { ...now, left: waiting };
+      timer = window.setTimeout(follow, 2500);
+      return;
+    }
+    checking.value = null;
+    const count = (now.id ? byCategory.value.get(now.id) ?? [] : bookmarks.value).filter(isBroken).length;
+    toast(count ? t('점검을 마쳤습니다. 열리지 않는 사이트 {count}개', { count }) : t('점검을 마쳤습니다. 모두 열립니다.'), count ? 'bad' : 'ok');
+  } catch (error) {
+    if (checking.value === now) checking.value = null;
+    notify(error);
+  }
+}

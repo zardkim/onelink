@@ -11,7 +11,8 @@ import BrandMark from '../components/BrandMark.vue';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
 import HomeLink from '../components/HomeLink.vue';
 import InstallSettings from '../components/InstallSettings.vue';
-import MoreMenu, { type MenuItem } from '../components/MoreMenu.vue';
+import MoreMenu from '../components/MoreMenu.vue';
+import type { MenuItem } from '../menu';
 import PasswordDialog from '../components/PasswordDialog.vue';
 import ExtensionSettings from '../components/ExtensionSettings.vue';
 import SettingsSection from '../components/SettingsSection.vue';
@@ -183,7 +184,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
                 <tr v-for="u in users" :key="u.id" class="row">
                   <td class="w-full max-w-0 truncate px-4 font-medium" :class="{ 'text-muted': !u.is_active }">{{ u.username }}</td>
                   <td class="px-2 whitespace-nowrap text-muted">{{ u.is_active ? (u.role === 'admin' ? t('관리자') : t('일반 사용자')) : t('중지됨') }}</td>
-                  <td class="px-1 py-0.5"><MoreMenu :label="t('{name} 메뉴', { name: u.username })" :items="menu(u)" /></td>
+                  <td class="px-1 py-0.5"><MoreMenu :label="t('{name} 메뉴', { name: u.username })" :items="() => menu(u)" /></td>
                 </tr>
               </tbody>
             </table>

@@ -1,0 +1,50 @@
+import { shallowRef, type Component } from 'vue';
+import { store } from './store';
+
+export interface MenuItem { label: string; icon: Component; run: () => void; bad?: boolean }
+interface Point { x: number; y: number }
+interface OpenMenu { label: string; items: MenuItem[]; at: DOMRect | Point; source: HTMLElement }
+
+/** 지금 열린 메뉴. 하나만 열리며 MenuHost.vue가 그린다. */
+export const menu = shallowRef<OpenMenu | null>(null);
+
+export function openMenu(label: string, items: MenuItem[], source: HTMLElement, at: DOMRect | Point = source.getBoundingClientRect()) {
+  menu.value = { label, items, source, at };
+}
+
+let timer = 0;
+let held = false;
+const HOLD = 500;
+
+/** 마우스 오른쪽 단추와, 휴대폰에서 길게 누르기로 메뉴를 연다. Shift를 누르면 브라우저 메뉴가 나온다. */
+export function holdMenu(label: string, items: () => MenuItem[], enabled = true) {
+  if (!enabled || store.offline) return {};
+  const open = (event: Event, at: Point) => openMenu(label, items(), event.currentTarget as HTMLElement, at);
+  const cancel = () => clearTimeout(timer);
+  return {
+    contextmenu(event: MouseEvent) {
+      if (event.shiftKey) return;
+      event.preventDefault();
+      cancel();
+      if (!held) open(event, { x: event.clientX, y: event.clientY });
+    },
+    touchstart(event: TouchEvent) {
+      cancel();
+      held = false;
+      const touch = event.touches[0]!;
+      const target = event.currentTarget as HTMLElement;
+      // 아이폰은 길게 눌러도 contextmenu를 알려 주지 않는다.
+      if (event.touches.length === 1) timer = window.setTimeout(() => {
+        held = true;
+        openMenu(label, items(), target, { x: touch.clientX, y: touch.clientY });
+      }, HOLD);
+    },
+    touchmove: cancel,
+    touchcancel: cancel,
+    touchend(event: TouchEvent) {
+      cancel();
+      if (held) event.preventDefault(); // 손을 떼면서 사이트가 열리지 않게 한다
+      held = false;
+    },
+  };
+}

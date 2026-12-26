@@ -176,6 +176,7 @@ check_limit = RateLimit(60, 300)
 ai_limit = RateLimit(100, 3600)
 organize_limit = RateLimit(2000, 3600)
 check_all_limit = RateLimit(5, 600)
+check_category_limit = RateLimit(40, 600)
 
 
 def client_ip(request: Request) -> str:

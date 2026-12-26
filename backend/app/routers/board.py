@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 
 from .. import config, favicons, i18n, schemas, status
-from ..auth import DB, CurrentUser, WebOrExtensionUser, check_all_limit, check_limit
+from ..auth import DB, CurrentUser, WebOrExtensionUser, check_all_limit, check_category_limit, check_limit
 from ..models import Bookmark, Category, Favicon, SiteCheck, User
 from ..urls import InvalidUrl, clean, normalize, variants
 
@@ -247,15 +247,23 @@ def check_bookmark(bookmark_id: int, user: CurrentUser, db: DB):
 
 
 @router.get("/status")
-def check_progress(user: CurrentUser, db: DB):
-    return {"waiting": status.waiting(db, user)}
+def check_progress(user: CurrentUser, db: DB, category_id: int | None = None):
+    return {"waiting": status.waiting(db, user, category_id)}
 
 
 @router.post("/status/check-all", status_code=202)
 def check_all(user: CurrentUser, db: DB):
     check_all_limit.hit(str(user.id))
-    status.request_all(db, user)
+    status.request(db, user)
     return {"waiting": status.waiting(db, user)}
+
+
+@router.post("/categories/{category_id}/check", status_code=202)
+def check_category(category_id: int, user: CurrentUser, db: DB):
+    category = _category(db, user, category_id)
+    check_category_limit.hit(str(user.id))
+    status.request(db, user, category.id)
+    return {"waiting": status.waiting(db, user, category.id)}
 
 
 @router.get("/favicons/{digest}.png")
