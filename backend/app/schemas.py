@@ -151,7 +151,8 @@ class CategoryOut(Out):
     sort: Sort
     descending: bool
     hidden: bool
-    # 숨긴 카테고리를 이 화면에서 열어 두었는지
+    has_pin: bool
+    # 히든 카테고리를 이 화면에서 열어 두었는지
     open: bool = False
 
 
@@ -365,7 +366,7 @@ class TrashItem(BaseModel):
     id: int
     kind: Literal["bookmark", "category"]
     username: str
-    # 숨긴 카테고리에서 지운 것이면 이름과 주소가 비어 있다
+    # 히든 카테고리에서 지운 것이면 이름과 주소가 비어 있다
     hidden: bool
     name: str
     url: str

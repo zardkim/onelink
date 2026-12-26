@@ -17,7 +17,7 @@ export const byCategory = computed(() => {
 });
 /** 예전에 저장해 둔 목록에는 정렬 값이 없다. */
 export const isManual = (c: Category) => (c.sort ?? 'manual') === 'manual';
-/** 숨긴 카테고리의 것은 열어 두었어도 뺀다. 검색, 즐겨찾기, Dock, 상태에 흔적이 남지 않게 하기 위해서다. */
+/** 히든 카테고리의 것은 열어 두었어도 뺀다. 검색, 즐겨찾기, Dock, 상태에 흔적이 남지 않게 하기 위해서다. */
 const plain = computed(() => new Set(categories.value.filter((c) => !c.hidden).map((c) => c.id)));
 export const bookmarks = computed(() => (store.board?.bookmarks ?? []).filter((b) => plain.value.has(b.category_id)));
 export const isHidden = (b: Bookmark) => !!store.board?.categories.find((c) => c.id === b.category_id)?.hidden;

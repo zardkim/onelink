@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base, utcnow
@@ -32,7 +32,7 @@ class User(Base):
     wallpaper: Mapped[str] = mapped_column(String(32), default="hills", server_default="hills")
     photo: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
-    # 이번 요청에서 열어 볼 수 있는 숨긴 카테고리. 저장하지 않으며 auth.py가 채운다.
+    # 이번 요청에서 열어 볼 수 있는 히든 카테고리. 저장하지 않으며 auth.py가 채운다.
     opened = frozenset()
 
 
@@ -70,6 +70,7 @@ class Category(Base):
     __table_args__ = (
         CheckConstraint("space in ('personal','work')", name="ck_categories_space"),
         Index("ix_categories_owner", "user_id", "space", "position"),
+        Index("ux_categories_hidden", "user_id", unique=True, sqlite_where=text("hidden")),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -82,11 +83,13 @@ class Category(Base):
     # manual이면 position 순서. 나머지는 화면이 정렬한다.
     sort: Mapped[str] = mapped_column(String(8), default="manual", server_default="manual")
     descending: Mapped[bool] = mapped_column(default=False, server_default="0")
-    # 있으면 숨긴 카테고리다. 숫자 6자리의 해시
+    # 계정마다 하나씩 처음부터 주어지는 히든 카테고리
+    hidden: Mapped[bool] = mapped_column(default=False, server_default="0")
+    # 히든 카테고리의 숫자 6자리 해시. 아직 정하지 않았으면 없다.
     pin_hash: Mapped[str | None] = mapped_column(Text)
 
     @property
-    def hidden(self) -> bool:
+    def has_pin(self) -> bool:
         return self.pin_hash is not None
 
 

@@ -7,7 +7,7 @@ from app.db import SessionLocal, utcnow
 from app.models import Trash
 
 from test_board import V, cat, mark
-from test_hidden import hide, key_for, shown
+from test_hidden import fill, shown
 
 T = f"{V}/admin/trash"
 
@@ -42,7 +42,7 @@ def test_category_comes_back_with_everything(admin):
         mark(admin, a, f"https://b{n}.com/")
     admin.patch(f"{V}/categories/{a}", json={"sort": "name", "descending": True})
     admin.delete(f"{V}/categories/{a}")
-    assert board(admin) == {"categories": [], "bookmarks": []}
+    assert board(admin)["bookmarks"] == [] and len(board(admin)["categories"]) == 1
     item, = items(admin)
     assert (item["kind"], item["name"], item["count"]) == ("category", "개발", 3)
     admin.post(f"{T}/{item['id']}/restore")
@@ -92,18 +92,9 @@ def test_merged_duplicates_and_expiry(admin):
 
 
 def test_hidden_items_stay_hidden(admin):
-    secret = cat(admin, "비밀")
-    x = mark(admin, secret, "https://secret.com/")
-    hide(admin, secret)
-    admin.delete(f"{V}/bookmarks/{x}", headers=key_for(admin, secret))
+    _, key, (x,) = fill(admin, "https://secret.com/")
+    admin.delete(f"{V}/bookmarks/{x}", headers=key)
     text = admin.get(T).text
-    assert "secret.com" not in text and "비밀" not in text and '"hidden":true' in text
-    # 숨김을 풀었어도 되돌린 것은 숨긴 카테고리로 간다
-    admin.delete(f"{V}/categories/{secret}/pin", headers=key_for(admin, secret))
+    assert "secret.com" not in text and "히든" not in text and '"hidden":true' in text
     admin.post(f"{T}/{items(admin)[0]['id']}/restore")
-    assert shown(admin) == set()
-    new = next(c for c in board(admin)["categories"] if c["hidden"])
-    assert shown(admin, key_for(admin, new["id"])) == {"https://secret.com/"}
-    admin.delete(f"{V}/categories/{new['id']}", headers=key_for(admin, new["id"]))
-    admin.post(f"{T}/{items(admin)[0]['id']}/restore")
-    assert shown(admin) == set() and any(c["hidden"] for c in board(admin)["categories"])
+    assert shown(admin) == set() and shown(admin, key) == {"https://secret.com/"}

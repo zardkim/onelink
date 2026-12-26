@@ -101,7 +101,7 @@ def stats(user: CurrentUser, db: DB, offset: Annotated[int, Query(ge=-1440, le=1
         # 다른 사용자의 북마크는 개수만 센다.
         result["server"] = {
             "users": db.scalar(select(func.count()).select_from(User)),
-            "bookmarks": db.scalar(select(func.count()).select_from(Bookmark).join(Category).where(Category.pin_hash.is_(None))),
+            "bookmarks": db.scalar(select(func.count()).select_from(Bookmark).join(Category).where(Category.hidden.is_(False))),
             "size": sum(p.stat().st_size for p in (config.DB_PATH, config.DB_PATH.with_name(config.DB_PATH.name + "-wal")) if p.is_file()),
         }
     return result

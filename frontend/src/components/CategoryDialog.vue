@@ -30,7 +30,7 @@ async function save() {
     <form class="flex flex-col gap-4" @submit.prevent="save">
       <label class="field">{{ t('이름') }}<input v-model="name" class="input" required maxlength="60" autofocus /></label>
       <ColorPicker v-model="color" />
-      <div v-if="store.me?.work_enabled" role="group" :aria-label="t('공간')" class="flex gap-2">
+      <div v-if="store.me?.work_enabled && !category.hidden" role="group" :aria-label="t('공간')" class="flex gap-2">
         <button type="button" class="chip" :aria-pressed="space === 'personal'" @click="space = 'personal'">{{ t('개인') }}</button>
         <button type="button" class="chip" :aria-pressed="space === 'work'" @click="space = 'work'">{{ t('업무') }}</button>
       </div>

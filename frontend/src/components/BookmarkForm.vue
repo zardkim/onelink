@@ -21,7 +21,7 @@ const last = Number(sessionStorage.getItem(`onelink.category.${store.space}`));
 const category = ref(
   props.bookmark?.category_id ?? props.into?.id ?? (categories.value.find((c) => c.id === last) ?? categories.value.find((c) => !c.hidden))?.id ?? NEW,
 );
-/** 숨긴 카테고리에 담을 때는 즐겨찾기를 묻지 않고, 골랐던 자리로 기억하지도 않는다. */
+/** 히든 카테고리에 담을 때는 즐겨찾기를 묻지 않고, 골랐던 자리로 기억하지도 않는다. */
 const secret = computed(() => !!categories.value.find((c) => c.id === category.value)?.hidden);
 const newName = ref('');
 const newColor = ref(suggestColor(categories.value.map((c) => c.color)));

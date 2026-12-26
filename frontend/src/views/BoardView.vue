@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Activity, ArrowDown, ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Briefcase, ChartNoAxesColumn, ChevronDown, Clock, GripVertical, KeyRound, Lock, LockKeyhole, LockOpen, Pencil, Plus, Settings, Star, Trash2, TriangleAlert, User, Wrench } from '@lucide/vue';
+import { Activity, ArrowDown, ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Briefcase, ChartNoAxesColumn, ChevronDown, Clock, GripVertical, KeyRound, Lock, LockOpen, Pencil, Plus, Settings, Star, Trash2, TriangleAlert, User, Wrench } from '@lucide/vue';
 import { textOn } from '../color';
 import { dropped, fitting, inColumns } from '../columns';
 import { t } from '../i18n';
@@ -21,7 +21,7 @@ import SearchBox from '../components/SearchBox.vue';
 import SiteList from '../components/SiteList.vue';
 import SitesPanel from '../components/SitesPanel.vue';
 import { backdrop, frame, shape } from '../desk';
-import { isShut, shut } from '../locks';
+import { askPin, isShut, shut } from '../locks';
 import type { MenuItem } from '../menu';
 import { shift } from '../ordering';
 import { bookmarkMenu, dialog, opened as recorded, siteMenu } from '../siteMenu';
@@ -57,13 +57,15 @@ async function setSpace(space: Space) {
   store.space = space;
 }
 
+/** 히든 카테고리는 처음부터 있으므로, 번호를 정하기 전에는 빈 화면으로 본다. */
+const started = computed(() => categories.value.some((c) => !c.hidden || c.has_pin));
 const words = computed(() => query.value.toLowerCase().split(/\s+/).filter(Boolean));
 const searching = computed(() => words.value.length > 0);
 const names = computed(() => new Map(categories.value.map((c) => [c.id, c.name])));
 const broken = computed(() => bookmarks.value.filter(isBroken));
 const view = computed((): { title: string; rows: Bookmark[]; empty: string } => {
   if (searching.value) return { title: t('검색 결과'), rows: bookmarks.value.filter((b) => words.value.every((w) => `${b.title} ${b.url}`.toLowerCase().includes(w))), empty: t('검색 결과가 없습니다. 다른 이름이나 주소로 찾아보세요.') };
-  if (category.value) return { title: category.value.name, rows: byCategory.value.get(category.value.id)!, empty: isShut(category.value) ? t('잠긴 카테고리입니다. 비밀번호를 넣으면 북마크가 보입니다.') : t('아직 북마크가 없습니다. 추가하거나 다른 카테고리에서 옮겨 오세요.') };
+  if (category.value) return { title: category.value.name, rows: byCategory.value.get(category.value.id)!, empty: isShut(category.value) ? (category.value.has_pin ? t('잠긴 카테고리입니다. 비밀번호를 넣으면 북마크가 보입니다.') : t('숫자 6자리 비밀번호를 정하면 북마크를 담을 수 있습니다.')) : t('아직 북마크가 없습니다. 추가하거나 다른 카테고리에서 옮겨 오세요.') };
   if (current.value === '/favorites') return { title: t('즐겨찾기'), rows: favorites.value, empty: t('즐겨찾기가 없습니다. 북마크 메뉴에서 추가할 수 있습니다.') };
   if (current.value === '/broken') return { title: t('열리지 않는 사이트'), rows: broken.value, empty: t('열리지 않는 사이트가 없습니다.') };
   return { title: t('모든 북마크'), rows: bookmarks.value, empty: '' };
@@ -109,6 +111,7 @@ const sorts = (c?: Category): MenuItem[] => {
   const now = c ? [c] : categories.value;
   return SORTS.map((s) => ({ label: t(s[2]), icon: s[0] === 'manual' ? GripVertical : s[1] ? ArrowDownWideNarrow : ArrowUpNarrowWide, checked: now.every((x) => sortOf(x) === s), tip: t(s[4]), run: () => setSort(s[0], s[1], c) }));
 };
+const unlock = (c: Category) => (c.has_pin ? t('비밀번호 넣고 열기') : t('비밀번호 정하기'));
 const sortName = (c: Category) => (isShut(c) ? t('잠김') : isManual(c) ? '' : t(sortOf(c)[3]));
 
 const rowMenu = (b: Bookmark, move?: (by: -1 | 1) => void) => bookmarkMenu(b, move, arrange());
@@ -118,26 +121,23 @@ function categoryMenu(c: Category): MenuItem[] {
     { label: t('위로 이동'), icon: ArrowUp, run: () => move(-1) },
     { label: t('아래로 이동'), icon: ArrowDown, run: () => move(1) },
   ];
-  const ask = (start: 'set' | 'open') => () => (dialog.value = { kind: 'pin', category: c, start });
-  if (isShut(c)) return [{ label: t('비밀번호 넣고 열기'), icon: LockOpen, run: ask('open') }, ...moves];
+  if (isShut(c)) return [{ label: unlock(c), icon: LockOpen, run: () => askPin(c) }, ...moves];
   return [
     { label: t('여기에 북마크 추가'), icon: Plus, run: () => (dialog.value = { kind: 'add', category: c }) },
     ...(c.hidden ? [] : [{ label: t('이 카테고리 점검'), icon: Activity, run: () => startCheck(c.id) }]),
     { label: t('정렬'), icon: ArrowDownWideNarrow, more: () => sorts(c) },
     { label: t('수정'), icon: Pencil, run: () => (dialog.value = { kind: 'category', category: c }) },
     ...moves,
-    ...(c.hidden ? [
+    ...(c.hidden ? [ // 계정마다 하나씩 주어지는 것이라 지울 수 없다
       { label: t('다시 잠그기'), icon: Lock, run: () => shut(c.id) },
-      { label: t('비밀번호 바꾸기'), icon: KeyRound, run: ask('set') },
-      { label: t('숨김 해제'), icon: LockOpen, tip: t('비밀번호 없이 보이는 평범한 카테고리로 되돌립니다.'), run: () => change('DELETE', `/categories/${c.id}/pin`) },
-    ] : [{ label: t('비밀번호로 숨기기'), icon: LockKeyhole, run: ask('set') }]),
-    { label: t('삭제'), icon: Trash2, bad: true, run: () => (dialog.value = { kind: 'delete-category', category: c }) },
+      { label: t('비밀번호 바꾸기'), icon: KeyRound, run: () => askPin(c, 'set') },
+    ] : [{ label: t('삭제'), icon: Trash2, bad: true, run: () => (dialog.value = { kind: 'delete-category', category: c }) }]),
   ];
 }
 
 /** 접기는 서버에 닿지 않아도 되어야 저장된 목록을 볼 수 있다. */
 function toggle(c: Category) {
-  if (isShut(c)) return void (store.offline ? toast(t('서버에 연결된 뒤에 열 수 있습니다.'), 'info') : (dialog.value = { kind: 'pin', category: c, start: 'open' }));
+  if (isShut(c)) return void (store.offline ? toast(t('서버에 연결된 뒤에 열 수 있습니다.'), 'info') : askPin(c));
   c.is_collapsed = !c.is_collapsed;
   if (!store.offline) change('PATCH', `/categories/${c.id}`, { is_collapsed: c.is_collapsed });
 }
@@ -202,27 +202,27 @@ onBeforeUnmount(() => {
 
   <div :class="shape === 'low' ? 'contents' : frame">
   <div v-if="shape === 'desk'" class="flex flex-none items-center gap-3 border-b border-line bg-bg py-2 pr-3 pl-5">
-    <PaneHead v-if="store.board && categories.length" v-bind="head" :menu="categoryMenu" :sorts="sorts" class="min-w-0 flex-1 [&>p]:max-lg:hidden [&_.word]:max-lg:sr-only" />
+    <PaneHead v-if="started" v-bind="head" :menu="categoryMenu" :sorts="sorts" class="min-w-0 flex-1 [&>p]:max-lg:hidden [&_.word]:max-lg:sr-only" />
     <button v-if="!store.offline" type="button" class="btn ml-auto size-10! min-h-0! flex-none bg-bg! p-0!" :aria-label="t('추가')" @click="dialog = { kind: 'add' }"><Plus /></button>
     <SearchBox ref="search" v-model="query" :found="view.rows.length > 0" class="h-10 w-60 border border-line focus-within:outline-2 focus-within:outline-accent max-xl:w-40" />
   </div>
     <main ref="pane" :class="shape === 'phone' ? 'px-2.5' : 'px-4'" class="min-w-0 pt-4 pb-28 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-7 md:pt-5 md:pb-10">
-      <template v-if="store.board && categories.length">
+      <template v-if="started">
         <PaneHead v-if="shape !== 'desk'" v-bind="head" :menu="categoryMenu" :sorts="sorts" class="mb-4 flex-wrap md:mb-5" />
 
-        <div v-if="!everything && !view.rows.length" class="card mb-4 flex flex-col items-start gap-3 p-5"><p>{{ view.empty }}</p><button v-if="!searching && category && isShut(category) && !store.offline" type="button" class="btn btn-main" @click="toggle(category)"><LockOpen />{{ t('비밀번호 넣고 열기') }}</button></div>
+        <div v-if="!everything && !view.rows.length" class="card mb-4 flex flex-col items-start gap-3 p-5"><p>{{ view.empty }}</p><button v-if="!searching && category && isShut(category) && !store.offline" type="button" class="btn btn-main" @click="toggle(category)"><LockOpen />{{ unlock(category) }}</button></div>
         <div v-if="everything || cards" :class="{ 'flex gap-4': cards }">
           <CardColumn v-for="(column, n) in columns" :key="n" :enabled="movable" class="min-w-0 flex-1" @drop="dropCard">
           <section v-for="{ c, rows } in column" :key="c.id" :data-id="c.id" :aria-label="c.name" :class="cards ? 'card cat mb-3 md:mb-4' : 'mb-6'" :style="cards ? { '--cat': c.color, '--cat-ink': textOn(c.color) } : undefined">
             <h3 class="row flex items-center gap-2.5" :class="cards ? 'cat-head pr-1 pl-4' : 'mb-2 border-b border-line pb-1'">
-              <button type="button" class="flex min-w-0 flex-1 items-center gap-2.5 text-left text-[17px] font-bold" :class="cards ? 'min-h-11' : 'min-h-10'" :aria-expanded="isShut(c) ? undefined : !everything || !c.is_collapsed" :data-tip="[isShut(c) ? t('비밀번호를 넣으면 북마크가 보입니다.') : c.is_collapsed ? t('펼치기') : t('접기'), movable && t('끌어서 카드 순서를 바꿀 수 있습니다.')].filter(Boolean).join('\n')" @click="toggle(c)">
+              <button type="button" class="flex min-w-0 flex-1 items-center gap-2.5 text-left text-[17px] font-bold" :class="cards ? 'min-h-11' : 'min-h-10'" :aria-expanded="isShut(c) ? undefined : !everything || !c.is_collapsed" :data-tip="[isShut(c) ? (c.has_pin ? t('비밀번호를 넣으면 북마크가 보입니다.') : t('숫자 6자리 비밀번호를 정하면 북마크를 담을 수 있습니다.')) : c.is_collapsed ? t('펼치기') : t('접기'), movable && t('끌어서 카드 순서를 바꿀 수 있습니다.')].filter(Boolean).join('\n')" @click="toggle(c)">
                 <span v-if="!cards" class="size-3.5 flex-none rounded" :style="{ background: c.color }" /><span class="truncate">{{ c.name }}</span>
                 <span v-if="!isShut(c)" class="flex-none text-sm font-medium text-muted">{{ rows.length }}</span>
                 <span v-if="c.is_collapsed && everything && rows.some(isBroken)" class="flex flex-none items-center gap-1 text-sm font-semibold" :class="{ 'text-bad': !cards }"><TriangleAlert class="size-4" role="img" :aria-label="t('열리지 않는 사이트')" />{{ rows.filter(isBroken).length }}</span>
                 <ChevronDown v-if="!isShut(c)" class="size-4 flex-none text-muted" :class="{ '-rotate-90': c.is_collapsed && everything }" />
                 <span v-if="sortName(c)" class="ml-auto flex-none text-[13px] font-medium text-muted" :class="{ 'max-md:hidden': !isShut(c) }">{{ sortName(c) }}</span>
               </button>
-              <LockButton v-if="!store.offline" :category="c" class="-mr-2" />
+              <LockButton v-if="c.hidden && !store.offline" :category="c" class="-mr-2" />
               <MoreMenu v-if="!store.offline" always :label="t('{name} 카테고리 메뉴', { name: c.name })" :items="() => categoryMenu(c)" />
             </h3>
             <SiteList v-if="!isShut(c) && (!everything || !c.is_collapsed)" :bookmarks="rows" :category="everything ? c : undefined" :ordering="ordering" :card="cards" :place="c.id" :whole="whole" :menu="rowMenu" />

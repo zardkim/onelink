@@ -88,7 +88,7 @@ const keepAll = (g: Group) =>
     <SpaceChips />
     <div class="card flex flex-col gap-1 p-5">
       <p class="font-semibold">{{ t('북마크 {total}개를 검사했습니다.', { total }) }} {{ extra ? t('정리할 수 있는 북마크가 {count}개 있습니다.', { count: extra }) : t('중복된 북마크가 없습니다.') }}</p>
-      <p class="text-muted">{{ t('주소가 같거나 거의 같은 것, 같은 사이트에서 이름까지 같은 것을 찾습니다. 숨긴 카테고리는 검사하지 않습니다.') }} {{ t('{time}에 검사함', { time: formatDate(checkedAt, { timeStyle: 'short' }) }) }}</p>
+      <p class="text-muted">{{ t('주소가 같거나 거의 같은 것, 같은 사이트에서 이름까지 같은 것을 찾습니다. 히든 카테고리는 검사하지 않습니다.') }} {{ t('{time}에 검사함', { time: formatDate(checkedAt, { timeStyle: 'short' }) }) }}</p>
       <button v-if="result.kept[store.space]" type="button" class="btn mt-2 self-start" :disabled="busy" @click="act('/duplicates/show-kept', { space: store.space }, t('모두 유지하기로 한 묶음을 다시 보여 줍니다.'))"><Eye />{{ t('모두 유지한 묶음 {count}개 다시 보기', { count: result.kept[store.space] }) }}</button>
     </div>
     <p v-if="shown.length" class="text-muted">{{ t('남길 북마크를 고르세요. 나머지는 휴지통으로 가고, 즐겨찾기 표시는 남긴 북마크로 옮겨집니다.') }}</p>

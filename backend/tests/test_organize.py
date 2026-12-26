@@ -122,7 +122,7 @@ def test_move(admin):
              {"name": "나", "ids": [four]})
     assert r.json() == {"moved": 4, "removed": 0}
     assert ids(admin, b) == [old, two, one, four] and ids(admin, a) == []
-    made = admin.get(f"{V}/board").json()["categories"][-1]
+    made = admin.get(f"{V}/board").json()["categories"][-2]  # 맨 뒤는 히든 카테고리
     assert made["name"] == "새것" and made["color"] == "#15803d" and ids(admin, made["id"]) == [three]
     # 하나라도 잘못되면 아무것도 옮기지 않는다
     assert move(admin, {"category_id": a, "ids": [one]}, {"category_id": 9999, "ids": [two]}).status_code == 404

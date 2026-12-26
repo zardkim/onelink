@@ -54,7 +54,7 @@ def test_other_users_items_look_missing(admin, other):
         r = other.request(method, f"{V}/{path}", json=body)
         assert r.status_code == 404, (method, path, r.status_code)
     assert other.get(f"{V}/bookmarks/lookup", params={"url": "https://example.com"}).json() == []
-    assert [c["name"] for c in other.get(f"{V}/board").json()["categories"]] == ["남의 것"]
+    assert [c["name"] for c in other.get(f"{V}/board").json()["categories"] if not c["hidden"]] == ["남의 것"]
     assert ids(admin, mine) == [b]
 
 
@@ -80,7 +80,8 @@ def test_delete_category_moves_or_removes(admin):
     assert admin.delete(f"{V}/categories/{a}?move_to={b}").status_code == 204
     assert ids(admin, b) == [y, x]
     admin.delete(f"{V}/categories/{b}")
-    assert admin.get(f"{V}/board").json() == {"categories": [], "bookmarks": []}
+    left = admin.get(f"{V}/board").json()
+    assert left["bookmarks"] == [] and [c["hidden"] for c in left["categories"]] == [True]
 
 
 def test_work_space_hides_but_keeps_data(admin):
@@ -91,7 +92,8 @@ def test_work_space_hides_but_keeps_data(admin):
     assert admin.get(f"{V}/bookmarks/lookup", params={"url": "example.com"}).json() == []
     assert len(admin.get(f"{V}/bookmarks/lookup", params={"url": "example.com/", "space": "work"}).json()) == 1
     admin.patch(f"{V}/me/settings", json={"work_enabled": False})
-    assert admin.get(f"{V}/board").json() == {"categories": [], "bookmarks": []}
+    left = admin.get(f"{V}/board").json()
+    assert left["bookmarks"] == [] and [c["hidden"] for c in left["categories"]] == [True]
     assert admin.patch(f"{V}/bookmarks/{b}", json={"title": "x"}).status_code == 404
     admin.patch(f"{V}/me/settings", json={"work_enabled": True})
     assert ids(admin, w) == [b]
@@ -112,7 +114,7 @@ def test_favicon_is_only_for_owner(admin, other):
 
 def test_category_sort(admin, other):
     one, two, theirs = cat(admin, "하나"), cat(admin, "둘"), cat(other)
-    sorts = lambda c: {x["id"]: x["sort"] for x in c.get(f"{V}/board").json()["categories"]}  # noqa: E731
+    sorts = lambda c: {x["id"]: x["sort"] for x in c.get(f"{V}/board").json()["categories"] if not x["hidden"]}  # noqa: E731
     assert sorts(admin) == {one: "manual", two: "manual"}
     assert admin.patch(f"{V}/categories/{one}", json={"sort": "name"}).json()["sort"] == "name"
     assert admin.patch(f"{V}/categories/{one}", json={"sort": "color"}).status_code == 422
@@ -124,7 +126,7 @@ def test_category_sort(admin, other):
 
 def test_sort_direction(admin):
     a, b = cat(admin), cat(admin, "뉴스")
-    now = lambda: {c["id"]: (c["sort"], c["descending"]) for c in admin.get(f"{V}/board").json()["categories"]}  # noqa: E731
+    now = lambda: {c["id"]: (c["sort"], c["descending"]) for c in admin.get(f"{V}/board").json()["categories"] if not c["hidden"]}  # noqa: E731
     patch = lambda **body: admin.patch(f"{V}/categories/{a}", json=body).status_code  # noqa: E731
     assert patch(sort="name") == 200 and now()[a] == ("name", False)
     assert patch(sort="newest") == 200 and now()[a] == ("newest", True)

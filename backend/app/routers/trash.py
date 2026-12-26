@@ -19,7 +19,7 @@ def _get(db, item_id: int) -> Trash:
 
 
 def _out(item: Trash, username: str) -> dict:
-    """숨긴 카테고리에서 지운 것은 관리자에게도 이름과 주소를 보여 주지 않는다."""
+    """히든 카테고리에서 지운 것은 관리자에게도 이름과 주소를 보여 주지 않는다."""
     data, clear = json.loads(item.data), not item.hidden
     return {"id": item.id, "kind": item.kind, "username": username, "hidden": item.hidden, "deleted_at": item.deleted_at,
             "name": item.name if clear else "", "count": len(data["bookmarks"]),

@@ -70,7 +70,7 @@ export async function saveMe(changes: Partial<Pick<Me, 'theme' | 'language' | 'w
   }
 }
 
-/** 숨긴 카테고리는 열어 두었어도 기기에 저장하지 않는다. */
+/** 히든 카테고리는 열어 두었어도 기기에 저장하지 않는다. */
 export function withoutHidden(board: Board): Board {
   if (!board.categories.some((c) => c.hidden)) return board;
   const secret = new Set(board.categories.filter((c) => c.hidden).map((c) => c.id));

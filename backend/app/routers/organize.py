@@ -157,7 +157,7 @@ def move(body: schemas.Moves, user: CurrentUser, db: DB):
         elif group.name:
             target = next((c for c in categories.values() if c.name.casefold() == group.name.casefold()), None)
             if not target and found:
-                position = _next(db, Category.position, Category.user_id == user.id, Category.space == body.space)
+                position = _next(db, Category.position, Category.hidden.is_(False), Category.user_id == user.id, Category.space == body.space)
                 target = Category(user_id=user.id, space=body.space, name=group.name, color=group.color,
                                   is_collapsed=False, position=position)
                 db.add(target)

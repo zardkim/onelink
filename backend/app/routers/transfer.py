@@ -39,7 +39,7 @@ def import_bookmarks(data: Annotated[bytes, Body(media_type="text/html")], user:
     categories = {c.name: c for c in _categories(db, user) if c.space == space}
     known = defaultdict(list)
     for row in db.scalars(select(Bookmark).join(Category, Category.id == Bookmark.category_id)
-                          .where(Bookmark.user_id == user.id, Category.space == space, Category.pin_hash.is_(None))
+                          .where(Bookmark.user_id == user.id, Category.space == space, Category.hidden.is_(False))
                           .order_by(Bookmark.position, Bookmark.id)):
         known[row.normalized_url].append(row)
     ready, seen, placed, duplicates, skipped = [], set(), [], 0, 0
@@ -79,7 +79,7 @@ def import_bookmarks(data: Annotated[bytes, Body(media_type="text/html")], user:
         if folder not in categories:
             categories[folder] = Category(
                 user_id=user.id, space=space, name=folder, color=COLORS[len(categories) % len(COLORS)],
-                position=_next(db, Category.position, Category.user_id == user.id, Category.space == space),
+                position=_next(db, Category.position, Category.hidden.is_(False), Category.user_id == user.id, Category.space == space),
                 is_collapsed=False,
             )
             db.add(categories[folder])

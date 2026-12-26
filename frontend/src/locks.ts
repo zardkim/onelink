@@ -2,13 +2,17 @@ import { api, keys, type Category } from './api';
 import { dialog } from './siteMenu';
 import { loadBoard, notify, store } from './store';
 
-/** 숨긴 카테고리 여닫기. 열쇠는 이 화면의 메모리에만 있어, 새로 고치면 다시 잠긴다. */
+/** 히든 카테고리 여닫기. 열쇠는 이 화면의 메모리에만 있어, 새로 고치면 다시 잠긴다. */
 const IDLE = 600_000;
 let touched = 0;
 let timer = 0;
 
 export const isShut = (c: Category) => !!c.hidden && !c.open;
 
+/** 잠긴 카테고리를 눌렀을 때. 처음이면 번호를 정하고, 그다음부터는 번호를 넣는다. */
+export function askPin(category: Category, start: 'set' | 'open' = category.has_pin ? 'open' : 'set') {
+  dialog.value = { kind: 'pin', category, start };
+}
 export async function openCategory(id: number, pin: string) {
   const { key } = await api<{ key: string }>('POST', `/categories/${id}/open`, { pin });
   keys.set(id, key);

@@ -18,7 +18,7 @@ function hide() {
   const el = box.value;
   if (!el?.matches(':popover-open')) return;
   el.hidePopover();
-  el.textContent = ''; // 숨긴 카테고리를 잠근 뒤에 이름과 주소가 남지 않게 한다
+  el.textContent = ''; // 히든 카테고리를 잠근 뒤에 이름과 주소가 남지 않게 한다
   closedAt = Date.now();
 }
 function show() {

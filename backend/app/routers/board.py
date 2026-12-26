@@ -66,10 +66,10 @@ def _spaces(user: User) -> list[str]:
 
 
 def _categories(db, user: User, with_hidden: bool = False) -> list[Category]:
-    """숨긴 카테고리는 따로 청할 때만 준다. 분류, 중복 검사, 통계, 내보내기에 흔적이 남지 않게 하기 위해서다."""
+    """히든 카테고리는 따로 청할 때만 준다. 분류, 중복 검사, 통계, 내보내기에 흔적이 남지 않게 하기 위해서다."""
     return list(db.scalars(
         select(Category).where(Category.user_id == user.id, Category.space.in_(_spaces(user)),
-                               *([] if with_hidden else [Category.pin_hash.is_(None)]))
+                               *([] if with_hidden else [Category.hidden.is_(False)]))
         .order_by(Category.space, Category.position, Category.id)
     ))
 
@@ -115,7 +115,7 @@ def categories(user: WebOrExtensionUser, db: DB):
 @router.post("/categories", status_code=201, response_model=schemas.CategoryOut)
 def add_category(body: schemas.CategoryCreate, user: WebOrExtensionUser, db: DB):
     _check_space(user, body.space)
-    position = _next(db, Category.position, Category.user_id == user.id, Category.space == body.space)
+    position = _next(db, Category.position, Category.hidden.is_(False), Category.user_id == user.id, Category.space == body.space)
     row = Category(user_id=user.id, is_collapsed=False, position=position, **body.model_dump())
     db.add(row)
     db.commit()
@@ -129,8 +129,10 @@ def order_categories(body: schemas.CategoryOrder, user: CurrentUser, db: DB):
     if len(set(body.ids)) != len(body.ids) or not set(body.ids) <= rows.keys():
         raise HTTPException(404, "카테고리를 찾을 수 없습니다.")
     # 다른 기기에서 막 추가한 항목이 목록에 없어도 뒤에 그대로 남긴다.
-    for position, id_ in enumerate([*body.ids, *(i for i in rows if i not in body.ids)]):
-        rows[id_].position = position
+    order = [*body.ids, *(i for i in rows if i not in body.ids)]
+    for position, id_ in enumerate(order):
+        # 맨 뒤에 둔 히든 카테고리는 새 카테고리가 생겨도 맨 뒤에 남는다.
+        rows[id_].position = hidden.LAST if rows[id_].hidden and id_ == order[-1] else position
     db.commit()
 
 
@@ -150,12 +152,14 @@ def sort_categories(body: schemas.CategorySort, user: CurrentUser, db: DB):
 @router.patch("/categories/{category_id}", response_model=schemas.CategoryOut)
 def update_category(category_id: int, body: schemas.CategoryUpdate, user: CurrentUser, db: DB):
     row = _category(db, user, category_id)
+    if row.hidden and body.space not in (None, row.space):
+        raise HTTPException(409, "히든 카테고리는 개인 공간에만 둘 수 있습니다.")
     values = body.model_dump(exclude_none=True)
     if body.sort:
         values["descending"] = _falling(body)
     if values.get("space", row.space) != row.space:
         _check_space(user, values["space"])
-        row.position = _next(db, Category.position, Category.user_id == user.id, Category.space == values["space"])
+        row.position = _next(db, Category.position, Category.hidden.is_(False), Category.user_id == user.id, Category.space == values["space"])
     for key, value in values.items():
         setattr(row, key, value)
     db.commit()
@@ -166,6 +170,8 @@ def update_category(category_id: int, body: schemas.CategoryUpdate, user: Curren
 def delete_category(category_id: int, user: CurrentUser, db: DB, move_to: int | None = None):
     """move_to를 주면 안의 북마크를 그 카테고리로 옮기고, 없으면 함께 지운다."""
     row = _category(db, user, category_id)
+    if row.hidden:
+        raise HTTPException(409, "히든 카테고리는 삭제할 수 없습니다.")
     if move_to is not None:
         target = _category(db, user, move_to)
         if target.id == row.id:
@@ -180,23 +186,28 @@ def delete_category(category_id: int, user: CurrentUser, db: DB, move_to: int | 
     else:
         trash.drop_category(db, row)
     db.commit()
-    hidden.forget(category_id)
 
 
-# --- 숨긴 카테고리 ---
+# --- 히든 카테고리 ---
+
+def _hidden(db, user: User, category_id: int) -> Category:
+    row = _any_category(db, user, category_id)
+    if not row.hidden:
+        raise HTTPException(409, "히든 카테고리가 아닙니다.")
+    return row
+
 
 @router.put("/categories/{category_id}/pin", status_code=204)
 def set_pin(category_id: int, body: schemas.PinSet, user: CurrentUser, db: DB):
-    """숨기거나 번호를 바꾼다. 이미 잠겨 있으면 열어 둔 화면이거나 계정 비밀번호를 알아야 한다."""
-    row = _any_category(db, user, category_id)
-    if _shut(user, row):
+    """번호를 정하거나 바꾼다. 이미 정했으면 열어 둔 화면이거나 계정 비밀번호를 알아야 한다."""
+    row = _hidden(db, user, category_id)
+    if row.has_pin and _shut(user, row):
         key = f"pin-reset|{user.id}"
         login_limit.hit(key)
         if not check_password(user, body.password):
             raise HTTPException(403, "계정 비밀번호가 맞지 않습니다.")
         login_limit.clear(key)
     row.pin_hash = hash_password(body.pin)
-    db.execute(update(Bookmark).where(Bookmark.category_id == row.id).values(last_visited_at=None, visit_score=0))
     db.commit()
     hidden.forget(row.id)
     pin_limit.clear(f"{user.id}|{row.id}")
@@ -204,23 +215,15 @@ def set_pin(category_id: int, body: schemas.PinSet, user: CurrentUser, db: DB):
 
 @router.post("/categories/{category_id}/open")
 def open_category(category_id: int, body: schemas.PinOpen, user: CurrentUser, db: DB):
-    row = _any_category(db, user, category_id)
-    if not row.hidden:
-        raise HTTPException(409, "숨긴 카테고리가 아닙니다.")
+    row = _hidden(db, user, category_id)
+    if not row.has_pin:
+        raise HTTPException(409, "비밀번호를 먼저 정해 주세요.")
     key = f"{user.id}|{row.id}"
     pin_limit.hit(key)
     if not matches(row.pin_hash, body.pin):
         raise HTTPException(403, "비밀번호가 맞지 않습니다.")
     pin_limit.clear(key)
     return {"key": hidden.give(user.id, row.id)}
-
-
-@router.delete("/categories/{category_id}/pin", status_code=204)
-def unhide(category_id: int, user: CurrentUser, db: DB):
-    row = _category(db, user, category_id)
-    row.pin_hash = None
-    db.commit()
-    hidden.forget(row.id)
 
 
 # --- 북마크 ---
@@ -262,7 +265,7 @@ def lookup(url: str, user: WebOrExtensionUser, db: DB, space: Literal["personal"
     rows = db.execute(
         select(Bookmark, Category.name).join(Category, Category.id == Bookmark.category_id)
         .where(Bookmark.user_id == user.id, Bookmark.normalized_url.in_(variants(key)),
-               Category.space == space, Category.space.in_(_spaces(user)), Category.pin_hash.is_(None))
+               Category.space == space, Category.space.in_(_spaces(user)), Category.hidden.is_(False))
         .order_by(Bookmark.id)
     )
     found = [{"id": b.id, "category_id": b.category_id, "category": name, "title": b.title, "url": b.url,

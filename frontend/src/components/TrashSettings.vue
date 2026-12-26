@@ -14,7 +14,7 @@ const busy = ref(false);
 const load = async () => void (trash.value = await api<TrashList>('GET', '/admin/trash'));
 onMounted(() => load().catch(notify));
 
-const nameOf = (i: TrashItem) => (i.hidden ? (i.kind === 'category' ? t('숨긴 카테고리') : t('숨긴 카테고리의 북마크')) : i.name);
+const nameOf = (i: TrashItem) => (i.hidden ? (i.kind === 'category' ? t('히든 카테고리') : t('히든 카테고리의 북마크')) : i.name);
 const details = (i: TrashItem) => [
   i.kind === 'category' ? t('카테고리, 북마크 {count}개', { count: i.count }) : i.category,
   i.username !== store.me?.username && i.username,

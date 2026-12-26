@@ -45,7 +45,7 @@ def send(c, html, **params):
 
 def shape(c):
     board = c.get(f"{V}/board").json()
-    names = {x["id"]: x["name"] for x in board["categories"]}
+    names = {x["id"]: x["name"] for x in board["categories"] if not x["hidden"]}
     return {n: [b["url"] for b in board["bookmarks"] if names[b["category_id"]] == n] for n in names.values()}
 
 

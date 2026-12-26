@@ -6,12 +6,12 @@ from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from .. import config, schemas, wallpaper
+from .. import config, hidden, i18n, schemas, wallpaper
 from ..auth import (
     DB, CurrentUser, check_password, client_ip, end_session, end_sessions, find_user, hash_password,
     is_https, login_limit, photo_limit, signup_limit, start_session, username_key,
 )
-from ..models import User
+from ..models import Category, User
 from ..settings import get_bool, put, site_name
 
 router = APIRouter()
@@ -32,6 +32,7 @@ def create_user(db, username: str, password: str, role: str) -> User:
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(409, "이미 사용 중인 아이디입니다.") from exc
+    db.add(Category(user_id=user.id, name=i18n.t("히든"), color="#475569", position=hidden.LAST, hidden=True))
     return user
 
 

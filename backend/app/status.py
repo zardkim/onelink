@@ -111,11 +111,11 @@ def check_now(url: str) -> None:
 # --- 검사할 주소 고르기 ---
 
 def _watched(*where):
-    """검사 대상 주소. 숨긴 업무 공간과 숨긴 카테고리, 중지된 사용자의 것은 뺀다."""
+    """검사 대상 주소. 숨긴 업무 공간과 히든 카테고리, 중지된 사용자의 것은 뺀다."""
     return (
         select(Bookmark.url).distinct().join(Category, Category.id == Bookmark.category_id)
         .join(User, User.id == Bookmark.user_id).outerjoin(SiteCheck, SiteCheck.url == Bookmark.url)
-        .where(User.is_active, Bookmark.check_enabled, Category.pin_hash.is_(None), or_(Category.space == "personal", User.work_enabled), *where)
+        .where(User.is_active, Bookmark.check_enabled, Category.hidden.is_(False), or_(Category.space == "personal", User.work_enabled), *where)
     )
 
 

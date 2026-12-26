@@ -14,7 +14,7 @@ KEEP = timedelta(days=30)
 BOOKMARK = ("title", "title_auto", "url", "normalized_url", "favicon_id", "icon_hint", "check_enabled", "limited_ok",
             "is_favorite", "position", "visit_score")
 TIMES = ("created_at", "last_visited_at", "site_checked_at")
-CATEGORY = ("id", "space", "name", "color", "position", "is_collapsed", "sort", "descending", "pin_hash")
+CATEGORY = ("id", "space", "name", "color", "position", "is_collapsed", "sort", "descending")
 
 
 def _pack(b: Bookmark) -> dict:
@@ -39,16 +39,18 @@ def drop_category(db: Session, category: Category) -> None:
 
 
 def _home(db: Session, item: Trash, saved: dict) -> Category:
-    """되돌릴 카테고리. 숨긴 곳에서 지운 것이 보이는 곳으로 가지 않게, 숨김 여부까지 같아야 한다."""
+    """되돌릴 카테고리. 히든 카테고리에서 지운 것은 언제나 그 주인의 히든 카테고리로 간다."""
+    if item.hidden:
+        return db.scalars(select(Category).where(Category.user_id == item.user_id, Category.hidden)).one()
     if item.kind == "bookmark":
-        same = [c for c in db.scalars(select(Category).where(
-            Category.user_id == item.user_id, Category.space == saved["space"], Category.name == saved["name"]
-        ).order_by(Category.id)) if c.hidden == bool(saved["pin_hash"])]
+        same = list(db.scalars(select(Category).where(
+            Category.user_id == item.user_id, Category.space == saved["space"], Category.name == saved["name"], Category.hidden.is_(False)
+        ).order_by(Category.id)))
         found = next((c for c in same if c.id == saved["id"]), None) or next(iter(same), None)
         if not found:  # 지운 뒤에 이름을 바꿨을 수 있다
             row = db.get(Category, saved["id"])
             found = row if row and (row.user_id, row.space, row.color, row.hidden) == (
-                item.user_id, saved["space"], saved["color"], bool(saved["pin_hash"])) else None
+                item.user_id, saved["space"], saved["color"], False) else None
         if found:
             return found
     category = Category(user_id=item.user_id, **{k: saved[k] for k in CATEGORY if k != "id"})
@@ -65,7 +67,9 @@ def restore(db: Session, item: Trash) -> list[int]:
     for saved in data["bookmarks"]:
         row = Bookmark(user_id=item.user_id, category_id=home.id, **{k: saved[k] for k in BOOKMARK},
                        **{k: saved[k] and datetime.fromisoformat(saved[k]) for k in TIMES})
-        if item.kind == "bookmark" and last is not None:
+        if item.kind == "category" and item.hidden and last is not None:
+            row.position += last + 1
+        elif item.kind == "bookmark" and last is not None:
             row.position = min(row.position, last + 1)
         icon = db.get(Favicon, row.favicon_id) if row.favicon_id else None
         if not icon or not (config.FAVICON_DIR / f"{icon.content_hash}.png").is_file():

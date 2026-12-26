@@ -7,7 +7,7 @@ export interface AuthConfig { needs_setup: boolean; signup_enabled: boolean; sit
 export interface ServerSettings { signup_enabled: boolean; allow_lan: boolean; check_hours: 0 | 1 | 6 | 24; site_name: string }
 export type State = 'ok' | 'limited' | 'gone' | 'down' | 'unknown';
 export type Sort = 'manual' | 'name' | 'newest' | 'visits';
-export interface Category { id: number; space: Space; name: string; color: string; is_collapsed: boolean; sort: Sort; descending: boolean; /** 숫자 6자리를 넣어야 보이는 카테고리 */ hidden: boolean; /** 이 화면에서 열어 두었는지 */ open: boolean }
+export interface Category { id: number; space: Space; name: string; color: string; is_collapsed: boolean; sort: Sort; descending: boolean; /** 계정마다 하나씩 있는, 숫자 6자리를 넣어야 보이는 카테고리 */ hidden: boolean; has_pin: boolean; /** 이 화면에서 열어 두었는지 */ open: boolean }
 export interface Bookmark {
   id: number; category_id: number; title: string; url: string; icon: string | null; is_favorite: boolean; pending: boolean;
   check_enabled: boolean; state: State; reason: string; retrying: boolean; confirmed: boolean; checked_at: string | null;
@@ -37,7 +37,7 @@ export class ApiError extends Error {
   }
 }
 
-/** 열어 둔 숨긴 카테고리의 열쇠. locks.ts가 채운다. */
+/** 열어 둔 히든 카테고리의 열쇠. locks.ts가 채운다. */
 export const keys = new Map<number, string>();
 
 let onExpired = () => {};
