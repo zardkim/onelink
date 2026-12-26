@@ -1,12 +1,12 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Cookie, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select, update
 
 from .. import config, favicons, i18n, schemas, status, visits
-from ..auth import DB, CurrentUser, WebOrExtensionUser, check_all_limit, check_category_limit, check_limit
-from ..db import utcnow
+from ..auth import DB, CurrentUser, WebOrExtensionUser, check_all_limit, check_category_limit, check_limit, current_user
+from ..db import SessionLocal, utcnow
 from ..models import Bookmark, Category, Favicon, SiteCheck, User
 from ..urls import InvalidUrl, clean, normalize, variants
 
@@ -293,11 +293,15 @@ def check_category(category_id: int, user: CurrentUser, db: DB):
 
 
 @router.get("/favicons/{digest}.png")
-def favicon(digest: str, user: CurrentUser, db: DB):
-    owned = db.scalar(
-        select(Favicon.content_hash).join(Bookmark, Bookmark.favicon_id == Favicon.id)
-        .where(Favicon.content_hash == digest, Bookmark.user_id == user.id).limit(1)
-    )
+def favicon(digest: str, request: Request, response: Response,
+            token: Annotated[str | None, Cookie(alias=config.SESSION_COOKIE)] = None):
+    # 화면을 열면 수백 개가 한꺼번에 온다. 의존성으로 나누지 않고 한 번에 처리해 연결을 바로 돌려준다.
+    with SessionLocal() as db:
+        user = current_user(request, response, db, token)
+        owned = db.scalar(
+            select(Favicon.content_hash).join(Bookmark, Bookmark.favicon_id == Favicon.id)
+            .where(Favicon.content_hash == digest, Bookmark.user_id == user.id).limit(1)
+        )
     path = config.FAVICON_DIR / f"{owned}.png"
     if not owned or not path.is_file():
         raise HTTPException(404, "아이콘이 없습니다.")

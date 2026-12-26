@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 
-from .. import backups, favicons, i18n, schemas, status
+from .. import backups, favicons, i18n, schemas, status, wallpaper
 from ..auth import DB, AdminUser, end_sessions, hash_password
 from ..models import Bookmark, User
 from ..settings import DEFAULTS, get_bool, get_int, put
@@ -61,6 +61,7 @@ def delete_user(user_id: int, _: AdminUser, db: DB):
     db.delete(_get(db, user_id))
     _require_admin_left(db)
     db.commit()
+    wallpaper.clear(user_id)
 
 
 @router.get("/settings", response_model=schemas.ServerSettings)

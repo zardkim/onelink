@@ -32,6 +32,8 @@ MESSAGES: dict[str, dict[str, str]] = {"en": {
     "파일이 너무 큽니다. 20MB까지 올릴 수 있습니다.": "The file is too large. The limit is 20 MB.",
     "없는 기능입니다.": "There is no such feature.",
     "파일이 없습니다.": "File not found.",
+    "사진을 읽지 못했습니다. JPG, PNG, WebP 파일을 골라 주세요.": "Couldn't read the photo. Choose a JPG, PNG or WebP file.",
+    "사진이 없습니다.": "There is no photo.",
     # 계정
     "이 기능은 확장 프로그램에서 쓸 수 없습니다.": "This isn't available to the extension.",
     "로그인이 필요합니다.": "Please log in.",

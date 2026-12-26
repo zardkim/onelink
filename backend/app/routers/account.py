@@ -1,14 +1,15 @@
 import threading
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, HTTPException, Request, Response
+from fastapi import APIRouter, Body, Cookie, HTTPException, Request, Response
+from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from .. import config, schemas
+from .. import config, schemas, wallpaper
 from ..auth import (
     DB, CurrentUser, check_password, client_ip, end_session, end_sessions, find_user, hash_password,
-    is_https, login_limit, signup_limit, start_session, username_key,
+    is_https, login_limit, photo_limit, signup_limit, start_session, username_key,
 )
 from ..models import User
 from ..settings import get_bool, put
@@ -93,6 +94,37 @@ def update_settings(body: schemas.MySettings, user: CurrentUser, db: DB):
         setattr(user, key, value)
     db.commit()
     return user
+
+
+@router.put("/me/photo", response_model=schemas.Me)
+def set_photo(data: Annotated[bytes, Body(media_type="image/*")], user: CurrentUser, db: DB):
+    """배경 사진을 바꾸고 바로 쓴다. 한 사람에 한 장만 둔다."""
+    photo_limit.hit(str(user.id))
+    try:
+        jpeg = wallpaper.to_jpeg(data)
+    except ValueError:
+        raise HTTPException(422, "사진을 읽지 못했습니다. JPG, PNG, WebP 파일을 골라 주세요.") from None
+    user.photo, user.wallpaper = wallpaper.save(user.id, jpeg), "photo"
+    db.commit()
+    wallpaper.clear(user.id, keep=user.photo)
+    return user
+
+
+@router.delete("/me/photo", response_model=schemas.Me)
+def remove_photo(user: CurrentUser, db: DB):
+    user.photo = None
+    if user.wallpaper == "photo":
+        user.wallpaper = "hills"
+    db.commit()
+    wallpaper.clear(user.id)
+    return user
+
+
+@router.get("/me/photo/{digest}.jpg")
+def photo(digest: str, user: CurrentUser):
+    if not user.photo or digest != user.photo or not (path := wallpaper.path_of(user.id, user.photo)).is_file():
+        raise HTTPException(404, "사진이 없습니다.")
+    return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=31536000, immutable"})
 
 
 @router.put("/me/password", status_code=204)

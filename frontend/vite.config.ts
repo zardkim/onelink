@@ -16,7 +16,7 @@ function serviceWorker(): Plugin {
     },
     closeBundle() {
       const files = [
-        ...readdirSync(`${out}/assets`).filter((name) => /\.(js|css)$/.test(name)).sort().map((name) => `/assets/${name}`),
+        ...readdirSync(`${out}/assets`).filter((name) => /\.(js|css|svg)$/.test(name)).sort().map((name) => `/assets/${name}`),
         '/theme-boot.js', '/favicon.svg', '/manifest.webmanifest', '/manifest.en.webmanifest',
       ];
       const source = readFileSync(resolve(import.meta.dirname, 'sw.js'), 'utf8');

@@ -63,6 +63,10 @@ class Me(UserOut):
     work_enabled: bool
     auto_category: bool
     track_visits: bool
+    layout: Literal["basic", "desktop"]
+    wallpaper: str
+    # 올린 사진의 해시. 없으면 null
+    photo: str | None
 
 
 class MySettings(In):
@@ -71,6 +75,8 @@ class MySettings(In):
     work_enabled: bool | None = None
     auto_category: bool | None = None
     track_visits: bool | None = None
+    layout: Literal["basic", "desktop"] | None = None
+    wallpaper: Annotated[str, Field(pattern=r"^[a-z0-9-]{1,32}$")] | None = None
 
 
 class UserCreate(SignUp):

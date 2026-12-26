@@ -5,7 +5,7 @@ set -e
 # 서버가 쓸 폴더와 DB에 실제로 쓸 수 있는지 본다. NAS의 ACL은 표시되는 권한과 다를 수 있어 직접 써 본다.
 CHECK='
 cd /data || exit 1
-for dir in . favicons backups; do
+for dir in . favicons wallpapers backups; do
   [ ! -d "$dir" ] || { file=$(mktemp "$dir/.write-XXXXXX") && rm -f "$file"; } || exit 1
 done
 for file in onelink.db onelink.db-wal onelink.db-shm secret.key; do

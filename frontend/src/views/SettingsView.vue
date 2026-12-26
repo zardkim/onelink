@@ -11,6 +11,7 @@ import BrandMark from '../components/BrandMark.vue';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
 import HomeLink from '../components/HomeLink.vue';
 import InstallSettings from '../components/InstallSettings.vue';
+import LayoutSettings from '../components/LayoutSettings.vue';
 import MoreMenu from '../components/MoreMenu.vue';
 import type { MenuItem } from '../menu';
 import PasswordDialog from '../components/PasswordDialog.vue';
@@ -157,6 +158,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
               </button>
             </div>
           </SettingsSection>
+          <LayoutSettings />
           <SettingsSection :title="t('언어')" :text="t('이 계정으로 로그인한 모든 기기에 적용됩니다.')">
             <div role="group" :aria-label="t('언어')" class="flex flex-wrap gap-2">
               <button v-for="l in [{ id: 'system', name: t('브라우저 설정') }, ...languages]" :key="l.id" type="button" class="chip" :aria-pressed="store.me?.language === l.id" @click="saveMe({ language: l.id }).catch(notify)">{{ l.name }}</button>

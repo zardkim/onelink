@@ -46,7 +46,7 @@ watch(() => toasts.map((n) => n.id).join(), () => placeToasts(), { flush: 'post'
 <style scoped>
 .toasts {
   position: fixed;
-  inset: auto 24px calc(24px + env(safe-area-inset-bottom)) auto;
+  inset: auto 24px calc(24px + var(--toast-lift, 0px) + env(safe-area-inset-bottom)) auto;
   width: min(400px, calc(100% - 24px));
   margin: 0;
   padding: 0;

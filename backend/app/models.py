@@ -26,6 +26,10 @@ class User(Base):
     work_enabled: Mapped[bool] = mapped_column(default=False)
     auto_category: Mapped[bool] = mapped_column(default=True, server_default="1")
     track_visits: Mapped[bool] = mapped_column(default=True, server_default="1")
+    layout: Mapped[str] = mapped_column(String(8), default="basic", server_default="basic")
+    # 화면이 가진 그림의 이름, 또는 올린 사진을 뜻하는 photo
+    wallpaper: Mapped[str] = mapped_column(String(32), default="hills", server_default="hills")
+    photo: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 

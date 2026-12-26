@@ -8,6 +8,7 @@ STATIC_DIR = Path(os.environ.get("STATIC_DIR", "./static")).resolve()
 
 DB_PATH = DATA_DIR / "onelink.db"
 FAVICON_DIR = DATA_DIR / "favicons"
+WALLPAPER_DIR = DATA_DIR / "wallpapers"
 BACKUP_DIR = DATA_DIR / "backups"
 
 SESSION_COOKIE = "onelink_session"

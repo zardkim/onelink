@@ -19,7 +19,8 @@ export const isBroken = (b: Bookmark) => b.state === 'down' || b.state === 'gone
 export const favorites = computed(() => bookmarks.value.filter((b) => b.is_favorite));
 
 const visited = computed(() => (store.me?.track_visits ? bookmarks.value.filter((b) => b.last_visited_at) : []));
-export const recent = computed(() => [...visited.value].sort((a, b) => b.last_visited_at!.localeCompare(a.last_visited_at!)).slice(0, 6));
+export const latest = computed(() => [...visited.value].sort((a, b) => b.last_visited_at!.localeCompare(a.last_visited_at!)));
+export const recent = computed(() => latest.value.slice(0, 6));
 /** 두 번 이상 찾은 곳(점수 1 초과)을 많이 찾은 순서로 두고, 모자라면 즐겨찾기로 채운다. */
 export const frequent = computed(() => {
   const often = visited.value.filter((b) => b.visits > 1).sort((a, b) => b.visits - a.visits);

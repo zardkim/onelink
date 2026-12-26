@@ -11,8 +11,11 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from . import config
 
+# 연결 수에 한도를 두지 않는다(max_overflow=-1). 요청 하나는 여러 번에 나누어 스레드를 빌리므로, 한도가 있으면
+# 스레드를 모두 차지한 요청들은 연결을, 연결을 쥔 요청들은 스레드를 기다리며 서버가 멈춘다. SQLite의 연결은 파일을 여는 정도로 가볍다.
 engine = create_engine(
-    f"sqlite:///{config.DB_PATH}", connect_args={"check_same_thread": False, "timeout": 10}
+    f"sqlite:///{config.DB_PATH}", connect_args={"check_same_thread": False, "timeout": 10},
+    pool_size=10, max_overflow=-1,
 )
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
