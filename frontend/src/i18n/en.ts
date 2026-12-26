@@ -42,6 +42,7 @@ export default {
     '열리지 않음 {count}개': '{count} not opening',
     '보기 방식': 'View',
     '카드로 보기': 'View as cards',
+    '끌어서 카드 순서를 바꿀 수 있습니다.': 'Drag to rearrange the cards.',
     'Dock 숨기기': 'Hide Dock',
     'Dock 보이기': 'Show Dock',
     '이 기기에만 적용됩니다.': 'Applies to this device only.',

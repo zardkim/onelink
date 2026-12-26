@@ -18,11 +18,11 @@ export function takeDragged() {
 export function useSortable(
   el: Ref<HTMLElement | null>,
   enabled: () => boolean,
-  options: { group: string; handle?: string; touchHandle: string; /** 목록 안에서 순서를 바꿀 수 있는지 */ sorting?: () => boolean; /** 다른 목록에서 받지 않는다 */ closed?: boolean },
-  done: (target: HTMLElement, ids: number[]) => void,
+  options: { group: string; handle?: string; touchHandle: string; /** 목록 안에서 순서를 바꿀 수 있는지 */ sorting?: () => boolean; /** 다른 목록에서 받지 않는다 */ closed?: boolean; /** 단추 위에서도 끌린다. 파이어폭스는 단추로 시작한 브라우저 끌기를 막는다 */ byPointer?: boolean },
+  done: (target: HTMLElement, ids: number[], id: number) => void,
 ) {
   let sortable: Sortable | undefined;
-  const { touchHandle, sorting = () => true, closed, group, ...rest } = options;
+  const { touchHandle, sorting = () => true, closed, group, byPointer, ...rest } = options;
   // 목록이 나중에 생기거나 사라질 수 있다.
   watch(el, (now) => {
     sortable?.destroy();
@@ -32,6 +32,7 @@ export function useSortable(
       ...rest,
       group: closed ? { name: group, put: false } : group,
       sort: sorting(),
+      ...(byPointer && { forceFallback: true, fallbackOnBody: true, fallbackTolerance: 5, scrollSensitivity: 60, scrollSpeed: 14 }),
       ...(touch && { handle: touchHandle }),
       animation: 120,
       ghostClass: 'dragging',
@@ -45,7 +46,7 @@ export function useSortable(
         item.remove();
         from.insertBefore(item, from.children[oldIndex!] ?? null);
         if (options.group === 'bookmarks' && takeDragged() === null) return;
-        if (from !== to || before !== idsOf(from).join()) done(to, ids);
+        if (from !== to || before !== idsOf(from).join()) done(to, ids, Number(item.dataset.id));
       },
     });
   }, { immediate: true, flush: 'post' });

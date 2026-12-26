@@ -3,12 +3,13 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router';
 import { Activity, ArrowDown, ArrowDownWideNarrow, ArrowUp, Briefcase, ChartNoAxesColumn, ChevronDown, Clock, GripVertical, Menu, PanelLeft, Pencil, Plus, Settings, Trash2, TriangleAlert, User, Wrench } from '@lucide/vue';
 import { textOn } from '../color';
-import { fitting, inColumns } from '../columns';
+import { dropped, fitting, inColumns } from '../columns';
 import { t } from '../i18n';
 import type { Bookmark, Category, Space } from '../api';
-import { bookmarks, byCategory, categories, favorites, frequent, isBroken, isManual, orderCategories, prefs, recent, setSort, SORTS, startCheck, stopCheck } from '../board';
+import { bookmarks, brokenOpen, byCategory, categories, favorites, frequent, isBroken, isManual, orderCategories, prefs, recent, setSort, SORTS, startCheck, stopCheck } from '../board';
 import BoardDialogs from '../components/BoardDialogs.vue';
 import BrandMark from '../components/BrandMark.vue';
+import CardColumn from '../components/CardColumn.vue';
 import DockBar from '../components/DockBar.vue';
 import MenuBar from '../components/MenuBar.vue';
 import MoreMenu from '../components/MoreMenu.vue';
@@ -82,10 +83,24 @@ const groups = computed(() => {
   if (everything.value) return categories.value.map((c) => ({ c, rows: byCategory.value.get(c.id)! }));
   return categories.value.map((c) => ({ c, rows: view.value.rows.filter((b) => b.category_id === c.id) })).filter((g) => g.rows.length);
 });
+/** 찾은 것이 접혀서 안 보이면 안 되므로, 검색 결과에서는 열리지 않는 사이트를 따로 모으지 않는다. */
+const whole = computed(() => searching.value || current.value === '/broken');
 /** 카드 한 장의 대략의 높이(줄 수). 카드 보기가 아니면 한 칸에 모두 넣는다. */
-const rowsIn = ({ c, rows }: { c: Category; rows: Bookmark[] }) => 1.5 + (everything.value && c.is_collapsed ? 0 : Math.max(1, rows.length) + (rows.some(isBroken) ? 1 : 0));
+const rowsIn = ({ c, rows }: { c: Category; rows: Bookmark[] }) => {
+  if (everything.value && c.is_collapsed) return 1.5;
+  const bad = whole.value ? 0 : rows.filter(isBroken).length;
+  return 1.5 + (bad ? rows.length - bad + 1 + (brokenOpen.has(c.id) ? bad : 0) : Math.max(1, rows.length));
+};
 const width = ref(0);
 const columns = computed(() => (cards.value ? inColumns(groups.value, fitting(prefs.columns, width.value), rowsIn) : [groups.value]));
+/** 순서는 사이드바의 카테고리와 함께 쓴다. */
+const movable = computed(() => cards.value && everything.value && ordering.value && !touch);
+function dropCard(id: number, column: HTMLElement, index: number) {
+  const moving = groups.value.find((g) => g.c.id === id)!;
+  const at = [...column.parentElement!.children].indexOf(column);
+  const order = dropped(groups.value, moving, at, index, columns.value.length, rowsIn);
+  if (order.some((g, n) => g !== groups.value[n])) orderCategories(order.map((g) => g.c.id));
+}
 const watcher = new ResizeObserver(([entry]) => (width.value = entry!.contentRect.width));
 watch(() => prefs.mode, (mode) => mode === 'card' && category.value && !searching.value && router.push('/all'));
 const brokenHere = computed(() => (current.value === '/broken' && !searching.value ? 0 : view.value.rows.filter(isBroken).length));
@@ -210,11 +225,11 @@ onBeforeUnmount(() => {
         <PaneHead v-if="shape !== 'desk'" v-bind="head" :menu="categoryMenu" :sorts="sorts" class="mb-4 flex-wrap md:mb-5" />
 
         <p v-if="!everything && !view.rows.length" class="card mb-4 p-5">{{ view.empty }}</p>
-        <div v-if="everything || cards" :class="{ 'flex items-start gap-4': cards }">
-          <div v-for="(column, n) in columns" :key="n" class="min-w-0 flex-1">
-          <section v-for="{ c, rows } in column" :key="c.id" :aria-label="c.name" :class="cards ? 'card cat mb-3 md:mb-4' : 'mb-6'" :style="cards ? { '--cat': c.color, '--cat-ink': textOn(c.color) } : undefined">
+        <div v-if="everything || cards" :class="{ 'flex gap-4': cards }">
+          <CardColumn v-for="(column, n) in columns" :key="n" :enabled="movable" class="min-w-0 flex-1" @drop="dropCard">
+          <section v-for="{ c, rows } in column" :key="c.id" :data-id="c.id" :aria-label="c.name" :class="cards ? 'card cat mb-3 md:mb-4' : 'mb-6'" :style="cards ? { '--cat': c.color, '--cat-ink': textOn(c.color) } : undefined">
             <h3 class="row flex items-center gap-2.5" :class="cards ? 'cat-head pr-1 pl-4' : 'mb-2 border-b border-line pb-1'">
-              <button type="button" class="flex min-w-0 flex-1 items-center gap-2.5 text-left text-[17px] font-bold" :class="cards ? 'min-h-11' : 'min-h-10'" :aria-expanded="!everything || !c.is_collapsed" :data-tip="c.is_collapsed ? t('펼치기') : t('접기')" @click="toggle(c)">
+              <button type="button" class="flex min-w-0 flex-1 items-center gap-2.5 text-left text-[17px] font-bold" :class="cards ? 'min-h-11' : 'min-h-10'" :aria-expanded="!everything || !c.is_collapsed" :data-tip="[c.is_collapsed ? t('펼치기') : t('접기'), movable && t('끌어서 카드 순서를 바꿀 수 있습니다.')].filter(Boolean).join('\n')" @click="toggle(c)">
                 <span v-if="!cards" class="size-3.5 flex-none rounded" :style="{ background: c.color }" /><span class="truncate">{{ c.name }}</span>
                 <span class="flex-none text-sm font-medium text-muted">{{ rows.length }}</span>
                 <span v-if="c.is_collapsed && everything && rows.some(isBroken)" class="flex flex-none items-center gap-1 text-sm font-semibold" :class="{ 'text-bad': !cards }"><TriangleAlert class="size-4" role="img" :aria-label="t('열리지 않는 사이트')" />{{ rows.filter(isBroken).length }}</span>
@@ -223,11 +238,11 @@ onBeforeUnmount(() => {
               </button>
               <MoreMenu v-if="!store.offline" always :label="t('{name} 카테고리 메뉴', { name: c.name })" :items="() => categoryMenu(c)" />
             </h3>
-            <SiteList v-if="!everything || !c.is_collapsed" :bookmarks="rows" :category="everything ? c : undefined" :ordering="ordering" :card="cards" :whole="current === '/broken' && !searching" :menu="rowMenu" />
+            <SiteList v-if="!everything || !c.is_collapsed" :bookmarks="rows" :category="everything ? c : undefined" :ordering="ordering" :card="cards" :place="c.id" :whole="whole" :menu="rowMenu" />
           </section>
-          </div>
+          </CardColumn>
         </div>
-        <SiteList v-else-if="view.rows.length || category" :key="current + searching" :bookmarks="view.rows" :category="searching ? undefined : category" :ordering="ordering" :names="searching || !category ? names : undefined" :whole="current === '/broken' && !searching" :menu="rowMenu" />
+        <SiteList v-else-if="view.rows.length || category" :key="current + searching" :bookmarks="view.rows" :category="searching ? undefined : category" :ordering="ordering" :names="searching || !category ? names : undefined" :place="category?.id ?? 0" :whole="whole" :menu="rowMenu" />
       </template>
       <div v-else-if="store.board" class="card mx-auto mt-10 flex max-w-md flex-col items-center gap-4 px-6 py-14 text-center">
         <h2 class="text-2xl">{{ t('첫 북마크를 추가해 보세요') }}</h2>

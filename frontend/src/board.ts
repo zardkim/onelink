@@ -74,6 +74,8 @@ export async function moveBookmark(id: number, to: Category) {
 /** 기기마다 따로 기억하는 화면 모양. 저장소를 막아 둔 브라우저에서는 창을 닫을 때까지만 남는다. */
 export type Mode = 'icon' | 'list' | 'card';
 export const MODES: [Mode, string, Component][] = [['icon', '아이콘으로 보기', LayoutGrid], ['list', '목록으로 보기', List], ['card', '카드로 보기', Columns3]];
+/** '열리지 않는 사이트'를 펼쳐 둔 카테고리. 새로 열면 다시 접힌다. */
+export const brokenOpen = reactive(new Set<number>());
 const KEY = 'onelink.board';
 function saved(): { mode?: string; folded?: boolean; dock?: boolean; columns?: number; last?: Record<string, string> } {
   try {

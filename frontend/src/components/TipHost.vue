@@ -46,7 +46,7 @@ function aim(target: EventTarget | null, delay: number) {
   // 하나를 본 뒤 옆 단추로 옮기면 기다리지 않는다.
   timer = window.setTimeout(show, Date.now() - closedAt < 300 ? 60 : delay);
 }
-const over = (event: PointerEvent) => event.pointerType === 'mouse' && aim(event.target, DELAY);
+const over = (event: PointerEvent) => event.pointerType === 'mouse' && !event.buttons && aim(event.target, DELAY);
 const focus = (event: FocusEvent) => (event.target as Element).matches(':focus-visible:not(input, textarea, select, [role=menuitem], [role=menuitemradio])') && aim(event.target, DELAY);
 const key = (event: KeyboardEvent) => event.key !== 'Tab' && hide();
 
