@@ -63,10 +63,12 @@ function leave() {
 onMounted(() => {
   visualViewport?.addEventListener('resize', place);
   addEventListener('resize', place);
+  addEventListener('scroll', place, { passive: true });
 });
 onBeforeUnmount(() => {
   visualViewport?.removeEventListener('resize', place);
   removeEventListener('resize', place);
+  removeEventListener('scroll', place);
 });
 defineExpose({ focus: () => input.value?.focus(), keep });
 </script>

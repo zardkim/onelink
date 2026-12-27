@@ -307,6 +307,7 @@ export default {
     '앞으로 이동': 'Move earlier',
     '뒤로 이동': 'Move later',
     '위로 이동': 'Move up',
+    '맨 위로': 'Back to top',
     '아래로 이동': 'Move down',
     '즐겨찾기에서 빼기': 'Remove from favorites',
     '즐겨찾기에 추가': 'Add to favorites',

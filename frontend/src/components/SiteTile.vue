@@ -9,8 +9,8 @@ const tint = ref('');
 </script>
 
 <template>
-  <span class="tile relative grid place-items-center" :class="small ? 'size-[50px] rounded-[14px] md:size-14 md:rounded-2xl' : 'size-16 rounded-[17px]'" :style="{ '--tint': tint || 'var(--muted)' }">
-    <SiteIcon :bookmark="bookmark" :size="small ? 30 : 34" @tint="tint = $event" />
+  <span class="tile relative grid place-items-center" :class="small ? 'size-[50px] rounded-[14px] md:size-14 md:rounded-2xl' : 'size-[72px] rounded-[19px]'" :style="{ '--tint': tint || 'var(--muted)' }">
+    <SiteIcon :bookmark="bookmark" :size="small ? 30 : 40" @tint="tint = $event" />
     <StateBadge :bookmark="bookmark" class="absolute -top-1.5 -right-1.5 ring-2 ring-bg" />
   </span>
 </template>

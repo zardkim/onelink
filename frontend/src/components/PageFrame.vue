@@ -4,7 +4,7 @@ import { Settings } from '@lucide/vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { Space } from '../api';
 import { bookmarks, isBroken } from '../board';
-import { backdrop, frame, shape } from '../desk';
+import { backdrop, dockAt, frame, shape } from '../desk';
 import { t } from '../i18n';
 import { opened, siteMenu } from '../siteMenu';
 import { loadBoard, notify, store } from '../store';
@@ -55,7 +55,7 @@ onMounted(() => store.board || loadBoard().catch(notify));
       <div ref="pane" :class="{ 'min-h-0 flex-1 overflow-y-auto': shape === 'desk' }"><slot /></div>
     </div>
     <template v-if="shape !== 'low'">
-      <DockBar :menu="siteMenu" :class="shape === 'desk' ? 'mb-3 flex-none self-center' : 'fixed bottom-[calc(8px+env(safe-area-inset-bottom))] left-1/2 z-10 -translate-x-1/2'" />
+      <DockBar :menu="siteMenu" :class="dockAt" />
       <BoardDialogs />
     </template>
   </div>

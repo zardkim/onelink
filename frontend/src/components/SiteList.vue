@@ -39,7 +39,7 @@ const still = computed(() => touch && props.ordering);
 const items = (b: Bookmark, movable: boolean) => () =>
   props.menu(b, movable && manual.value ? (by) => orderBookmarks(props.category!.id, shift(good.value.map((x) => x.id), b.id, by)) : undefined);
 const shape = computed(() => ({
-  icon: 'grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] content-start gap-x-1 gap-y-5 md:grid-cols-[repeat(auto-fill,minmax(112px,1fr))] md:gap-y-6',
+  icon: 'grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] content-start gap-x-1 gap-y-5 md:grid-cols-[repeat(auto-fill,minmax(120px,1fr))] md:gap-y-6',
   list: 'card rows', card: 'rows plain',
 })[mode.value]);
 const row = (b: Bookmark) => ({ bookmark: b, mode: mode.value, still: still.value, grip: still.value && !!props.category, name: props.names?.get(b.category_id) });

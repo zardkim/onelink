@@ -28,16 +28,16 @@ const hint = () => {
     <template v-if="mode === 'icon'">
       <a :href="bookmark.url" :data-visit="bookmark.id" target="_blank" rel="noopener noreferrer" draggable="false" :data-tip="hint()" class="flex flex-col items-center gap-2 rounded-xl px-1 pt-2 pb-1.5 text-center hover:bg-soft" :class="{ 'pointer-events-none': still }">
         <SiteTile :bookmark="bookmark" />
-        <span class="line-clamp-2 w-full text-sm leading-snug">{{ bookmark.title }}</span>
+        <span class="line-clamp-2 w-full text-[15px] leading-snug">{{ bookmark.title }}</span>
         <span v-if="name" class="-mt-1.5 w-full truncate text-[13px] text-muted">{{ name }}</span>
       </a>
-      <span v-if="grip" class="grip absolute top-2 left-1/2 size-16 -translate-x-1/2 touch-none rounded-[17px] outline-2 outline-dashed outline-muted" />
+      <span v-if="grip" class="grip absolute top-2 left-1/2 size-[72px] -translate-x-1/2 touch-none rounded-[19px] outline-2 outline-dashed outline-muted" />
       <MoreMenu v-else-if="!store.offline" :label="t('{name} 메뉴', { name: bookmark.title })" :items="items" class="absolute top-0 right-0" />
     </template>
     <template v-else>
-      <a :href="bookmark.url" :data-visit="bookmark.id" target="_blank" rel="noopener noreferrer" draggable="false" :data-tip="hint()" class="flex min-h-[46px] min-w-0 flex-1 items-center gap-3 md:min-h-[42px] pointer-coarse:min-h-[46px]" :class="{ 'pointer-events-none': still }">
-        <SiteIcon :bookmark="bookmark" :size="22" />
-        <span class="min-w-0 flex-1 truncate">{{ bookmark.title }}</span>
+      <a :href="bookmark.url" :data-visit="bookmark.id" target="_blank" rel="noopener noreferrer" draggable="false" :data-tip="hint()" class="flex min-h-[52px] min-w-0 flex-1 items-center gap-3.5 md:min-h-[48px] pointer-coarse:min-h-[52px]" :class="{ 'pointer-events-none': still }">
+        <SiteIcon :bookmark="bookmark" :size="27" />
+        <span class="min-w-0 flex-1 truncate text-base">{{ bookmark.title }}</span>
         <template v-if="mode === 'list'">
           <span class="w-2/5 flex-none truncate text-sm text-muted max-md:hidden">{{ host() }}</span>
           <span v-if="name" class="w-32 flex-none truncate text-sm text-muted max-md:w-20">{{ name }}</span>

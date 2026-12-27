@@ -31,3 +31,6 @@ export const frame = computed(() => ({
   phone: `window mx-2 mt-2 mb-(--dock-room) min-h-[70dvh] ${prefs.dock ? '[--dock-room:calc(84px+env(safe-area-inset-bottom))]' : '[--dock-room:calc(52px+env(safe-area-inset-bottom))]'}`,
   desk: `window mx-[clamp(16px,7vw-40px,140px)] mt-3 flex min-h-0 flex-1 flex-col ${prefs.dock ? 'mb-4' : 'mb-1'}`,
 }[shape.value]));
+
+/** Dock의 자리. 휴대폰에서는 화면 아래에 떠 있고, 화면보다 길면 안에서 좌우로 민다. */
+export const dockAt = computed(() => (shape.value === 'desk' ? 'mb-3 flex-none self-center' : 'fixed bottom-[calc(8px+env(safe-area-inset-bottom))] left-1/2 z-10 w-max max-w-[calc(100%-16px)] -translate-x-1/2'));

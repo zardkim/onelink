@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Activity, ArrowDown, ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Briefcase, ChartNoAxesColumn, ChevronDown, Clock, GripVertical, KeyRound, Lock, LockOpen, Pencil, Plus, Settings, Star, Trash2, TriangleAlert, User, Wrench } from '@lucide/vue';
+import { Activity, ArrowDown, ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, ArrowUpToLine, Briefcase, ChartNoAxesColumn, ChevronDown, Clock, GripVertical, KeyRound, Lock, LockOpen, Pencil, Plus, Settings, Star, Trash2, TriangleAlert, User, Wrench } from '@lucide/vue';
 import { textOn } from '../color';
 import { dropped, fitting, inColumns } from '../columns';
 import { t } from '../i18n';
@@ -20,7 +20,7 @@ import ProfilePanel from '../components/ProfilePanel.vue';
 import SearchBox from '../components/SearchBox.vue';
 import SiteList from '../components/SiteList.vue';
 import SitesPanel from '../components/SitesPanel.vue';
-import { backdrop, frame, shape } from '../desk';
+import { backdrop, dockAt, frame, shape } from '../desk';
 import { askPin, isShut, shut } from '../locks';
 import type { MenuItem } from '../menu';
 import { shift } from '../ordering';
@@ -34,6 +34,15 @@ const query = ref('');
 const arranging = ref(false);
 const search = ref<InstanceType<typeof SearchBox> | null>(null);
 const pane = ref<HTMLElement | null>(null);
+const finder = ref<HTMLElement | null>(null);
+/** 화면 하나만큼 내려왔는지. 맨 위로 가는 단추는 그때부터 보인다. */
+const far = ref(false);
+const scrolled = () => (far.value = Math.max(scrollY, pane.value?.scrollTop ?? 0) > innerHeight * 0.8);
+function toTop() {
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  pane.value?.scrollTo({ top: 0, behavior });
+  scrollTo({ top: 0, behavior });
+}
 const route = useRoute();
 const router = useRouter();
 
@@ -49,6 +58,12 @@ watch(() => route.path, () => {
   query.value = '';
   nextTick(() => (pane.value?.scrollTo(0, 0), scrollTo(0, 0))); // 휴대폰은 화면 전체가 움직인다
 });
+// 아래쪽을 보다가 검색하면 결과의 처음부터 보여 준다. 붙어 있는 검색 줄은 움직이지 않는다.
+watch(query, () => nextTick(() => {
+  pane.value?.scrollTo(0, 0);
+  const top = (finder.value?.previousElementSibling as HTMLElement | null)?.offsetHeight ?? 0;
+  if (scrollY > top) scrollTo(0, top);
+}));
 // 새 북마크는 보고 있는 카테고리에 먼저 담는다.
 watch(category, (c) => c && !c.hidden && sessionStorage.setItem(`onelink.category.${store.space}`, String(c.id)), { immediate: true });
 /** 카테고리 주소에 있으면 그 카테고리의 공간으로 되돌아가므로 주소를 먼저 비운다. */
@@ -156,11 +171,13 @@ function shortcut(event: KeyboardEvent) {
 onMounted(() => {
   watcher.observe(pane.value!);
   addEventListener('keydown', shortcut);
+  addEventListener('scroll', scrolled, { passive: true });
   loadBoard().catch((e) => store.offline || notify(e));
 });
 onBeforeUnmount(() => {
   watcher.disconnect();
   removeEventListener('keydown', shortcut);
+  removeEventListener('scroll', scrolled);
   stopCheck();
 });
 </script>
@@ -169,13 +186,13 @@ onBeforeUnmount(() => {
   <div class="shell" :class="{ isolate: shape !== 'low' }" @click="opened" @auxclick="opened">
   <div v-if="shape !== 'low'" aria-hidden="true" class="backdrop" :style="{ backgroundImage: backdrop(store.me) }" />
   <MenuBar v-if="shape === 'desk'" board :broken="broken.length" :tools="toolMenu(router)" @space="setSpace" />
-  <header v-else class="bar flex flex-wrap items-center gap-x-2 gap-y-2.5 px-4 py-3 md:gap-x-3 md:px-6 lg:gap-x-5 lg:px-8" :class="{ glass: shape === 'phone' }">
+  <header v-else class="bar flex flex-wrap items-center gap-x-2 gap-y-2.5 px-4 py-3 md:gap-x-3 md:px-6 lg:gap-x-5 lg:px-8" :class="{ 'glass relative z-21 pb-0.5!': shape === 'phone' }">
     <!-- 좁은 화면에 공간 전환까지 있으면 이름은 감추고 표시만 남긴다. -->
     <h1 class="min-w-0" :class="{ 'max-lg:[&_span]:gap-0 max-lg:[&_span]:text-[0px]': store.me?.work_enabled }"><RouterLink to="/" class="flex min-h-11 items-center"><BrandMark /></RouterLink></h1>
     <div v-if="store.me?.work_enabled" role="group" :aria-label="t('공간')" class="flex gap-1 rounded-[10px] bg-soft p-[3px]">
       <button v-for="[id, name, icon] in [['personal', t('개인'), User], ['work', t('업무'), Briefcase]] as const" :key="id" type="button" :aria-pressed="store.space === id" class="flex min-h-[38px] items-center gap-1.5 rounded-lg px-2 sm:px-3 lg:px-4 pointer-coarse:min-h-11 text-sm font-semibold aria-pressed:bg-white aria-pressed:text-[#17181c]" @click="setSpace(id)"><component :is="icon" class="size-4 max-lg:hidden" />{{ name }}</button>
     </div>
-    <div class="flex items-center gap-2 max-md:order-1 max-md:w-full md:mx-auto md:min-w-[130px] md:max-w-[480px] md:flex-1">
+    <div v-if="shape === 'low'" class="mx-auto flex min-w-[130px] max-w-[480px] flex-1 items-center gap-2">
       <RouterLink to="/favorites" class="icon-btn -ml-2 aria-[current=page]:bg-white/22" :aria-label="t('즐겨찾기')"><Star class="size-[22px]" /></RouterLink>
       <SearchBox ref="search" v-model="query" :found="view.rows.length > 0" class="h-[46px] flex-1 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white" />
     </div>
@@ -193,6 +210,11 @@ onBeforeUnmount(() => {
       <button type="button" class="icon-btn" popovertarget="profile" aria-haspopup="dialog" :aria-label="t('프로필')"><ProfileMark /></button>
     </div>
   </header>
+  <!-- 휴대폰에서는 화면 전체가 움직이므로 검색 줄만 위에 붙여 둔다. -->
+  <div v-if="shape === 'phone'" ref="finder" class="finder bar glass sticky top-[env(safe-area-inset-top)] z-20 flex items-center gap-2 px-4 pt-2 pb-2.5">
+    <RouterLink to="/favorites" class="icon-btn -ml-2 aria-[current=page]:bg-white/22" :aria-label="t('즐겨찾기')"><Star class="size-[22px]" /></RouterLink>
+    <SearchBox ref="search" v-model="query" :found="view.rows.length > 0" class="h-[46px] flex-1 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white" />
+  </div>
 
   <ProfilePanel />
   <template v-if="shape === 'low'">
@@ -206,7 +228,7 @@ onBeforeUnmount(() => {
     <button v-if="!store.offline" type="button" class="btn ml-auto size-10! min-h-0! flex-none bg-bg! p-0!" :aria-label="t('추가')" @click="dialog = { kind: 'add' }"><Plus /></button>
     <SearchBox ref="search" v-model="query" :found="view.rows.length > 0" class="h-10 w-60 border border-line focus-within:outline-2 focus-within:outline-accent max-xl:w-40" />
   </div>
-    <main ref="pane" :class="shape === 'phone' ? 'px-2.5' : 'px-4'" class="min-w-0 pt-4 pb-28 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-7 md:pt-5 md:pb-10">
+    <main ref="pane" @scroll.passive="scrolled" :class="shape === 'phone' ? 'px-2.5' : 'px-4'" class="min-w-0 pt-4 pb-28 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-7 md:pt-5 md:pb-10">
       <template v-if="started">
         <PaneHead v-if="shape !== 'desk'" v-bind="head" :menu="categoryMenu" :sorts="sorts" class="mb-4 flex-wrap md:mb-5" />
 
@@ -238,15 +260,16 @@ onBeforeUnmount(() => {
       </div>
     </main>
   </div>
-  <DockBar v-if="shape !== 'low' && !(touch && ordering)" :menu="siteMenu" :class="shape === 'desk' ? 'mb-3 flex-none self-center' : 'fixed bottom-[calc(8px+env(safe-area-inset-bottom))] left-1/2 z-10 -translate-x-1/2'" />
+  <DockBar v-if="shape !== 'low' && !(touch && ordering)" :menu="siteMenu" :class="dockAt" />
 
   <div v-if="touch && ordering" class="fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t border-line bg-bg px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
     <p class="min-w-0 flex-1">{{ t('손잡이를 끌어 순서를 바꾸세요.') }}</p>
     <button type="button" class="btn btn-main" @click="arranging = false">{{ t('완료') }}</button>
   </div>
-  <button v-else-if="store.board && !store.offline" type="button" :aria-label="t('북마크 추가')" class="fixed right-[calc(16px+env(safe-area-inset-right))] grid size-14 place-items-center rounded-2xl bg-accent text-on shadow-lg md:hidden" :class="shape === 'phone' && prefs.dock ? 'bottom-[calc(92px+env(safe-area-inset-bottom))]' : 'bottom-[calc(24px+env(safe-area-inset-bottom))]'" @click="dialog = { kind: 'add' }">
-    <Plus class="size-6" />
-  </button>
+  <div v-else-if="shape !== 'desk' && store.board" class="pointer-events-none fixed right-[calc(16px+env(safe-area-inset-right))] z-10 flex flex-col items-center gap-3 *:pointer-events-auto" :class="shape === 'phone' && prefs.dock ? 'bottom-[calc(92px+env(safe-area-inset-bottom))]' : 'bottom-[calc(24px+env(safe-area-inset-bottom))]'">
+    <button v-if="far" type="button" :aria-label="t('맨 위로')" class="grid size-12 place-items-center rounded-full border border-line bg-bg text-ink shadow-lg" @click="toTop"><ArrowUpToLine class="size-5" /></button>
+    <button v-if="shape === 'phone' && !store.offline" type="button" :aria-label="t('북마크 추가')" class="grid size-14 place-items-center rounded-2xl bg-accent text-on shadow-lg" @click="dialog = { kind: 'add' }"><Plus class="size-6" /></button>
+  </div>
 
   <BoardDialogs />
   </div>

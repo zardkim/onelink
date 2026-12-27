@@ -240,6 +240,13 @@
     backdrop-filter: none;
   }
 }
+/* 휴대폰에서 위에 붙어 있는 검색 줄. 카메라 자리까지 같은 색으로 덮고, 초점이 간 항목이 그 뒤에 숨지 않게 한다. */
+.finder {
+  box-shadow: 0 calc(-1 * env(safe-area-inset-top)) 0 #101528;
+}
+html:has(.finder) {
+  scroll-padding-top: calc(72px + env(safe-area-inset-top));
+}
 .window {
   overflow: hidden;
   overflow: clip; /* 안에서 화면 아래에 붙는 것이 움직이도록 스크롤 상자를 만들지 않는다 */
