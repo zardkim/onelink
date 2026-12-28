@@ -14,29 +14,34 @@ def one(c, id_):
 
 def test_app_address_is_kept_through_the_trash(admin):
     b = mark(admin, cat(admin), "https://www.youtube.com/")
-    assert (one(admin, b)["app_url"], one(admin, b)["app_first"]) == ("", False)
-    got = admin.patch(f"{V}/bookmarks/{b}", json={"app_url": " youtube://www.youtube.com/watch?v=a ", "app_first": True}).json()
-    assert (got["app_url"], got["app_first"]) == ("youtube://www.youtube.com/watch?v=a", True)
-    assert admin.patch(f"{V}/bookmarks/{b}", json={"title": "유튜브"}).json()["app_first"]
+    assert (one(admin, b)["app_url"], one(admin, b)["open_in"]) == ("", "ask")
+    got = admin.patch(f"{V}/bookmarks/{b}", json={"app_url": " youtube://www.youtube.com/watch?v=a ", "open_in": "app"}).json()
+    assert (got["app_url"], got["open_in"]) == ("youtube://www.youtube.com/watch?v=a", "app")
+    assert admin.patch(f"{V}/bookmarks/{b}", json={"title": "유튜브"}).json()["open_in"] == "app"
     admin.delete(f"{V}/bookmarks/{b}")
     item = admin.get(f"{V}/admin/trash").json()["items"][0]["id"]
     admin.post(f"{V}/admin/trash/{item}/restore", json={})
-    assert admin.get(f"{V}/board").json()["bookmarks"][0]["app_url"].startswith("youtube://")
+    back = admin.get(f"{V}/board").json()["bookmarks"][0]
+    assert back["app_url"].startswith("youtube://") and back["open_in"] == "app"
+    assert admin.patch(f"{V}/bookmarks/{back['id']}", json={"open_in": "tab"}).status_code == 422
 
 
-def test_trash_from_before_app_addresses(admin):
+@pytest.mark.parametrize("old, now", [({}, "ask"), ({"app_url": "a://", "app_first": True}, "app"), ({"app_url": "a://", "app_first": False}, "ask")])
+def test_trash_from_older_versions(admin, old, now):
     b = mark(admin, cat(admin), "https://a.example/")
     admin.delete(f"{V}/bookmarks/{b}")
     with SessionLocal() as db:
         item = db.query(Trash).one()
         data = json.loads(item.data)
-        for key in ("app_url", "app_first"):
+        for key in ("app_url", "open_in"):
             del data["bookmarks"][0][key]
+        data["bookmarks"][0] |= old
         item.data = json.dumps(data)
         db.commit()
         id_ = item.id
     assert admin.post(f"{V}/admin/trash/{id_}/restore", json={}).status_code < 300
-    assert admin.get(f"{V}/board").json()["bookmarks"][0]["app_url"] == ""
+    back = admin.get(f"{V}/board").json()["bookmarks"][0]
+    assert (back["app_url"], back["open_in"]) == (old.get("app_url", ""), now)
 
 
 @pytest.mark.parametrize("value, ok", [
@@ -50,3 +55,11 @@ def test_which_addresses_are_accepted(admin, value, ok):
     assert r.status_code == (200 if ok else 422)
     if not ok:
         assert "youtube://" in r.json()["detail"]
+
+
+def test_frame_for_opening_the_web(client, tmp_path, monkeypatch):
+    monkeypatch.setattr("app.config.STATIC_DIR", tmp_path)
+    for name in ("web.html", "index.html"):
+        (tmp_path / name).write_text("x")
+    assert "frame-ancestors 'self'" in client.get("/web.html").headers["content-security-policy"]
+    assert "frame-ancestors 'none'" in client.get("/").headers["content-security-policy"]

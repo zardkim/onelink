@@ -83,7 +83,7 @@ def _out(b: Bookmark, digest: str | None, check: SiteCheck | None) -> schemas.Bo
         icon=f"/api/v1/favicons/{digest}.png" if digest else None, pending=b.site_checked_at is None,
         check_enabled=b.check_enabled, state=state, confirmed=confirmed,
         reason=i18n.t(check.reason) if check and not confirmed else "", retrying=bool(check and check.fail_count == 1), checked_at=check.checked_at if check else None,
-        last_visited_at=b.last_visited_at, visits=round(visits.score(b, utcnow()), 4), app_url=b.app_url, app_first=b.app_first,
+        last_visited_at=b.last_visited_at, visits=round(visits.score(b, utcnow()), 4), app_url=b.app_url, open_in=b.open_in,
     )
 
 
@@ -234,7 +234,7 @@ def add_bookmark(body: schemas.BookmarkCreate, user: WebOrExtensionUser, db: DB)
     row = Bookmark(
         user_id=user.id, category_id=category.id, url=body.url, normalized_url=normalize(body.url),
         title=body.title or _host_title(body.url), title_auto=not body.title, is_favorite=body.is_favorite,
-        icon_hint=_icon_hint(body.icon_url), app_url=body.app_url, app_first=body.app_first,
+        icon_hint=_icon_hint(body.icon_url), app_url=body.app_url, open_in=body.open_in,
         position=_next(db, Bookmark.position, Bookmark.category_id == category.id),
     )
     db.add(row)
@@ -307,8 +307,8 @@ def update_bookmark(bookmark_id: int, body: schemas.BookmarkUpdate, user: Curren
         row.limited_ok = body.limited_ok
     if body.app_url is not None:
         row.app_url = body.app_url
-    if body.app_first is not None:
-        row.app_first = body.app_first
+    if body.open_in is not None:
+        row.open_in = body.open_in
     changed = body.url is not None and body.url != row.url
     if changed:
         row.url, row.normalized_url = body.url, normalize(body.url)

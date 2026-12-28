@@ -29,11 +29,13 @@ const secret = computed(() => !!categories.value.find((c) => c.id === category.v
 const newName = ref('');
 const newColor = ref(suggestColor(categories.value.map((c) => c.color)));
 const busy = ref(false);
-/** 휴대폰 앱으로 열기 */
+/** 휴대폰에서 열기 */
 const app = ref(props.bookmark?.app_url ?? '');
-const appFirst = ref(props.bookmark?.app_first ?? false);
+const openIn = ref(props.bookmark?.open_in ?? 'ask');
+/** 앱 주소를 지우면 앱으로 열 수 없다. */
+const opens = computed({ get: () => (openIn.value === 'app' && !app.value.trim() ? 'ask' : openIn.value), set: (value) => (openIn.value = value) });
 const known = computed(() => knownApp(url.value.trim()));
-const appOpen = !!app.value;
+const appOpen = !!app.value || openIn.value !== 'ask';
 
 const found = ref<Found[]>([]);
 const same = computed(() => found.value.some((f) => !f.similar));
@@ -121,7 +123,7 @@ async function save(moving?: Found) {
       store.board!.categories.push(made);
       category.value = made.id;
     }
-    const body = { url: url.value, title: title.value, category_id: category.value, is_favorite: favorite.value, app_url: app.value, app_first: appFirst.value };
+    const body = { url: url.value, title: title.value, category_id: category.value, is_favorite: favorite.value, app_url: app.value, open_in: opens.value };
     if (moving) await api('PATCH', `/bookmarks/${moving.id}`, { category_id: category.value });
     else if (props.bookmark) await api('PATCH', `/bookmarks/${props.bookmark.id}`, body);
     else await api('POST', '/bookmarks', body);
@@ -161,15 +163,20 @@ async function save(moving?: Found) {
     </div>
     <label v-if="!secret" class="flex min-h-11 items-center gap-3"><input v-model="favorite" type="checkbox" class="check" />{{ t('즐겨찾기에도 표시') }}</label>
     <details :open="appOpen" class="group rounded-xl border border-line">
-      <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-3.5 font-medium [&::-webkit-details-marker]:hidden"><Smartphone class="size-[18px] text-muted" />{{ t('휴대폰 앱으로 열기') }}<ChevronDown class="ml-auto size-4 text-muted group-open:rotate-180" /></summary>
+      <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-3.5 font-medium [&::-webkit-details-marker]:hidden"><Smartphone class="size-[18px] text-muted" />{{ t('휴대폰에서 열기') }}<ChevronDown class="ml-auto size-4 text-muted group-open:rotate-180" /></summary>
       <div class="flex flex-col gap-3 px-3.5 pb-3.5">
         <label class="field">{{ t('앱 주소') }}<input v-model="app" class="input" maxlength="2000" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" :placeholder="t('예: {address}', { address: known || 'youtube://' })" :aria-describedby="`${field}-app`" /></label>
         <div v-if="(known && app !== known) || (touch && app)" class="flex flex-wrap gap-2">
           <button v-if="known && app !== known" type="button" class="btn min-h-10! px-3.5! text-sm pointer-coarse:min-h-11!" :data-tip="known" @click="app = known">{{ t('추천 주소 넣기') }}</button>
           <button v-if="touch && app" type="button" class="btn min-h-10! px-3.5! text-sm pointer-coarse:min-h-11!" :disabled="!/^(?!(https?|javascript|data|file|blob):)[a-z][a-z0-9+.-]*:/i.test(app.trim())" @click="openApp(app.trim())"><Smartphone />{{ t('앱이 열리는지 확인') }}</button>
         </div>
-        <p :id="`${field}-app`" class="hint">{{ t('적어 두면 휴대폰에서 누를 때 앱과 웹 중에서 고를 수 있습니다. PC에서는 웹으로 열립니다.') }}</p>
-        <label v-if="app" class="flex min-h-11 items-center gap-3"><input v-model="appFirst" type="checkbox" class="check" />{{ t('묻지 않고 바로 앱으로 열기') }}</label>
+        <p :id="`${field}-app`" class="hint">{{ t('앱으로 열려면 앱 주소가 필요합니다. PC에서는 언제나 웹으로 열립니다.') }}</p>
+        <fieldset>
+          <legend class="font-medium">{{ t('누르면') }}</legend>
+          <label class="flex min-h-11 items-center gap-3"><input v-model="opens" type="radio" class="check" value="ask" />{{ app.trim() ? t('앱과 웹 중에서 고르기') : t('휴대폰이 정하는 대로 열기') }}</label>
+          <label v-if="app.trim()" class="flex min-h-11 items-center gap-3"><input v-model="opens" type="radio" class="check" value="app" />{{ t('바로 앱으로 열기') }}</label>
+          <label class="flex min-h-11 items-center gap-3"><input v-model="opens" type="radio" class="check" value="web" />{{ t('바로 웹으로 열기') }}</label>
+        </fieldset>
       </div>
     </details>
     <div class="flex justify-end gap-2 max-sm:*:flex-1">

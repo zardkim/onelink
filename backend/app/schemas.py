@@ -24,6 +24,7 @@ def _app_url(value: str) -> str:
 WEB_SCHEMES = {"http", "https", "ws", "wss", "ftp", "javascript", "vbscript", "data", "blob", "file", "filesystem", "about", "view-source"}
 UtcTime = Annotated[datetime, PlainSerializer(lambda t: t.isoformat(timespec="seconds") + "Z", return_type=str)]
 Space = Literal["personal", "work"]
+OpenIn = Literal["ask", "app", "web"]
 Username = Annotated[str, StringConstraints(strip_whitespace=True), AfterValidator(_username)]
 Password = Annotated[str, Field(min_length=10, max_length=128)]
 Color = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
@@ -173,7 +174,7 @@ class BookmarkCreate(In):
     is_favorite: bool = False
     icon_url: str | None = None
     app_url: AppUrl = ""
-    app_first: bool = False
+    open_in: OpenIn = "ask"
 
 
 class SuggestRequest(In):
@@ -309,7 +310,7 @@ class BookmarkUpdate(In):
     check_enabled: bool | None = None
     limited_ok: bool | None = None
     app_url: AppUrl | None = None
-    app_first: bool | None = None
+    open_in: OpenIn | None = None
 
 
 class BookmarkOrder(In):
@@ -337,7 +338,7 @@ class BookmarkOut(BaseModel):
     # 지금 시각으로 환산한 방문 점수
     visits: float
     app_url: str
-    app_first: bool
+    open_in: OpenIn
 
 
 class Board(BaseModel):

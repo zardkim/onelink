@@ -26,6 +26,8 @@ HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "same-origin",
 }
+# 아이폰에서 웹으로 열 때 새 탭 안에 띄우는 조각. 이 앱 안에서만 띄울 수 있다.
+FRAME = {"Content-Security-Policy": "default-src 'none'; script-src 'self'; base-uri 'none'; frame-ancestors 'self'"}
 MANIFESTS = ("manifest.webmanifest", "manifest.en.webmanifest")
 LABELS = {"username": "아이디", "password": "비밀번호", "new": "새 비밀번호", "name": "이름",
           "title": "이름", "url": "주소", "color": "색상", "api_key": "API 키", "model": "모델", "site_name": "사이트 이름", "pin": "비밀번호"}
@@ -130,7 +132,7 @@ def web(path: str):
     file = (config.STATIC_DIR / path).resolve()
     if path and file.is_relative_to(config.STATIC_DIR) and file.is_file():
         cache = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"
-        return FileResponse(file, headers={"Cache-Control": cache})
+        return FileResponse(file, headers={"Cache-Control": cache, **(FRAME if path == "web.html" else {})})
     index = config.STATIC_DIR / "index.html"
     if path.startswith("assets/") or not index.is_file():
         raise HTTPException(404, "파일이 없습니다.")

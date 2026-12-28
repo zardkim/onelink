@@ -32,8 +32,8 @@ const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(
 export const openApp = (url: string) => void (location.href = url);
 
 /**
- * 아이폰은 누른 링크가 설치된 앱의 웹 주소이면 앱으로 넘긴다. 누른 것과 이어지지 않은 이동은 넘기지 않으므로,
- * 빈 탭을 먼저 열고 누른 효과가 사라지는 1초 뒤에 옮겨 간다.
+ * 아이폰은 누름으로 시작한 이동이 설치된 앱의 웹 주소이면 앱으로 넘긴다. 누름으로 연 빈 탭도 그 허용을 물려받아
+ * 기다렸다 옮겨도 앱으로 간다. 출처가 다른 틀에는 물려주지 않으므로 그 안에서 탭을 옮긴다(public/web.js).
  */
 export function openWeb(url: string, waiting: string) {
   const tab = apple ? window.open('', '_blank') : null;
@@ -41,5 +41,9 @@ export function openWeb(url: string, waiting: string) {
   tab.opener = null;
   tab.document.body.style.cssText = 'margin:25vh 24px;text-align:center;font:42px sans-serif;color:#667';
   tab.document.body.textContent = waiting;
-  tab.setTimeout(() => tab.location.replace(url), 1100);
+  const frame = tab.document.createElement('iframe');
+  frame.setAttribute('sandbox', 'allow-scripts allow-top-navigation');
+  frame.style.display = 'none';
+  frame.src = `${location.origin}/web.html#${url}`;
+  tab.document.body.append(frame);
 }

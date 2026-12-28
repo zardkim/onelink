@@ -12,7 +12,7 @@ from .models import Bookmark, Category, Favicon, Trash
 
 KEEP = timedelta(days=30)
 BOOKMARK = ("title", "title_auto", "url", "normalized_url", "favicon_id", "icon_hint", "check_enabled", "limited_ok",
-            "is_favorite", "position", "visit_score", "app_url", "app_first")
+            "is_favorite", "position", "visit_score", "app_url", "open_in")
 TIMES = ("created_at", "last_visited_at", "site_checked_at")
 CATEGORY = ("id", "space", "name", "color", "position", "is_collapsed", "sort", "descending")
 
@@ -65,6 +65,8 @@ def restore(db: Session, item: Trash) -> list[int]:
     home = _home(db, item, data["category"])
     last = db.scalar(select(func.max(Bookmark.position)).where(Bookmark.category_id == home.id))
     for saved in data["bookmarks"]:
+        if saved.get("app_first"):  # 0.29.0에서 지운 것
+            saved["open_in"] = "app"
         row = Bookmark(user_id=item.user_id, category_id=home.id, **{k: saved[k] for k in BOOKMARK if k in saved},
                        **{k: saved[k] and datetime.fromisoformat(saved[k]) for k in TIMES})
         if item.kind == "category" and item.hidden and last is not None:
