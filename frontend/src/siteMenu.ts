@@ -1,10 +1,12 @@
 import { ref } from 'vue';
-import { Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CircleCheck, CircleHelp, Copy, ExternalLink, Eye, EyeOff, FolderInput, History, Pencil, Star, StarOff, Trash2 } from '@lucide/vue';
+import { Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CircleCheck, CircleHelp, Copy, ExternalLink, Eye, EyeOff, FolderInput, History, Pencil, Smartphone, Star, StarOff, Trash2 } from '@lucide/vue';
 import type { Bookmark, Category } from './api';
+import { openApp, openWeb } from './appLink';
 import { isHidden, prefs, visit } from './board';
 import { copy } from './copy';
 import { t } from './i18n';
-import type { MenuItem } from './menu';
+import { openMenu, type MenuItem } from './menu';
+import { touch } from './sortable';
 import { change, checkSite, store } from './store';
 import { toast } from './toast';
 
@@ -17,11 +19,16 @@ export type Dialog =
 export const dialog = ref<Dialog | null>(null);
 
 const flag = (b: Bookmark, changes: Partial<Bookmark> & { limited_ok?: boolean }) => () => change('PATCH', `/bookmarks/${b.id}`, changes);
+/** 앱 주소를 정해 둔 북마크를 휴대폰에서 여는 두 가지 방법 */
+const ways = (b: Bookmark): MenuItem[] => [
+  { label: t('앱으로 열기'), icon: Smartphone, run: () => (visit(b.id), openApp(b.app_url)) },
+  { label: t('웹으로 열기'), icon: ExternalLink, run: () => (visit(b.id), openWeb(b.url, t('웹으로 여는 중'))) },
+];
 /** extra는 이동 항목 뒤에 붙는다. */
 export function bookmarkMenu(b: Bookmark, move?: (by: -1 | 1) => void, extra: MenuItem[] = []): MenuItem[] {
   const icons = prefs.mode === 'icon';
   return [
-    { label: t('새 탭에서 열기'), icon: ExternalLink, run: () => (visit(b.id), window.open(b.url, '_blank', 'noopener,noreferrer')) },
+    ...(touch && b.app_url ? ways(b) : [{ label: t('새 탭에서 열기'), icon: ExternalLink, run: () => (visit(b.id), window.open(b.url, '_blank', 'noopener,noreferrer')) }]),
     { label: t('주소 복사'), icon: Copy, run: () => copy(b.url).then((ok) => (ok ? toast(t('주소를 복사했습니다.')) : toast(t('복사하지 못했습니다.'), 'bad'))) },
     { label: t('수정'), icon: Pencil, run: () => (dialog.value = { kind: 'edit', bookmark: b }) },
     ...(isHidden(b) ? [] : [{ label: b.is_favorite ? t('즐겨찾기에서 빼기') : t('즐겨찾기에 추가'), icon: b.is_favorite ? StarOff : Star, run: flag(b, { is_favorite: !b.is_favorite }) }]),
@@ -44,8 +51,16 @@ export const siteMenu = (b: Bookmark): MenuItem[] => [
   ...(store.me?.track_visits && b.last_visited_at ? [{ label: t('방문 기록에서 지우기'), icon: History, run: () => change('DELETE', `/bookmarks/${b.id}/visit`) }] : []),
   ...bookmarkMenu(b).slice(-1),
 ];
-/** 링크를 누르거나 가운데 단추로 열면 기록한다. */
+/** 링크를 누르거나 가운데 단추로 열면 기록한다. 휴대폰에서 앱 주소가 있는 것은 어디로 열지 고르게 한다. */
 export function opened(event: MouseEvent) {
   const link = (event.target as HTMLElement).closest<HTMLElement>('[data-visit]');
-  if (link && event.button < 2 && !event.defaultPrevented) visit(Number(link.dataset.visit));
+  if (!link || event.button > 1 || event.defaultPrevented) return;
+  const id = Number(link.dataset.visit);
+  const b = touch && event.type === 'click' ? store.board?.bookmarks.find((x) => x.id === id) : undefined;
+  if (!b?.app_url) return visit(id);
+  event.preventDefault();
+  if (b.app_first) return void ways(b)[0]!.run!();
+  const box = link.getBoundingClientRect();
+  // 키보드로 누르면 자리가 0이다.
+  openMenu(b.title, ways(b), link.parentElement!, event.detail ? { x: event.clientX, y: event.clientY } : box);
 }

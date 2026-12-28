@@ -12,6 +12,7 @@ export interface Bookmark {
   id: number; category_id: number; title: string; url: string; icon: string | null; is_favorite: boolean; pending: boolean;
   check_enabled: boolean; state: State; reason: string; retrying: boolean; confirmed: boolean; checked_at: string | null;
   last_visited_at: string | null; visits: number;
+  /** 휴대폰 앱을 여는 주소. 없으면 빈 글 */ app_url: string; /** 묻지 않고 바로 앱으로 연다 */ app_first: boolean;
 }
 export interface Board { categories: Category[]; bookmarks: Bookmark[] }
 

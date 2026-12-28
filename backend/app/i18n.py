@@ -22,6 +22,7 @@ MESSAGES: dict[str, dict[str, str]] = {"en": {
     "색상": "Color", "API 키": "API key", "입력값": "Input",
     "아이디는 2~32자의 글자, 숫자, 점, 밑줄, 빼기만 쓸 수 있습니다.":
         "Usernames are 2 to 32 letters, digits, dots, underscores or hyphens.",
+    "앱 주소는 youtube:// 같은 형식으로 적어 주세요.": "Enter an app address such as youtube://.",
     "주소 형식이 올바르지 않습니다.": "This isn't a valid address.",
     "http 또는 https 주소만 등록할 수 있습니다.": "Only http and https addresses can be added.",
     "아이디나 비밀번호가 들어간 주소는 등록할 수 없습니다.": "Addresses that contain a username or password can't be added.",

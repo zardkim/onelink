@@ -124,6 +124,9 @@ class Bookmark(Base):
     check_enabled: Mapped[bool] = mapped_column(default=True, server_default="1")
     # 서버의 접속은 막지만 직접 열어 보니 정상이라고 사용자가 알려 준 사이트
     limited_ok: Mapped[bool] = mapped_column(default=False, server_default="0")
+    # 휴대폰 앱을 여는 주소(youtube:// 등)와, 묻지 않고 바로 앱으로 여는지
+    app_url: Mapped[str] = mapped_column(Text, default="", server_default="")
+    app_first: Mapped[bool] = mapped_column(default=False, server_default="0")
     is_favorite: Mapped[bool] = mapped_column(default=False)
     position: Mapped[int] = mapped_column(default=0)
     # 마지막 방문 시각과, 그때의 방문 점수. 하나하나의 방문 이력은 남기지 않는다.

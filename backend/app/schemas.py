@@ -13,6 +13,15 @@ def _username(value: str) -> str:
     return value
 
 
+def _app_url(value: str) -> str:
+    """앱을 여는 주소. 브라우저가 화면 안에서 실행하거나 여는 주소는 받지 않는다."""
+    scheme = re.fullmatch(r"([a-z][a-z0-9+.-]*):[^\s\x00-\x1f\x7f]*", value, re.IGNORECASE)
+    if value and (not scheme or scheme[1].lower() in WEB_SCHEMES):
+        raise ValueError("앱 주소는 youtube:// 같은 형식으로 적어 주세요.")
+    return value
+
+
+WEB_SCHEMES = {"http", "https", "ws", "wss", "ftp", "javascript", "vbscript", "data", "blob", "file", "filesystem", "about", "view-source"}
 UtcTime = Annotated[datetime, PlainSerializer(lambda t: t.isoformat(timespec="seconds") + "Z", return_type=str)]
 Space = Literal["personal", "work"]
 Username = Annotated[str, StringConstraints(strip_whitespace=True), AfterValidator(_username)]
@@ -21,6 +30,7 @@ Color = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
 CategoryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
 Url = Annotated[str, AfterValidator(urls.clean)]
+AppUrl = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000), AfterValidator(_app_url)]
 
 
 class In(BaseModel):
@@ -162,6 +172,8 @@ class BookmarkCreate(In):
     title: Title = ""
     is_favorite: bool = False
     icon_url: str | None = None
+    app_url: AppUrl = ""
+    app_first: bool = False
 
 
 class SuggestRequest(In):
@@ -296,6 +308,8 @@ class BookmarkUpdate(In):
     is_favorite: bool | None = None
     check_enabled: bool | None = None
     limited_ok: bool | None = None
+    app_url: AppUrl | None = None
+    app_first: bool | None = None
 
 
 class BookmarkOrder(In):
@@ -322,6 +336,8 @@ class BookmarkOut(BaseModel):
     last_visited_at: UtcTime | None
     # 지금 시각으로 환산한 방문 점수
     visits: float
+    app_url: str
+    app_first: bool
 
 
 class Board(BaseModel):
