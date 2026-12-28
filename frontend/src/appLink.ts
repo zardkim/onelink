@@ -1,30 +1,52 @@
-/** 앱을 여는 주소를 아는 사이트. 앱이 바꿀 수 있어 그대로 저장하지 않고 입력칸에 넣어 주기만 한다. */
-const APPS: [RegExp, string][] = [
-  [/(^|\.)youtube\.com$/, 'youtube://'],
-  [/^map\.naver\.com$/, 'nmap://'],
-  [/^(www|m)\.naver\.com$/, 'naversearchapp://'],
-  [/^map\.kakao\.com$/, 'kakaomap://'],
-  [/(^|\.)coupang\.com$/, 'coupang://'],
-  [/(^|\.)instagram\.com$/, 'instagram://'],
-  [/(^|\.)facebook\.com$/, 'fb://'],
-  [/(^|\.)(twitter|x)\.com$/, 'twitter://'],
-  [/(^|\.)netflix\.com$/, 'nflx://'],
-  [/(^|\.)spotify\.com$/, 'spotify://'],
-  [/(^|\.)discord\.com$/, 'discord://'],
-  [/^(web\.)?telegram\.org$/, 'tg://'],
-];
+import { APPS, type PhoneApp } from './apps';
+import { found } from './hangul';
 
-export function knownApp(url: string): string {
-  let to: URL;
+const plain = (text: string) => text.toLowerCase().replace(/\s+/g, '');
+
+function siteApp(to: URL): PhoneApp | undefined {
+  const host = to.hostname.replace(/^(www|m|mobile)\./, '');
+  let best = 0;
+  let app: PhoneApp | undefined;
+  for (const one of APPS) {
+    for (const site of one.sites) {
+      const exact = site.startsWith('=');
+      const slash = site.indexOf('/');
+      const name = slash < 0 ? site.slice(exact ? 1 : 0) : site.slice(0, slash);
+      const fits = (host === name || (!exact && host.endsWith(`.${name}`))) && (slash < 0 || `${to.pathname}/`.startsWith(`${site.slice(slash)}/`));
+      if (fits && site.length > best) [best, app] = [site.length, one];
+    }
+  }
+  return app;
+}
+
+/** 북마크의 주소로, 없으면 이름으로 앱을 찾는다. 앱이 주소를 바꿀 수 있어 입력칸에 넣어 주기만 한다. */
+export function knownApp(url: string, title = ''): { app: PhoneApp; url: string } | null {
+  let to: URL | null = null;
   try {
     to = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
-  } catch {
-    return '';
-  }
-  const app = APPS.find(([host]) => host.test(to.hostname))?.[1] ?? '';
+  } catch { /* 아직 다 쓰지 않은 주소 */ }
+  const app = (to && siteApp(to)) ?? namedApp(title);
+  if (!app) return null;
   // 유튜브는 뒤에 웹 주소를 붙이면 그 영상이나 채널이 열린다.
-  return app === 'youtube://' && to.pathname !== '/' ? `${app}${to.host}${to.pathname}${to.search}` : app;
+  const deep = app.url === 'youtube://' && to && to.pathname !== '/' && /(^|\.)youtube\.com$/.test(to.hostname);
+  return { app, url: deep ? `${app.url}${to!.host}${to!.pathname}${to!.search}` : app.url };
 }
+/** 이름 전체나 ‘ - ’, ‘ | ’, ‘: ’로 나뉜 한 부분이 앱 이름과 같은 것 */
+export function namedApp(title: string): PhoneApp | undefined {
+  const parts = [title, ...title.split(/\s[-–—|·]\s|[|:(),]/)].map(plain).filter((part) => part.length > 1);
+  return APPS.find((app) => app.names.some((name) => parts.includes(plain(name))));
+}
+/** 치는 말이 들어간 앱. 이름이 그 말로 시작하는 것을 앞에 둔다. */
+export function searchApps(text: string): PhoneApp[] {
+  const first = (app: PhoneApp) => app.names.some((name) => plain(name).startsWith(plain(text)));
+  return text.trim() ? APPS.filter((app) => app.names.some((name) => found(name, text))).sort((a, b) => Number(first(b)) - Number(first(a))) : [];
+}
+/** 앱 주소가 목록의 어느 앱인지 */
+export function appOf(url: string): PhoneApp | undefined {
+  const scheme = url.split(':')[0]!.toLowerCase();
+  return APPS.find((app) => app.url === url) ?? APPS.find((app) => app.url.split(':')[0]!.toLowerCase() === scheme);
+}
+export const isAppUrl = (text: string) => /^(?!(https?|wss?|ftp|javascript|vbscript|data|file|filesystem|blob|about|view-source):)[a-z][a-z0-9+.-]*:\S*$/i.test(text.trim());
 
 const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 

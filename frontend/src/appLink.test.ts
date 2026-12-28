@@ -1,17 +1,50 @@
 import { expect, test, vi } from 'vitest';
 
 vi.stubGlobal('navigator', { userAgent: '', maxTouchPoints: 0 });
-const { knownApp } = await import('./appLink');
+const { appOf, isAppUrl, knownApp, searchApps } = await import('./appLink');
+const { APPS } = await import('./apps');
 
 test.each([
-  ['https://www.youtube.com/', 'youtube://'],
-  ['https://www.youtube.com/watch?v=abc&t=3', 'youtube://www.youtube.com/watch?v=abc&t=3'],
-  ['m.youtube.com/@name', 'youtube://m.youtube.com/@name'],
-  ['https://map.naver.com/p/', 'nmap://'],
-  ['https://www.naver.com', 'naversearchapp://'],
-  ['https://blog.naver.com/a', ''],
-  ['https://x.com/a', 'twitter://'],
-  ['https://netflix.com.example.org/', ''],
-  ['https://notyoutube.com/', ''],
-  ['', ''],
-])('%s', (url, app) => expect(knownApp(url)).toBe(app));
+  ['https://www.youtube.com/', '', 'youtube://'],
+  ['https://www.youtube.com/watch?v=abc&t=3', '', 'youtube://www.youtube.com/watch?v=abc&t=3'],
+  ['m.youtube.com/@name', '', 'youtube://m.youtube.com/@name'],
+  ['https://music.youtube.com/a', '', 'vnd.youtube.music://music.youtube.com/'],
+  ['https://map.naver.com/p/', '', 'nmap://'],
+  ['https://www.naver.com', '', 'naversearchapp://'],
+  ['https://m.naver.com', '', 'naversearchapp://'],
+  ['https://blog.naver.com/a', '', undefined],
+  ['https://x.com/a', '', 'twitter://'],
+  ['https://netflix.com.example.org/', '', undefined],
+  ['https://notyoutube.com/', '', undefined],
+  ['https://www.google.com/maps/place/a', '', 'comgooglemaps://'],
+  ['https://www.google.com/mapsx', '', undefined],
+  ['https://docs.google.com/spreadsheets/d/1', '', 'googlesheets://'],
+  ['https://discord.com/', '카카오톡', 'discord://'],
+  // 주소로 못 찾으면 이름으로
+  ['https://a.example/', '카카오톡', 'kakaotalk://'],
+  ['https://a.example/', 'KakaoTalk | 카카오 고객센터', 'kakaotalk://'],
+  ['https://a.example/', '유튜브 - 모두의 영상', 'youtube://'],
+  ['https://a.example/', '카카오톡 이모티콘 만들기', undefined],
+  ['https://a.example/', 'X', undefined],
+  ['', '', undefined],
+])('%s %s', (url, title, app) => expect(knownApp(url, title)?.url).toBe(app));
+
+test('search', () => {
+  const names = (text: string) => searchApps(text).map((app) => app.ko);
+  expect(names('카카오')).toContain('카카오톡');
+  expect(names('ㅋㅋㅇㅌ')).toContain('카카오톡');
+  expect(names('국민은행')).toEqual(['KB스타뱅킹']);
+  expect(names('toss')[0]).toBe('토스');
+  expect(names('없는앱')).toEqual([]);
+  expect(names(' ')).toEqual([]);
+});
+
+test('the list is usable', () => {
+  expect(new Set(APPS.map((app) => app.url)).size).toBe(APPS.length);
+  for (const app of APPS) {
+    expect(isAppUrl(app.url), app.url).toBe(true);
+    expect(appOf(app.url)).toBe(app);
+    for (const site of app.sites) if (!site.includes('/')) expect(knownApp(`https://${site.replace('=', '')}/`)?.app, site).toBe(app);
+  }
+  for (const text of ['https://a.example', 'JavaScript:x', '카카오톡', 'youtube', 'a b://']) expect(isAppUrl(text), text).toBe(false);
+});
