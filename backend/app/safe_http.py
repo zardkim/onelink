@@ -9,7 +9,7 @@ import socket
 import ssl
 import time
 import zlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import quote, urljoin, urlsplit
 
 import certifi
@@ -33,7 +33,7 @@ NEVER = [
 
 
 class FetchError(Exception):
-    pass
+    address = ""  # 마지막으로 접속한 IP. 접속하기 전에 실패했으면 비어 있다
 
 
 class Blocked(FetchError):
@@ -50,6 +50,7 @@ class Response:
     status: int
     content_type: str
     body: bytes
+    headers: dict[bytes, str] = field(default_factory=dict)
 
 
 def is_allowed(address: str, allow_lan: bool) -> bool:
@@ -98,6 +99,7 @@ class _GuardedBackend(httpcore.NetworkBackend):
     def __init__(self, allow_lan: bool, deadline: float):
         self.allow_lan, self.deadline = allow_lan, deadline
         self.inner = httpcore.SyncBackend()
+        self.address = ""
 
     def connect_tcp(self, host, port, timeout=None, local_address=None, socket_options=None):
         try:
@@ -109,13 +111,21 @@ class _GuardedBackend(httpcore.NetworkBackend):
             raise Blocked("보안 정책상 서버가 접속하지 않는 주소입니다.")
         # IPv6가 없는 환경이 많아 IPv4를 먼저 시도한다.
         allowed.sort(key=lambda a: ":" in a)
-        for index, address in enumerate(allowed[:3]):
+        failed = None
+        for address in allowed[:3]:
+            left = self.deadline - time.monotonic()
+            if left <= 0:
+                break
+            # 다음 주소가 있으면 응답 없는 주소에 시간을 다 쓰지 않는다.
+            most = min(left, timeout or left, 6 if address == allowed[:3][-1] else 4)
             try:
-                stream = self.inner.connect_tcp(address, port, timeout, local_address, socket_options)
-                return _DeadlineStream(stream, self.deadline)
-            except (httpcore.ConnectError, httpcore.ConnectTimeout):
-                if index == min(len(allowed), 3) - 1:
-                    raise
+                stream = self.inner.connect_tcp(address, port, most, local_address, socket_options)
+            except (httpcore.ConnectError, httpcore.ConnectTimeout) as exc:
+                failed = failed or exc  # 뒤의 IPv6 실패가 진짜 이유를 가리지 않게 첫 실패를 알린다
+                continue
+            self.address = address
+            return _DeadlineStream(stream, self.deadline)
+        raise failed or httpcore.ConnectTimeout("응답 시간이 초과되었습니다.")
 
 
 def _read(response, limit: int, deadline: float) -> bytes:
@@ -140,8 +150,9 @@ def fetch(url: str, *, allow_lan: bool, limit: int, accept: str = "*/*", seconds
     """본문은 limit 바이트까지만 읽고, 0이면 읽지 않는다. 어떤 실패든 FetchError로 알린다."""
     deadline = time.monotonic() + seconds
     context = ssl.create_default_context(cafile=certifi.where())
+    backend = _GuardedBackend(allow_lan, deadline)
     try:
-        with httpcore.ConnectionPool(ssl_context=context, network_backend=_GuardedBackend(allow_lan, deadline)) as pool:
+        with httpcore.ConnectionPool(ssl_context=context, network_backend=backend) as pool:
             for _ in range(MAX_REDIRECTS + 1):
                 left = deadline - time.monotonic()
                 if left <= 0:
@@ -161,20 +172,22 @@ def fetch(url: str, *, allow_lan: bool, limit: int, accept: str = "*/*", seconds
                     "Accept-Encoding": "gzip",
                     "Accept-Language": "ko,en;q=0.8",
                 }
-                timeout = dict.fromkeys(("connect", "read", "write", "pool"), min(left, 6))
+                timeout = dict.fromkeys(("connect", "read", "write", "pool"), left)
                 with pool.stream(method, target, headers=headers, extensions={"timeout": timeout}) as response:
                     got = {k.lower(): v.decode("latin-1") for k, v in response.headers}
                     if response.status in (301, 302, 303, 307, 308) and b"location" in got:
                         url = urljoin(url, got[b"location"])
                         continue
                     return Response(url, response.status, got.get(b"content-type", ""),
-                                    _read(response, limit, deadline) if limit else b"")
+                                    _read(response, limit, deadline) if limit else b"", got)
             raise TooManyRedirects("리다이렉트가 너무 많습니다.")
     except FetchError:
         raise
     except (httpcore.NetworkError, httpcore.TimeoutException, httpcore.ProtocolError,
             InvalidUrl, OSError, ValueError, zlib.error) as exc:
-        raise FetchError(str(exc) or type(exc).__name__) from exc
+        error = FetchError(str(exc) or type(exc).__name__)
+        error.address = backend.address
+        raise error from exc
 
 
 def _quote(text: str) -> bytes:

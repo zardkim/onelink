@@ -1,9 +1,11 @@
 """등록한 사이트에 접속되는지 확인한다. 결과는 '이 서버에서 본 상태'다."""
 
+import ipaddress
 import logging
 import socket
 import ssl
 import threading
+import time
 from collections import defaultdict
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -25,9 +27,20 @@ log = logging.getLogger("onelink.status")
 WORKERS = 10
 SECONDS = 10
 RECHECK = timedelta(minutes=5)
+PAUSES = (0, 1.5, 3)  # 실패했을 때 다시 접속하기 전에 쉬는 시간(초)
+PATIENCE = 15  # 응답 없는 주소에 이만큼 썼으면 더 시도하지 않는다
+# 장애가 된 지 하루가 안 된 사이트는 곧 돌아올 수 있어 더 자주 확인한다.
+SOON, FRESH = timedelta(minutes=30), timedelta(days=1)
 ICON_AGE = timedelta(days=30)
 BATCH = 100
 PER_HOST = 10  # 한 사이트의 주소가 많아도 다른 사이트가 오래 기다리지 않게 나눠서 한다
+_stop = threading.Event()
+# https://www.cloudflare.com/ips-v4 와 ips-v6
+CLOUDFLARE = [ipaddress.ip_network(n) for n in (
+    "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18", "108.162.192.0/18",
+    "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+    "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22", "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32",
+    "2405:b500::/32", "2405:8100::/32", "2a06:98c0::/29", "2c0f:f248::/32")]
 
 
 class Result(NamedTuple):
@@ -55,7 +68,19 @@ def _why(exc: FetchError) -> str:
     return "연결할 수 없습니다"
 
 
-def _judge(code: int) -> Result:
+def _cut(exc: FetchError) -> bool:
+    """Cloudflare까지 닿았는데 도중에 끊겼다. 사이트가 아니라 이 서버와 Cloudflare 사이의 통신망에서 막은 것이다."""
+    if not exc.address or not any(isinstance(c, (ConnectionResetError, ssl.SSLEOFError)) for c in _causes(exc)):
+        return False
+    ip = ipaddress.ip_address(exc.address)
+    return any(ip in net for net in CLOUDFLARE if net.version == ip.version)
+
+
+def _judge(code: int, headers: dict[bytes, str]) -> Result:
+    if headers.get(b"cf-mitigated") == "challenge":
+        return Result("limited", "Cloudflare가 사람인지 확인하는 사이트입니다", True)
+    if 520 <= code <= 530 and headers.get(b"server", "").lower() == "cloudflare":
+        return Result("down", f"Cloudflare가 사이트 서버에 연결하지 못했습니다 ({code})", True)
     if code in (404, 410):
         return Result("gone", f"페이지가 없습니다 ({code})", True)
     if 500 <= code < 600:
@@ -65,19 +90,34 @@ def _judge(code: int) -> Result:
     return Result("ok", "", True)
 
 
+def _try(url: str, allow_lan: bool, method: str) -> Result:
+    try:
+        got = fetch(url, allow_lan=allow_lan, limit=0, accept="text/html,*/*;q=0.5", seconds=SECONDS, method=method)
+        return _judge(got.status, got.headers)
+    except Blocked:
+        return Result("unknown", "보안 정책상 서버가 접속하지 않는 주소입니다", False)
+    except TooManyRedirects:  # 로그인 쿠키가 없으면 제자리를 도는 사이트가 많다
+        return Result("limited", "로그인이 필요한 사이트로 보입니다", True)
+    except FetchError as exc:
+        if _cut(exc):
+            return Result("limited", "서버의 통신망에서 연결이 끊깁니다. 브라우저에서는 열릴 수 있습니다", False)
+        return Result("down", _why(exc), False)
+
+
 def probe(url: str, allow_lan: bool) -> Result:
-    # HEAD를 제대로 처리하지 못하는 사이트가 많아, 정상이 아니면 GET의 결과로 판단한다.
-    for method in ("HEAD", "GET"):
-        try:
-            result = _judge(fetch(url, allow_lan=allow_lan, limit=0, accept="text/html,*/*;q=0.5",
-                                  seconds=SECONDS, method=method).status)
-        except Blocked:
-            return Result("unknown", "보안 정책상 서버가 접속하지 않는 주소입니다", False)
-        except TooManyRedirects:  # 로그인 쿠키가 없으면 제자리를 도는 사이트가 많다
-            result = Result("limited", "로그인이 필요한 사이트로 보입니다", True)
-        except FetchError as exc:
-            result = Result("down", _why(exc), False)
-        if result.state == "ok":
+    """HEAD를 제대로 처리하지 못하는 사이트가 많아, 정상이 아니면 GET의 결과로 판단한다.
+
+    몇 번 다시 접속하면 열리는 사이트가 있어, 접속하지 못했거나 사이트 오류이면 쉬었다가 더 시도한다.
+    """
+    started = time.monotonic()
+    result = _try(url, allow_lan, "HEAD")
+    if result.state in ("ok", "unknown"):
+        return result
+    for pause in PAUSES:
+        if time.monotonic() - started > PATIENCE or _stop.wait(pause):
+            break
+        result = _try(url, allow_lan, "GET")
+        if result.answered and result.state != "down":
             break
     return result
 
@@ -123,7 +163,8 @@ def _due(db):
     hours, now = get_int(db, "check_hours"), utcnow()
     rules = [SiteCheck.requested, and_(SiteCheck.fail_count == 1, SiteCheck.checked_at < now - RECHECK)]
     if hours:
-        rules += [SiteCheck.checked_at.is_(None), SiteCheck.checked_at < now - timedelta(hours=hours)]
+        rules += [SiteCheck.checked_at.is_(None), SiteCheck.checked_at < now - timedelta(hours=hours),
+                  and_(SiteCheck.state == "down", SiteCheck.checked_at < now - SOON, SiteCheck.changed_at > now - FRESH)]
     return or_(*rules)
 
 
@@ -156,7 +197,6 @@ def forget_lan(db) -> None:
 # --- 예약 검사 ---
 
 _wake = threading.Event()
-_stop = threading.Event()
 _thread: threading.Thread | None = None
 
 

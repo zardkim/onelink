@@ -33,6 +33,11 @@ class Site(BaseHTTPRequestHandler):
             return self.reply(int(path.split("/")[2]), Content_Length="0")
         if path == "/no-head":
             return self.reply(405 if self.command == "HEAD" else 200, Content_Encoding="br", Content_Length="0")
+        if path.startswith("/flaky/"):  # 앞의 몇 번은 실패한다
+            tries = sum(p == path for _, p in seen)
+            return self.reply(200 if tries > int(path.split("/")[2]) else 530, Content_Length="0")
+        if path == "/challenge":
+            return self.reply(503, cf_mitigated="challenge", Content_Length="0")
         if path == "/moved":
             return self.reply(302, Location="/code/404")
         if path == "/loop":
@@ -66,6 +71,7 @@ def site(port, monkeypatch):
     seen.clear()
     monkeypatch.setattr(safe_http, "is_allowed", lambda *_: True)
     monkeypatch.setattr(status, "SECONDS", 1)
+    monkeypatch.setattr(status, "PAUSES", (0, 0, 0))
     real = socket.getaddrinfo
 
     def resolve(host, *args, **kwargs):
@@ -80,7 +86,7 @@ def site(port, monkeypatch):
 @pytest.mark.parametrize("path, state", [
     ("/", "ok"), ("/no-head", "ok"), ("/code/204", "ok"), ("/code/401", "limited"), ("/code/403", "limited"),
     ("/code/429", "limited"), ("/code/999", "limited"), ("/loop", "limited"), ("/code/404", "gone"),
-    ("/code/410", "gone"), ("/moved", "gone"), ("/code/500", "down"), ("/code/503", "down"), ("/drip", "down"),
+    ("/code/410", "gone"), ("/moved", "gone"), ("/challenge", "limited"), ("/flaky/1", "ok"), ("/flaky/3", "ok"), ("/flaky/4", "down"), ("/code/500", "down"), ("/code/503", "down"), ("/drip", "down"),
 ])
 def test_states(site, path, state):
     assert status.probe(site(path), False).state == state
@@ -303,3 +309,66 @@ def test_user_confirms_a_limited_site(admin, other, site):
     assert (rows(admin)["code/403"]["state"], rows(admin)["code/403"]["confirmed"]) == ("down", False)
     assert not admin.patch(f"{V}/bookmarks/{b}", json={"url": site("/code/401")}).json()["confirmed"]
     assert admin.post(f"{V}/bookmarks/{b}/check").json()["state"] == "limited"
+
+
+@pytest.mark.parametrize("address, state", [("104.16.1.1", "limited"), ("2606:4700::1", "limited"), ("8.8.8.8", "down"), ("", "down")])
+def test_connection_cut_on_the_way_to_cloudflare(monkeypatch, address, state):
+    calls = []
+
+    def cut_off(*_, **kw):
+        calls.append(kw["method"])
+        error = FetchError("Connection reset by peer")
+        error.address = address
+        raise error from ConnectionResetError(104, "Connection reset by peer")
+
+    monkeypatch.setattr(status, "fetch", cut_off)
+    monkeypatch.setattr(status, "PAUSES", (0, 0, 0))
+    result = status.probe("https://blocked.example/", False)
+    assert (result.state, result.answered) == (state, False)
+    assert calls == ["HEAD", "GET", "GET", "GET"]
+
+
+def test_silent_site_is_not_tried_for_too_long(monkeypatch):
+    calls = []
+    monkeypatch.setattr(status, "PATIENCE", 0)
+    monkeypatch.setattr(status, "_try", lambda *_: calls.append(1) or time.sleep(0.01) or status.Result("down", "", False))
+    assert status.probe("https://silent.example/", False).state == "down" and len(calls) == 1
+
+
+def test_address_of_the_failed_connection_is_known(site, monkeypatch):
+    monkeypatch.setattr(safe_http._DeadlineStream, "read", lambda *_, **__: (_ for _ in ()).throw(ConnectionResetError(104, "reset")))
+    with pytest.raises(FetchError) as caught:
+        fetch(site("/"), allow_lan=True, limit=0)
+    assert caught.value.address == "127.0.0.1"
+
+
+def test_first_address_explains_the_failure(monkeypatch):
+    """IPv6가 없는 서버에서 '네트워크에 닿을 수 없음'이 진짜 이유를 가리지 않는다."""
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+        monkeypatch.setattr(safe_http, "is_allowed", lambda *_: True)
+        real, both = socket.getaddrinfo, [(0, 0, 0, "", ("2001:db8::1", port)), (0, 0, 0, "", ("127.0.0.1", port))]
+        monkeypatch.setattr(socket, "getaddrinfo", lambda host, *a, **kw: both if host == "two.example" else real(host, *a, **kw))
+        with pytest.raises(FetchError) as caught:
+            fetch(f"http://two.example:{port}/", allow_lan=True, limit=0)
+    assert any(isinstance(c, ConnectionRefusedError) for c in status._causes(caught.value))
+
+
+def test_recent_outage_is_checked_again_soon(admin, site):
+    b = mark(admin, cat(admin), site("/flaky/4"))
+    assert admin.post(f"{V}/bookmarks/{b}/check").json()["state"] == "down"
+    age(minutes=20)
+    status.sweep()
+    assert rows(admin)["flaky/4"]["state"] == "down"
+    age(minutes=31)
+    status.sweep()
+    assert rows(admin)["flaky/4"]["state"] == "ok"
+    # 오래 안 열리는 사이트는 평소 주기로 돌아간다
+    with SessionLocal() as db:
+        db.execute(update(SiteCheck).values(state="down", changed_at=utcnow() - timedelta(days=2)))
+        db.commit()
+    age(minutes=31)
+    seen.clear()
+    status.sweep()
+    assert seen == []

@@ -70,6 +70,10 @@ MESSAGES: dict[str, dict[str, str]] = {"en": {
     "연결할 수 없습니다": "Can't connect",
     "페이지가 없습니다 ({})": "Page not found ({})",
     "사이트 오류 ({})": "Site error ({})",
+    "Cloudflare가 사이트 서버에 연결하지 못했습니다 ({})": "Cloudflare couldn't reach the site's server ({})",
+    "Cloudflare가 사람인지 확인하는 사이트입니다": "Cloudflare asks visitors to prove they're human",
+    "서버의 통신망에서 연결이 끊깁니다. 브라우저에서는 열릴 수 있습니다":
+        "The server's network cuts the connection. It may open in your browser",
     "로그인이 필요하거나 서버의 접속을 막습니다 ({})": "Needs a login or blocks this server ({})",
     "보안 정책상 서버가 접속하지 않는 주소입니다": "The server doesn't connect to this address for security reasons",
     "로그인이 필요한 사이트로 보입니다": "Seems to need a login",
