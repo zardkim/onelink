@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 
-from .. import backups, favicons, i18n, schemas, status, wallpaper
+from .. import backups, favicons, i18n, schemas, starter, status, wallpaper
 from ..auth import DB, AdminUser, end_sessions, hash_password
 from ..models import Bookmark, User
 from ..settings import DEFAULTS, get_bool, get_int, put, site_name
@@ -36,7 +36,7 @@ def users(_: AdminUser, db: DB):
 @router.post("/users", status_code=201, response_model=schemas.UserOut)
 def add_user(body: schemas.UserCreate, _: AdminUser, db: DB):
     user = create_user(db, body.username, body.password, body.role)
-    db.commit()
+    starter.finish(db, user)
     return user
 
 

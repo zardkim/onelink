@@ -1,3 +1,5 @@
+import type { Component } from 'vue';
+import { BookOpen, Briefcase, Clapperboard, CreditCard, House, MapPin, MessageCircle, Music, Plane, Search, Server, ShoppingBag, Smartphone, Users, Utensils } from '@lucide/vue';
 import list from './apps.json';
 
 /**
@@ -8,12 +10,16 @@ import list from './apps.json';
  * 사이트 앞의 =는 하위 도메인을 빼고, 뒤의 /는 그 경로부터 맞춘다는 뜻이다. www.와 m.은 떼고 견준다.
  */
 export interface PhoneApp { url: string; ko: string; en: string; names: string[]; sites: string[] }
-export interface AppGroup { ko: string; en: string; apps: PhoneApp[] }
-export const GROUPS: AppGroup[] = (list as { group: string; apps: string[][] }[]).map(({ group, apps }) => {
+/** icon은 아래 ICONS의 이름, color는 그 바탕색 */
+export interface AppGroup { ko: string; en: string; icon: Component; color: string; apps: PhoneApp[] }
+const ICONS: Record<string, Component> = { search: Search, chat: MessageCircle, users: Users, video: Clapperboard, music: Music, bag: ShoppingBag, food: Utensils, map: MapPin, plane: Plane, card: CreditCard, work: Briefcase, server: Server, book: BookOpen, home: House, phone: Smartphone };
+export const GROUPS: AppGroup[] = (list as { group: string; icon: string; color: string; apps: string[][] }[]).map(({ group, icon, color, apps }) => {
   const [groupKo, groupEn] = group.split('|') as [string, string];
   return {
     ko: groupKo,
     en: groupEn,
+    icon: ICONS[icon]!,
+    color,
     apps: (apps as [string, string, string?][]).map(([url, name, sites]) => {
       const [ko, en, ...others] = name.split('|') as [string, string, ...string[]];
       return { url, ko, en, names: [ko, en, ...others], sites: sites?.split(' ') ?? [] };

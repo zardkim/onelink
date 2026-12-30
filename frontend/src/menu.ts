@@ -11,6 +11,8 @@ export interface MenuItem {
   tip?: string;
   /** 휴대폰에서 줄을 밀어 쓰는 것. 0은 오른쪽, 나머지는 왼쪽으로 밀면 이 순서로 나온다 */
   quick?: number;
+  /** 밀어서 나온 아이콘의 바탕색 */
+  color?: string;
 }
 interface Point { x: number; y: number }
 interface OpenMenu { label: string; items: MenuItem[]; at: DOMRect | Point; source: HTMLElement; /** 아이콘만 가로로 늘어놓는다 */ bar?: boolean }

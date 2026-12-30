@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstPlace, fit, LEAST, stretch } from './places';
+import { firstPlace, fit, ICON, LEAST, spread, stretch } from './places';
 
 const area = { w: 1280, h: 700 };
 
@@ -34,5 +34,37 @@ describe('창의 자리', () => {
   });
   it('오른쪽 아래는 화면 끝까지만 커진다', () => {
     expect(stretch({ x: 200, y: 100, w: 600, h: 400 }, 'se', 9000, 9000, area)).toEqual({ x: 200, y: 100, w: 1080, h: 600 });
+  });
+});
+
+describe('바탕화면의 아이콘', () => {
+  const keys = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  const at = (placed = {}, on = area, first?: string) => Object.fromEntries(spread(keys, placed, on, first));
+  it('끌지 않은 것은 위에서 아래로 채운다', () => {
+    expect(at()).toMatchObject({ a: { x: 0, y: 0 }, b: { x: 0, y: 118 }, e: { x: 0, y: 472 }, f: { x: 110, y: 0 } });
+  });
+  it('끌어 둔 것은 그 자리에 있고 새것은 빈칸으로 간다', () => {
+    const now = at({ a: { x: 503, y: 207 }, b: { x: 3, y: 5 } });
+    expect(now).toMatchObject({ a: { x: 503, y: 207 }, b: { x: 3, y: 5 }, c: { x: 0, y: 118 } });
+  });
+  it('화면이 작아지면 모두 화면 안에 겹치지 않게 놓인다', () => {
+    const small = { w: 700, h: 400 };
+    const now = Object.values(at({ a: { x: 1100, y: 580 }, b: { x: 1000, y: 580 }, c: { x: 1100, y: 460 } }, small));
+    for (const s of now) expect(s.x + ICON.w <= small.w && s.y + ICON.h <= small.h).toBe(true);
+    for (const [i, s] of now.entries()) for (const o of now.slice(i + 1)) expect(Math.abs(s.x - o.x) >= 84 || Math.abs(s.y - o.y) >= 100).toBe(true);
+  });
+  it('가장자리에서 비킬 때도 화면 밖으로 나가지 않는다', () => {
+    const small = { w: 772, h: 380 };
+    const now = Object.values(at(Object.fromEntries(keys.map((k) => [k, { x: 760, y: 260 }])), small));
+    for (const s of now) expect(s.x + ICON.w <= small.w && s.y + ICON.h <= small.h).toBe(true);
+  });
+  it('겹쳐 놓으면 하나가 가까운 빈칸으로 비킨다', () => {
+    const now = at({ a: { x: 0, y: 0 }, b: { x: 10, y: 10 } }, area, 'b');
+    expect(now.b).toEqual({ x: 10, y: 10 });
+    expect(now.a).not.toEqual({ x: 0, y: 0 });
+  });
+  it('넘칠 만큼 많으면 옆으로 이어진다', () => {
+    const many = Array.from({ length: 100 }, (_, i) => String(i));
+    expect(new Set([...spread(many, {}, area).values()].map((s) => `${s.x},${s.y}`)).size).toBe(100);
   });
 });

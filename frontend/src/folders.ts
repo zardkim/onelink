@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
 import type { Router } from 'vue-router';
-import { Activity, ArrowDownWideNarrow, ArrowLeft, ArrowRight, ArrowUpNarrowWide, FolderOpen, GripVertical, Image, KeyRound, Lock, LockOpen, PanelBottomClose, PanelBottomOpen, Pencil, Plus, Star, StarOff, Trash2 } from '@lucide/vue';
+import { Activity, ArrowDownWideNarrow, ArrowLeft, ArrowRight, ArrowUpNarrowWide, FolderOpen, GripVertical, Image, KeyRound, LayoutGrid, Lock, LockOpen, PanelBottomClose, PanelBottomOpen, Pencil, Plus, Star, StarOff, Trash2 } from '@lucide/vue';
 import type { Category } from './api';
 import { bookmarks, categories, isBroken, orderCategories, prefs, setSort, sortOf, SORTS, startCheck } from './board';
 import { shape } from './desk';
@@ -11,7 +11,7 @@ import { shift } from './ordering';
 import { dialog } from './siteMenu';
 import { store } from './store';
 import { toast } from './toast';
-import { openWindow, type Key } from './windows';
+import { isPlaced, openWindow, tidyIcons, type Key } from './windows';
 
 export const broken = computed(() => bookmarks.value.filter(isBroken));
 /** 휴대폰에서 '순서 편집'을 켠 상태 */
@@ -44,7 +44,11 @@ export const unlockName = (c: Category) => (c.has_pin ? t('비밀번호 넣고 �
 
 /** 폴더의 메뉴. router를 주면 바탕화면에서 연 것이라 '열기'가 맨 앞에 나온다. */
 export function categoryMenu(c: Category, router?: Router): MenuItem[] {
-  const move = (by: -1 | 1) => orderCategories(shift(categories.value.map((x) => x.id), c.id, by));
+  const move = async (by: -1 | 1) => {
+    await orderCategories(shift(categories.value.map((x) => x.id), c.id, by));
+    // 끌어서 놓은 폴더는 순서를 바꿔도 제자리에 있다.
+    if (shape.value === 'desk' && isPlaced.value) toast(t('휴대폰과 카테고리 목록의 순서를 바꿨습니다. 바탕화면에서는 끌어서 옮기세요.'), 'info');
+  };
   const moves = [
     { label: t('앞으로 이동'), icon: ArrowLeft, run: () => move(-1) },
     { label: t('뒤로 이동'), icon: ArrowRight, run: () => move(1) },
@@ -67,6 +71,7 @@ export function categoryMenu(c: Category, router?: Router): MenuItem[] {
 /** 보기 메뉴. 바탕화면의 빈 곳을 오른쪽 단추로 누르거나 길게 눌러도 나온다. */
 export const lookMenu = (router: Router) => (): MenuItem[] => [
   ...(store.offline ? [] : [{ label: t('모든 카테고리 정렬'), icon: ArrowDownWideNarrow, more: () => sorts() }]),
+  ...(shape.value === 'desk' && isPlaced.value ? [{ label: t('아이콘 가지런히 놓기'), icon: LayoutGrid, tip: t('끌어서 놓은 자리를 지우고 처음처럼 줄을 맞춥니다.'), run: tidyIcons }] : []),
   { label: prefs.favorites ? t('바탕화면에서 즐겨찾기 빼기') : t('바탕화면에 즐겨찾기 놓기'), icon: prefs.favorites ? StarOff : Star, run: () => (prefs.favorites = !prefs.favorites) },
   ...(shape.value === 'low' ? [] : [{ label: prefs.dock ? t('Dock 숨기기') : t('Dock 보이기'), icon: prefs.dock ? PanelBottomClose : PanelBottomOpen, run: () => (prefs.dock = !prefs.dock) }]),
   { label: t('테마와 배경 바꾸기'), icon: Image, run: () => void router.push('/settings/display') },

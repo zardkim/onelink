@@ -41,3 +41,40 @@ export function stretch(from: Box, edge: string, dx: number, dy: number, area: A
   }
   return box;
 }
+
+/** 바탕화면의 아이콘 한 칸과, 저절로 놓을 때의 간격 */
+export const ICON = { w: 104, h: 114 };
+const CELL = { w: 110, h: 118 };
+/** 바탕화면에서의 자리. x는 폴더가 시작하는 변(맥은 오른쪽, 윈도우 11은 왼쪽)에서 잰 거리 */
+export interface Spot { x: number; y: number }
+/** 두 아이콘이 이만큼 가까우면 겹친 것으로 본다. 이름 옆의 빈틈끼리 닿는 것은 둔다. */
+const clash = (a: Spot, b: Spot) => Math.abs(a.x - b.x) < 84 && Math.abs(a.y - b.y) < 100;
+
+/**
+ * 아이콘을 놓을 자리. 끌어 둔 것(placed)은 그 자리에, 나머지는 위에서 아래로 빈칸을 채운다.
+ * 화면이 작아 밖으로 나가는 것은 안으로 들이고, 그래서 겹치면 가까운 빈칸으로 옮긴다. 먼저 줄 것(first)은 겹쳐도 제자리에 둔다.
+ */
+export function spread(keys: string[], placed: Record<string, Spot>, area: Area, first?: string): Map<string, Spot> {
+  const down = Math.max(1, Math.floor((area.h + CELL.h - ICON.h) / CELL.h));
+  // 저절로 놓아도 화면을 넘칠 만큼 많으면 옆으로 밀어서 보므로 그 너비까지는 둔다.
+  const wide = Math.max(area.w, Math.ceil(keys.length / down) * CELL.w);
+  const inside = ({ x, y }: Spot) => ({ x: between(0, x, Math.max(0, wide - ICON.w)), y: between(0, y, Math.max(0, area.h - ICON.h)) });
+  const spots = new Map<string, Spot>();
+  const free = (spot: Spot) => ![...spots.values()].some((other) => clash(spot, other));
+  const cell = (n: number): Spot => ({ x: Math.floor(n / down) * CELL.w, y: (n % down) * CELL.h });
+  const cells = Array.from({ length: (Math.ceil(wide / CELL.w) + keys.length) * down }, (_, n) => cell(n));
+  // 화면 안에 빈칸이 없을 때만 밖의 칸을 쓴다.
+  const open = () => {
+    const all = cells.filter(free);
+    const seen = all.filter((c) => c.x <= wide - ICON.w);
+    return seen.length ? seen : all;
+  };
+  const mine = keys.filter((k) => placed[k]).sort((a, b) => Number(b === first) - Number(a === first));
+  for (const key of mine) {
+    const want = inside(placed[key]!);
+    const far = (s: Spot) => Math.hypot(s.x - want.x, s.y - want.y);
+    spots.set(key, free(want) ? want : open().reduce((a, b) => (far(b) < far(a) ? b : a)));
+  }
+  for (const key of keys) if (!spots.has(key)) spots.set(key, open()[0]!);
+  return spots;
+}

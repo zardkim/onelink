@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from .. import config, hidden, i18n, schemas, wallpaper
+from .. import config, hidden, i18n, schemas, starter, wallpaper
 from ..auth import (
     DB, CurrentUser, check_password, client_ip, end_session, end_sessions, find_user, hash_password,
     is_https, login_limit, photo_limit, signup_limit, start_session, username_key,
@@ -23,7 +23,7 @@ def needs_setup(db) -> bool:
 
 
 def create_user(db, username: str, password: str, role: str) -> User:
-    """추가만 하고 커밋은 부른 쪽에서 한다. 아이디가 겹치면 409."""
+    """추가만 한다. 커밋은 부른 쪽에서 starter.finish로 한다. 아이디가 겹치면 409."""
     user = User(username=username, username_key=username_key(username), password_hash=hash_password(password),
                 role=role, theme="system", work_enabled=False)
     db.add(user)
@@ -49,7 +49,7 @@ def setup(body: schemas.Setup, request: Request, response: Response, db: DB):
             raise HTTPException(409, "이미 관리자 계정이 있습니다.")
         user = create_user(db, body.username, body.password, "admin")
         put(db, "signup_enabled", body.signup_enabled)
-        db.commit()
+        starter.finish(db, user)
     start_session(db, user, request, response)
     return user
 
@@ -60,7 +60,7 @@ def sign_up(body: schemas.SignUp, request: Request, response: Response, db: DB):
         raise HTTPException(403, "회원가입을 받지 않고 있습니다.")
     signup_limit.hit(client_ip(request))
     user = create_user(db, body.username, body.password, "user")
-    db.commit()
+    starter.finish(db, user)
     start_session(db, user, request, response)
     return user
 

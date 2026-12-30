@@ -123,6 +123,8 @@ MESSAGES: dict[str, dict[str, str]] = {"en": {
     "잠긴 카테고리입니다. 비밀번호를 먼저 입력해 주세요.": "This category is locked. Enter its PIN first.",
     "계정 비밀번호가 맞지 않습니다.": "The account password is incorrect.",
     "히든": "Hidden",
+    "추천 사이트": "Recommended",
+    "서버포럼": "Server Forum",
     "히든 카테고리가 아닙니다.": "This isn't the hidden category.",
     "히든 카테고리는 삭제할 수 없습니다.": "The hidden category can't be deleted.",
     "히든 카테고리는 개인 공간에만 둘 수 있습니다.": "The hidden category can only be in the personal space.",

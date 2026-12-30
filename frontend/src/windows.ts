@@ -1,7 +1,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { MODES, prefs, type Mode } from './board';
 import { desktop } from './desk';
-import { firstPlace, type Box } from './places';
+import { firstPlace, spread, type Box, type Spot } from './places';
 
 /** 카테고리 번호, 즐겨찾기, 열리지 않는 사이트, 그리고 설정과 도구 화면을 담는 page */
 export type Key = number | 'favorites' | 'broken' | 'page';
@@ -74,3 +74,22 @@ export function setMode(key: Key, mode: Mode) {
   prefs.mode = mode;
   remember(key, { mode });
 }
+
+const ICONS = 'onelink.icons';
+/** 끌어서 놓은 아이콘의 자리. 열쇠는 폴더가 c와 번호, 즐겨찾기한 사이트가 b와 번호다. 기기마다 기억한다. */
+export const placed = ref<Record<string, Spot>>(read(() => localStorage, ICONS, {}));
+watch(placed, () => write(() => localStorage, ICONS, placed.value));
+/** 지금 바탕화면에 있는 아이콘과 그 자리 */
+export const icons = ref<string[]>([]);
+/** 아이콘이 놓이는 곳의 크기. 가장자리의 여백을 뺀다 */
+export const EDGE = { x: 14, top: 12, bottom: 8 };
+const room = computed(() => ({ w: area.w - EDGE.x * 2, h: area.h - EDGE.top - EDGE.bottom }));
+export const spots = computed(() => spread(icons.value, placed.value, room.value));
+export const isPlaced = computed(() => icons.value.some((key) => placed.value[key]));
+/** 하나를 옮기면 나머지도 지금 자리에 굳혀, 빈자리를 메우며 움직이지 않게 한다. */
+export function putIcon(key: string, spot: Spot) {
+  const all = { ...placed.value, ...Object.fromEntries(spots.value), [key]: spot };
+  placed.value = { ...all, [key]: spread(icons.value.filter((k) => k === key), all, room.value).get(key)! };
+  placed.value = { ...placed.value, ...Object.fromEntries(spread(icons.value, placed.value, room.value, key)) };
+}
+export const tidyIcons = () => (placed.value = Object.fromEntries(Object.entries(placed.value).filter(([key]) => !icons.value.includes(key))));

@@ -73,7 +73,7 @@ const slid = computed(() => ({ transform: dx.value > 0 || (dx.value && props.mod
         </span>
       </a>
       <div v-if="dx < 0" data-quick class="absolute inset-y-0 right-0 flex overflow-hidden bg-soft" :style="{ width: `${-dx}px` }">
-        <button v-for="x in tools" :key="x.label" type="button" :aria-label="x.label" class="grid min-w-14 flex-1 place-items-center text-ink active:bg-line" @click="shut(), x.run?.()"><component :is="x.icon" class="size-5" /></button>
+        <button v-for="x in tools" :key="x.label" type="button" :aria-label="x.label" class="grid min-w-14 flex-1 place-items-center text-white active:brightness-85" :style="{ background: x.color }" @click="shut(), x.run?.()"><component :is="x.icon" class="size-5" /></button>
       </div>
       <DragGrip v-if="grip" class="grip absolute top-2 right-1" />
       <MoreMenu v-else-if="!store.offline" :label="label()" :items="items" class="absolute top-1.5 right-0.5" />
@@ -90,7 +90,7 @@ const slid = computed(() => ({ transform: dx.value > 0 || (dx.value && props.mod
         </span>
       </a>
       <div v-if="dx < 0" data-quick class="absolute inset-y-0 right-0 flex overflow-hidden bg-soft" :style="{ width: `${-dx}px` }">
-        <button v-for="x in tools" :key="x.label" type="button" :aria-label="x.label" class="grid min-w-14 flex-1 place-items-center text-ink active:bg-line" @click="shut(), x.run?.()"><component :is="x.icon" class="size-5" /></button>
+        <button v-for="x in tools" :key="x.label" type="button" :aria-label="x.label" class="grid min-w-14 flex-1 place-items-center text-white active:brightness-85" :style="{ background: x.color }" @click="shut(), x.run?.()"><component :is="x.icon" class="size-5" /></button>
       </div>
       <DragGrip v-if="grip" class="grip" />
       <MoreMenu v-else-if="!store.offline" :label="t('{name} 메뉴', { name: bookmark.title })" :items="items" />

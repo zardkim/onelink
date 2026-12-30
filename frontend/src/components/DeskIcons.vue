@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watchEffect } from 'vue';
 import { useRouter } from 'vue-router';
 import { ArrowUpRight } from '@lucide/vue';
 import type { Bookmark, Category } from '../api';
@@ -13,7 +13,8 @@ import { holdMenu, letGo } from '../menu';
 import { siteMenu } from '../siteMenu';
 import { carried, take, touch, useSortable } from '../sortable';
 import { store } from '../store';
-import { find } from '../windows';
+import { ICON, type Spot } from '../places';
+import { EDGE, find, icons, putIcon, spots } from '../windows';
 import FolderIcon from './FolderIcon.vue';
 import SiteTile from './SiteTile.vue';
 
@@ -21,12 +22,52 @@ import SiteTile from './SiteTile.vue';
 const router = useRouter();
 const wide = computed(() => shape.value === 'desk');
 const list = ref<HTMLElement | null>(null);
-useSortable(list, () => !touch && !store.offline, { group: 'folders', draggable: '.folder-item', touchHandle: '.none', byPointer: true, direction: 'vertical' }, (_, ids) => orderCategories(ids));
+useSortable(list, () => !touch && !wide.value && !store.offline, { group: 'folders', draggable: '.folder-item', touchHandle: '.none', byPointer: true, direction: 'vertical' }, (_, ids) => orderCategories(ids));
 
 const rowsOf = (c: Category) => byCategory.value.get(c.id) ?? [];
 const badOf = (c: Category) => rowsOf(c).filter(isBroken).length;
 const isOpen = (c: Category) => wide.value && find(c.id)?.min === false;
-const tip = (c: Category) => [isShut(c) ? `${c.name}: ${t('잠김')}` : `${c.name} · ${t('{count}개', { count: rowsOf(c).length })}`, badOf(c) && t('열리지 않음 {count}개', { count: badOf(c) }), !touch && t('끌어서 순서를 바꿀 수 있습니다.')].filter(Boolean).join('\n');
+const tip = (c: Category) => [isShut(c) ? `${c.name}: ${t('잠김')}` : `${c.name} · ${t('{count}개', { count: rowsOf(c).length })}`, badOf(c) && t('열리지 않음 {count}개', { count: badOf(c) }), !touch && (wide.value ? t('끌어서 원하는 곳에 놓을 수 있습니다.') : t('끌어서 순서를 바꿀 수 있습니다.'))].filter(Boolean).join('\n');
+
+watchEffect(() => (icons.value = [...categories.value.map((c) => `c${c.id}`), ...(prefs.favorites ? favorites.value.map((b) => `b${b.id}`) : [])]));
+/** 끌고 있는 아이콘과 그 자리 */
+const held = ref<{ key: string; spot: Spot } | null>(null);
+/** 넓은 화면에서는 아이콘마다 자리를 준다. 자리는 폴더가 시작하는 변에서 잰다. */
+const place = (key: string) => {
+  if (!wide.value) return undefined;
+  const { x, y } = held.value?.key === key ? held.value.spot : spots.value.get(key) ?? { x: 0, y: 0 };
+  return { [desktop.value === 'mac' ? 'right' : 'left']: `${x + EDGE.x}px`, top: `${y + EDGE.top}px`, width: `${ICON.w}px`, zIndex: held.value?.key === key ? 1 : undefined };
+};
+function grab(event: PointerEvent, key: string) {
+  if (!wide.value || event.button || !event.isPrimary) return;
+  const from = spots.value.get(key)!;
+  const { clientX, clientY, pointerId } = event;
+  const side = desktop.value === 'mac' ? -1 : 1;
+  const go = (e: PointerEvent) => {
+    if (e.pointerId !== pointerId) return;
+    if (!held.value && Math.hypot(e.clientX - clientX, e.clientY - clientY) < (touch ? 10 : 5)) return;
+    letGo();
+    held.value = { key, spot: { x: from.x + (e.clientX - clientX) * side, y: from.y + e.clientY - clientY } };
+  };
+  const end = (e: PointerEvent) => {
+    if (e.pointerId !== pointerId) return;
+    removeEventListener('pointermove', go);
+    removeEventListener('pointerup', end);
+    removeEventListener('pointercancel', end);
+    if (!held.value) return;
+    if (e.type === 'pointerup') {
+      putIcon(key, held.value.spot);
+      // 놓으면서 폴더나 사이트가 열리지 않게 한다.
+      const stop = (click: Event) => (click.preventDefault(), click.stopPropagation());
+      addEventListener('click', stop, { capture: true, once: true });
+      setTimeout(() => removeEventListener('click', stop, { capture: true }));
+    }
+    held.value = null;
+  };
+  addEventListener('pointermove', go);
+  addEventListener('pointerup', end);
+  addEventListener('pointercancel', end);
+}
 
 /** 창에서 끌어 온 북마크를 폴더에 넣는다. */
 const over = ref(0);
@@ -47,10 +88,10 @@ const hint = (b: Bookmark) => [b.title, hostOf(b.url)].join('\n');
 
 <template>
   <ul
-    ref="list" :aria-label="t('바탕화면')" class="icons" :class="[wide ? 'wide' : 'small', desktop]" @wheel.passive="wheel"
+    ref="list" :aria-label="t('바탕화면')" class="icons" :class="[wide ? 'wide' : 'small', desktop]" @wheel.passive="wheel" @dragstart.prevent
     @contextmenu="onBlank('contextmenu', $event)" @touchstart.passive="onBlank('touchstart', $event)" @touchmove.passive="letGo" @touchend="letGo" @touchcancel="letGo"
   >
-    <li v-for="c in categories" :key="c.id" :data-id="c.id" class="folder-item hold" v-on="holdMenu(t('{name} 카테고리 메뉴', { name: c.name }), () => categoryMenu(c, router))">
+    <li v-for="c in categories" :key="c.id" :data-id="c.id" class="folder-item hold" :class="{ held: held?.key === `c${c.id}` }" :style="place(`c${c.id}`)" @pointerdown="grab($event, `c${c.id}`)" v-on="holdMenu(t('{name} 카테고리 메뉴', { name: c.name }), () => categoryMenu(c, router))">
       <button
         type="button" class="item" :class="{ open: isOpen(c), over: over === c.id }" :data-folder="c.id" :data-tip="tip(c)" :aria-label="[c.name, isShut(c) ? t('잠김') : t('{count}개', { count: rowsOf(c).length }), badOf(c) && t('열리지 않음 {count}개', { count: badOf(c) })].filter(Boolean).join(', ')"
         @click="openFolder(router, c.id)" @dragover="takes(c) && ($event.preventDefault(), (over = c.id))" @dragleave="over = 0" @drop.prevent="drop(c)"
@@ -60,7 +101,7 @@ const hint = (b: Bookmark) => [b.title, hostOf(b.url)].join('\n');
       </button>
     </li>
     <template v-if="prefs.favorites">
-      <li v-for="b in favorites" :key="`f${b.id}`" class="hold" v-on="holdMenu(t('{name} 메뉴', { name: b.title }), () => siteMenu(b))">
+      <li v-for="b in favorites" :key="`f${b.id}`" class="hold" :class="{ held: held?.key === `b${b.id}` }" :style="place(`b${b.id}`)" @pointerdown="grab($event, `b${b.id}`)" v-on="holdMenu(t('{name} 메뉴', { name: b.title }), () => siteMenu(b))">
         <a :href="b.url" :data-visit="b.id" target="_blank" rel="noopener noreferrer" draggable="false" class="item" :data-tip="hint(b)">
           <span class="pic"><SiteTile :bookmark="b" small /><span v-if="desktop === 'windows'" aria-hidden="true" class="arrow"><ArrowUpRight class="size-3.5 stroke-3" /></span></span>
           <span class="name">{{ b.title }}</span>
@@ -76,13 +117,9 @@ const hint = (b: Bookmark) => [b.title, hostOf(b.url)].join('\n');
   align-content: start;
 }
 .icons.wide {
+  display: block;
   position: absolute;
-  inset: 12px 14px 8px;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(auto-fill, 114px);
-  grid-auto-columns: 104px;
-  gap: 4px 6px;
-  justify-content: start;
+  inset: 0;
   overflow: auto hidden;
   scrollbar-width: thin;
   scrollbar-color: rgb(255 255 255 / 0.5) transparent;
@@ -100,6 +137,14 @@ const hint = (b: Bookmark) => [b.title, hostOf(b.url)].join('\n');
 .icons > li {
   direction: ltr;
   min-width: 0;
+}
+.wide > li {
+  position: absolute;
+  touch-action: none;
+  user-select: none;
+}
+.held {
+  opacity: 0.8;
 }
 .item {
   display: flex;

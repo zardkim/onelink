@@ -10,7 +10,7 @@ A self-hosted bookmark page that runs in Docker on your NAS or Linux server. Kee
 
 ## Features
 
-- **Bookmarks like a desktop:** each category is a folder that opens in a window. View and sort every folder its own way, as icons, a list or cards. Windows remember their place and size. Search, drag to move, and see which sites don't open. Choose your own wallpaper, and keep the sites you use most in the Dock. Page titles and icons are fetched automatically.
+- **Bookmarks like a desktop:** each category is a folder that opens in a window. View and sort every folder its own way, as icons, a list or cards. Put folders wherever you like. Windows remember their place and size. Search, drag to move, and see which sites don't open. Choose your own wallpaper, and keep the sites you use most in the Dock. Page titles and icons are fetched automatically.
 - **Add in one click:** save the page you are viewing with the Chrome and Edge extension or a bookmark button.
 - **Auto-categorize:** picks a category from your own bookmarks and built-in rules. AI is optional: Claude, ChatGPT, Gemini, or a local LLM. It can also categorize the bookmarks you already have.
 - **Bookmark cleanup:** finds sites that no longer open and duplicate bookmarks. Administrators can restore deleted items from the trash for 30 days.
