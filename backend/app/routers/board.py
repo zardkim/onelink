@@ -5,7 +5,7 @@ from fastapi import APIRouter, Body, Cookie, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select, update
 
-from .. import config, favicons, folder_icon, hidden, i18n, schemas, status, trash, visits
+from .. import changes, config, favicons, folder_icon, hidden, i18n, schemas, status, trash, visits
 from ..auth import DB, CurrentUser, WebOrExtensionUser, check_all_limit, check_category_limit, check_limit, check_password, current_user, hash_password, icon_limit, login_limit, matches, pin_limit
 from ..db import SessionLocal, utcnow
 from ..models import Bookmark, Category, Favicon, IconImage, SiteCheck, User
@@ -97,6 +97,7 @@ def _one(db, b: Bookmark) -> schemas.BookmarkOut:
 
 @router.get("/board", response_model=schemas.Board)
 def board(user: CurrentUser, db: DB):
+    rev = changes.rev(user.id)  # 읽기 전에 적어 두어야 읽는 사이에 바뀐 것을 놓치지 않는다
     categories = _categories(db, user, with_hidden=True)
     rows = db.execute(
         select(Bookmark, Favicon.content_hash, SiteCheck)
@@ -105,7 +106,13 @@ def board(user: CurrentUser, db: DB):
         .order_by(Bookmark.category_id, Bookmark.position, Bookmark.id)
     )
     shown = [schemas.CategoryOut.model_validate(c).model_copy(update={"open": c.id in user.opened}) for c in categories]
-    return {"categories": shown, "bookmarks": [_out(*row) for row in rows]}
+    return {"rev": rev, "categories": shown, "bookmarks": [_out(*row) for row in rows]}
+
+
+@router.get("/board/rev")
+def board_rev(user: CurrentUser):
+    """목록이 바뀌었는지만 알려 준다. 화면이 몇 초마다 묻는다."""
+    return {"rev": changes.rev(user.id)}
 
 
 # --- 카테고리 ---
@@ -118,6 +125,8 @@ def categories(user: WebOrExtensionUser, db: DB):
 @router.post("/categories", status_code=201, response_model=schemas.CategoryOut)
 def add_category(body: schemas.CategoryCreate, user: WebOrExtensionUser, db: DB):
     _check_space(user, body.space)
+    if body.icon and not folder_icon.exists(db, user.id, body.icon):
+        raise HTTPException(404, "아이콘이 없습니다.")
     position = _next(db, Category.position, Category.hidden.is_(False), Category.user_id == user.id, Category.space == body.space)
     row = Category(user_id=user.id, position=position, **body.model_dump())
     db.add(row)

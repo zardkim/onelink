@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { ArrowDownWideNarrow, GripVertical, LockOpen, Plus, Star, TriangleAlert } from '@lucide/vue';
+import { ArrowDownWideNarrow, GripVertical, LockOpen, Plus, RefreshCw, Star, TriangleAlert } from '@lucide/vue';
 import type { Bookmark } from '../api';
 import { byCategory, categories, checking, favorites, isBroken, isManual, MODES, sortOf } from '../board';
 import { desktop, shape } from '../desk';
@@ -11,7 +11,7 @@ import { askPin, isShut } from '../locks';
 import type { MenuItem } from '../menu';
 import { bookmarkMenu, dialog } from '../siteMenu';
 import { touch } from '../sortable';
-import { store } from '../store';
+import { refreshBoard, store } from '../store';
 import { closeWindow, modeOf, setMode, type Key, type Win } from '../windows';
 import DeskWindow from './DeskWindow.vue';
 import FolderIcon from './FolderIcon.vue';
@@ -48,6 +48,8 @@ function close() {
   } else if (history.state?.back === '/') router.back();
   else router.push('/');
 }
+const turning = ref(false);
+const refresh = () => ((turning.value = true), refreshBoard().finally(() => (turning.value = false)));
 const tool = 'flex h-9 items-center gap-1.5 rounded-lg px-2.5 font-medium whitespace-nowrap hover:bg-[color-mix(in_srgb,var(--ink)_9%,transparent)] pointer-coarse:h-11';
 </script>
 
@@ -64,6 +66,8 @@ const tool = 'flex h-9 items-center gap-1.5 rounded-lg px-2.5 font-medium whites
         <div role="group" :aria-label="t('보기 방식')" class="look flex flex-none rounded-[10px] border border-line bg-bg p-[3px]">
           <button v-for="[m, label, icon] in MODES" :key="m" type="button" :aria-label="t(label)" :aria-pressed="mode === m" class="grid h-7 w-9 place-items-center rounded-[7px] aria-pressed:bg-accent aria-pressed:text-on pointer-coarse:h-9 min-[375px]:pointer-coarse:w-10" @click="setMode(id, m)"><component :is="icon" class="size-[18px]" /></button>
         </div>
+        <!-- 휴대폰은 자리가 좁아 카테고리 메뉴에 둔다. -->
+        <button v-if="!store.offline && (wide || !category)" type="button" :class="tool" :aria-label="t('새로고침')" :data-tip="t('새로고침')" :disabled="turning" @click="refresh"><RefreshCw class="size-[18px]" :class="{ 'animate-spin': turning }" /></button>
         <template v-if="category && !store.offline">
           <button type="button" :class="[tool, { 'max-[374px]:hidden': desktop === 'mac' }]" :aria-label="t('여기에 북마크 추가')" @click="dialog = { kind: 'add', category }"><Plus class="size-[18px]" /><span v-if="desktop === 'windows'">{{ t('추가') }}</span></button>
           <MoreMenu v-if="wide" always :button="ArrowDownWideNarrow" :label="t('정렬')" :items="() => sorts(category)" class="rounded-lg text-ink! hover:bg-[color-mix(in_srgb,var(--ink)_9%,transparent)]" />

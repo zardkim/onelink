@@ -184,6 +184,7 @@ Pin = Annotated[str, Field(pattern=r"^[0-9]{6}$")]
 class CategoryCreate(In):
     name: CategoryName
     color: Color
+    icon: FolderIcon = ""
     space: Space = "personal"
 
 
@@ -414,6 +415,7 @@ class BookmarkOut(BaseModel):
 
 
 class Board(BaseModel):
+    rev: str
     categories: list[CategoryOut]
     bookmarks: list[BookmarkOut]
 

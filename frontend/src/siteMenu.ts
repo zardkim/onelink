@@ -12,6 +12,7 @@ import { toast } from './toast';
 
 export type Dialog =
   | { kind: 'add'; category?: Category }
+  | { kind: 'new-category' }
   | { kind: 'pin'; category: Category; start: 'set' | 'open' }
   | { kind: 'edit' | 'remove' | 'move'; bookmark: Bookmark }
   | { kind: 'category' | 'icon' | 'delete-category'; category: Category };

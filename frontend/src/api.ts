@@ -18,7 +18,7 @@ export interface Bookmark {
   tags: string[];
   /** 휴대폰 앱을 여는 주소. 없으면 빈 글 */ app_url: string; /** 휴대폰에서 누르면 고르기, 앱, 웹 */ open_in: 'ask' | 'app' | 'web';
 }
-export interface Board { categories: Category[]; bookmarks: Bookmark[] }
+export interface Board { /** 목록이 바뀔 때마다 달라지는 번호 */ rev?: string; categories: Category[]; bookmarks: Bookmark[] }
 
 export interface Found { id: number; category_id: number; category: string; title: string; url: string; similar: boolean }
 interface DuplicateGroup { key: string; kind: 'same' | 'similar' | 'title'; space: Space; items: { id: number; created_at: string }[] }

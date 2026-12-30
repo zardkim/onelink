@@ -43,7 +43,7 @@ let timer = 0;
 function take(layout: Layout) {
   placed.value = layout.icons ?? {};
   takeWindows(layout.windows ?? {});
-  Object.assign(prefs, { mode: 'icon', dock: true, favorites: true }, layout.view);
+  Object.assign(prefs, { mode: 'icon', dock: true, favorites: true, columns: 2 }, layout.view);
 }
 
 async function push() {

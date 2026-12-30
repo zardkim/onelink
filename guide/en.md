@@ -69,6 +69,10 @@ Each category is a folder on the desktop. Click a folder to open it in a window.
 
 **View** a folder as icons, a list or cards with the buttons in its window. Cards also show the site's status and your last visit. Each folder remembers its view. Views, favorites on the desktop and the Dock state are kept separately on each device.
 
+**Adding a category:** press the folder button, **New category**, in the top bar, or right-click an empty part of the desktop and choose **New category**. On a phone, tap **New category** after the last folder. Choose a name, color and icon. You can also create one while adding a bookmark.
+
+**Folders per row on phones:** choose 2 (default), 3 or 4 in **Settings → Display and language → Desktop**, or in the menu that opens when you hold an empty part of the desktop. Each device remembers its own choice.
+
 **Folder icons:** choose **Change icon** in the folder's menu. Icons that fit the category name are suggested first, and you can search more than 100 icons by name. An image added with **Upload image** or **Image link** replaces the folder picture. PNG, JPG, WebP, GIF and ICO files work, but SVG doesn't. Linked images are stored on the server too, and are included in backups.
 
 **Menus** open with a right-click on a bookmark or folder, or with the `⋯` button in a window. On a phone, press and hold instead. For a bookmark you can copy the address, edit, add to favorites, move to a category, check and delete. For a folder you can add a bookmark, check, sort, edit, reorder and delete. On an empty part of the desktop, the menu sorts folders, sorts bookmarks in all folders, removes favorites from the desktop, hides the Dock, and opens the theme and wallpaper settings. Hold `Shift` while right-clicking for the browser's own menu.
@@ -226,6 +230,8 @@ Browsers only allow app installation over HTTPS, or on `localhost` of the machin
 - If your browser doesn't let the extension edit the folder, download the new file from Settings → App and extension, copy it over the same folder, and press the reload button on the extensions page.
 - From 0.7.0, loading the extension from a different folder replaces the one you have instead of adding another.
 - **If you use 0.6.0 or older**, remove the old extension this one time, install the new one, and connect it again with a code.
+
+Bookmarks you add with the extension appear on an open OneLink page within about 3 seconds. If you were on another tab, OneLink checks as soon as you return to it. A page you haven't used for 10 minutes checks every 10 seconds. To see changes right away, press **Refresh** at the top of a folder window or in the category menu. Changes from other devices appear the same way.
 
 The extension reads the address, title, and icon of the current tab only when you click its icon, and connects only to the OneLink server you entered. Its language follows your browser, not your OneLink account.
 

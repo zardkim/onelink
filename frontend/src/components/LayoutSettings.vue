@@ -2,8 +2,8 @@
 import { ref } from 'vue';
 import { ImagePlus, Trash2 } from '@lucide/vue';
 import { api, type Me } from '../api';
-import { prefs } from '../board';
-import { photoUrl, wallpapers } from '../desk';
+import { COLUMNS, prefs } from '../board';
+import { photoUrl, shape, wallpapers } from '../desk';
 import { t } from '../i18n';
 import { notify, saveMe, store } from '../store';
 import SettingsSection from './SettingsSection.vue';
@@ -31,6 +31,10 @@ function chosen() {
 <template>
   <SettingsSection :title="t('바탕화면')" :text="t('이 기기에만 적용됩니다.')">
     <label class="flex min-h-11 items-center gap-3.5 font-medium"><input v-model="prefs.favorites" type="checkbox" class="check" />{{ t('폴더 옆에 즐겨찾기한 사이트도 놓기') }}</label>
+    <div v-if="shape !== 'desk'" class="flex flex-wrap items-center justify-between gap-2">
+      <span id="folder-columns" class="font-medium">{{ t('한 줄에 놓을 폴더 수') }}</span>
+      <div role="group" aria-labelledby="folder-columns" class="flex gap-2"><button v-for="n in COLUMNS" :key="n" type="button" class="chip" :aria-pressed="prefs.columns === n" @click="prefs.columns = n">{{ t('{count}개', { count: n }) }}</button></div>
+    </div>
   </SettingsSection>
   <SettingsSection v-if="store.me" :title="t('배경')" :text="t('사진은 나에게만 보입니다.')">
     <div role="group" :aria-label="t('배경')" class="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">

@@ -101,6 +101,7 @@ def current_user(
         db.commit()
         _set_cookie(request, response, token)
     user.opened = hidden.opened(request, user.id)
+    request.state.user_id = user.id
     return user
 
 
@@ -127,6 +128,7 @@ def web_or_extension_user(
     if not row.last_used_at or utcnow() - row.last_used_at > timedelta(hours=1):
         row.last_used_at = utcnow()
         db.commit()
+    request.state.user_id = user.id
     return user
 
 

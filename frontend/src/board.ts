@@ -89,8 +89,9 @@ export type Mode = 'icon' | 'list' | 'card';
 export const MODES: [Mode, string, Component][] = [['icon', '아이콘으로 보기', LayoutGrid], ['list', '목록으로 보기', List], ['card', '카드로 보기', Columns3]];
 /** '열리지 않는 사이트'를 펼쳐 둔 카테고리. 새로 열면 다시 접힌다. */
 export const brokenOpen = reactive(new Set<number>());
+export const COLUMNS = [2, 3, 4];
 const KEY = 'onelink.board';
-function saved(): { mode?: string; dock?: boolean; favorites?: boolean } {
+function saved(): { mode?: string; dock?: boolean; favorites?: boolean; columns?: number } {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? '{}');
   } catch {
@@ -105,6 +106,8 @@ export const prefs = reactive({
   dock: before.dock !== false,
   /** 바탕화면에 폴더와 함께 즐겨찾기한 사이트도 놓을지 */
   favorites: before.favorites !== false,
+  /** 휴대폰에서 한 줄에 놓을 폴더 수 */
+  columns: (COLUMNS.includes(before.columns!) ? before.columns : 2) as number,
 });
 watch(prefs, () => {
   try {

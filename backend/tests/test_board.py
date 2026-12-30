@@ -135,3 +135,11 @@ def test_sort_direction(admin):
     assert now() == {a: ("name", True), b: ("name", True)}
     admin.put(f"{V}/categories/sort", json={"space": "personal", "sort": "visits"})
     assert now()[b] == ("visits", True)
+
+
+def test_new_category_with_icon(admin):
+    r = admin.post(f"{V}/categories", json={"name": "영화", "color": "#2f6fde", "icon": "film"})
+    assert r.status_code == 201 and r.json()["icon"] == "film"
+    assert cat(admin, "그냥") and admin.get(f"{V}/board").json()["categories"][-2]["icon"] == ""
+    assert admin.post(f"{V}/categories", json={"name": "x", "color": "#2f6fde", "icon": "<b>"}).status_code == 422
+    assert admin.post(f"{V}/categories", json={"name": "x", "color": "#2f6fde", "icon": "img:" + "0" * 64}).status_code == 404

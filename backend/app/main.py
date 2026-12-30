@@ -10,7 +10,7 @@ from starlette.exceptions import HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
 
-from . import backups, config, favicons, i18n, status, vault
+from . import backups, changes, config, favicons, i18n, status, vault
 from .auth import DB, bearer
 from .db import SessionLocal, migrate
 from .routers import about, account, admin, board, classify, duplicates, extension, organize, reports, transfer, trash
@@ -81,6 +81,8 @@ async def guard(request: Request, call_next):
         response = JSONResponse({"detail": i18n.t("파일이 너무 큽니다. 20MB까지 올릴 수 있습니다.")}, 413)
     else:
         response = await call_next(request)
+        if response.status_code < 400:
+            changes.note(request.method, request.url.path, getattr(request.state, "user_id", None))
     for key, value in HEADERS.items():
         response.headers.setdefault(key, value)
     if request.url.path.startswith("/api/"):

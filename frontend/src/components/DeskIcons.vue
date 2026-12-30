@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue';
 import { useRouter } from 'vue-router';
-import { ArrowUpRight, TriangleAlert } from '@lucide/vue';
+import { ArrowUpRight, FolderPlus, TriangleAlert } from '@lucide/vue';
 import type { Bookmark, Category } from '../api';
 import { byCategory, categories, favorites, isBroken, moveBookmark, orderCategories, prefs } from '../board';
 import { desktop, shape } from '../desk';
@@ -10,7 +10,7 @@ import { hostOf } from '../host';
 import { t } from '../i18n';
 import { isShut } from '../locks';
 import { holdMenu, letGo } from '../menu';
-import { siteMenu } from '../siteMenu';
+import { dialog, siteMenu } from '../siteMenu';
 import { carried, take, touch, useSortable } from '../sortable';
 import { store } from '../store';
 import { ICON, type Spot } from '../places';
@@ -24,6 +24,9 @@ const wide = computed(() => shape.value === 'desk');
 const list = ref<HTMLElement | null>(null);
 useSortable(list, () => !touch && !wide.value && !store.offline, { group: 'folders', draggable: '.folder-item', touchHandle: '.none', byPointer: true, direction: 'vertical' }, (_, ids) => orderCategories(ids));
 
+/** 휴대폰에서는 한 줄에 놓는 수에 맞춰 그림의 크기도 바꾼다. */
+const columns = computed(() => (shape.value === 'phone' ? prefs.columns : 0));
+const picture = computed(() => (wide.value ? 76 : { 2: 112, 3: 88 }[columns.value] ?? 66));
 const rowsOf = (c: Category) => byCategory.value.get(c.id) ?? [];
 const badOf = (c: Category) => rowsOf(c).filter(isBroken).length;
 const isOpen = (c: Category) => wide.value && find(c.id)?.min === false;
@@ -88,7 +91,7 @@ const hint = (b: Bookmark) => [b.title, hostOf(b.url)].join('\n');
 
 <template>
   <ul
-    ref="list" :aria-label="t('바탕화면')" class="icons" :class="[wide ? 'wide' : 'small', desktop]" @wheel.passive="wheel" @dragstart.prevent
+    ref="list" :aria-label="t('바탕화면')" class="icons" :class="[wide ? 'wide' : 'small', desktop]" :style="columns ? { '--columns': columns, '--pic': `${Math.round(picture * 0.8125) + 8}px`, '--tile': picture / 66, '--text': `${[17, 15, 14][columns - 2]}px` } : undefined" @wheel.passive="wheel" @dragstart.prevent
     @contextmenu="onBlank('contextmenu', $event)" @touchstart.passive="onBlank('touchstart', $event)" @touchmove.passive="letGo" @touchend="letGo" @touchcancel="letGo"
   >
     <li v-for="c in categories" :key="c.id" :data-id="c.id" class="folder-item hold" :class="{ held: held?.key === `c${c.id}` }" :style="place(`c${c.id}`)" @pointerdown="grab($event, `c${c.id}`)" v-on="holdMenu(t('{name} 카테고리 메뉴', { name: c.name }), () => categoryMenu(c, router))">
@@ -96,18 +99,21 @@ const hint = (b: Bookmark) => [b.title, hostOf(b.url)].join('\n');
         type="button" class="item" :class="{ open: isOpen(c), over: over === c.id }" :data-folder="c.id" :data-tip="tip(c)" :aria-label="[c.name, isShut(c) ? t('잠김') : t('{count}개', { count: rowsOf(c).length }), badOf(c) && t('열리지 않음 {count}개', { count: badOf(c) })].filter(Boolean).join(', ')"
         @click="openFolder(router, c.id)" @dragover="takes(c) && ($event.preventDefault(), (over = c.id))" @dragleave="over = 0" @drop.prevent="drop(c)"
       >
-        <span class="pic"><FolderIcon :color="c.color" :icon="c.icon" :width="wide ? 76 : 66" :locked="isShut(c)" :rows="c.hidden ? [] : rowsOf(c)" /><span v-if="badOf(c)" class="bad"><TriangleAlert class="size-3.5 stroke-[2.6]" />{{ badOf(c) }}</span></span>
+        <span class="pic"><FolderIcon :color="c.color" :icon="c.icon" :width="picture" :locked="isShut(c)" :rows="c.hidden ? [] : rowsOf(c)" /><span v-if="badOf(c)" class="bad"><TriangleAlert class="size-3.5 stroke-[2.6]" />{{ badOf(c) }}</span></span>
         <span class="name">{{ c.name }}</span>
       </button>
     </li>
     <template v-if="prefs.favorites">
       <li v-for="b in favorites" :key="`f${b.id}`" class="hold" :class="{ held: held?.key === `b${b.id}` }" :style="place(`b${b.id}`)" @pointerdown="grab($event, `b${b.id}`)" v-on="holdMenu(t('{name} 메뉴', { name: b.title }), () => siteMenu(b))">
         <a :href="b.url" :data-visit="b.id" target="_blank" rel="noopener noreferrer" draggable="false" class="item" :data-tip="hint(b)">
-          <span class="pic"><SiteTile :bookmark="b" small /><span v-if="desktop === 'windows'" aria-hidden="true" class="arrow"><ArrowUpRight class="size-3.5 stroke-3" /></span></span>
+          <span class="pic"><SiteTile :bookmark="b" small class="site-tile" /><span v-if="desktop === 'windows'" aria-hidden="true" class="arrow"><ArrowUpRight class="size-3.5 stroke-3" /></span></span>
           <span class="name">{{ b.title }}</span>
         </a>
       </li>
     </template>
+    <li v-if="!wide && !store.offline">
+      <button type="button" class="item" @click="dialog = { kind: 'new-category' }"><span class="pic"><span aria-hidden="true" class="new" :style="{ width: `${picture * 0.92}px`, height: `${picture * 0.7}px` }"><FolderPlus :size="picture * 0.36" /></span></span><span class="name">{{ t('새 카테고리') }}</span></button>
+    </li>
   </ul>
 </template>
 
@@ -129,7 +135,7 @@ const hint = (b: Bookmark) => [b.title, hostOf(b.url)].join('\n');
   direction: rtl;
 }
 .icons.small {
-  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  grid-template-columns: repeat(var(--columns, auto-fill), minmax(76px, 1fr));
   grid-auto-rows: minmax(108px, auto);
   gap: 6px 2px;
   min-height: 100%;
@@ -160,7 +166,18 @@ const hint = (b: Bookmark) => [b.title, hostOf(b.url)].join('\n');
   position: relative;
   display: grid;
   place-items: center;
-  height: 62px;
+  height: var(--pic, 62px);
+}
+.site-tile {
+  scale: var(--tile, 1);
+}
+.new {
+  display: grid;
+  place-items: center;
+  border: 2px dashed rgb(255 255 255 / 0.85);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.28);
+  color: #fff;
 }
 .pic :deep(.folder) {
   filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.3));
@@ -173,7 +190,7 @@ const hint = (b: Bookmark) => [b.title, hostOf(b.url)].join('\n');
   overflow: hidden;
   border-radius: 5px;
   color: #fff;
-  font-size: 14px;
+  font-size: var(--text, 14px);
   font-weight: 600;
   line-height: 1.25;
   text-align: center;

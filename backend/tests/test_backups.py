@@ -79,7 +79,9 @@ def test_restore_brings_back_the_whole_screen(admin):
     config.FAVICON_DIR.mkdir(exist_ok=True)
     favicon = config.FAVICON_DIR / f"{'ab' * 32}.png"
     favicon.write_bytes(png())
-    before = admin.get(f"{V}/board").json(), admin.get(f"{V}/auth/me").json()
+    def screen():
+        return {**admin.get(f"{V}/board").json(), "rev": ""}, admin.get(f"{V}/auth/me").json()
+    before = screen()
 
     name = admin.post(f"{V}/admin/backup").json()["items"][0]["name"]
     # 모두 바꾼다
@@ -92,7 +94,7 @@ def test_restore_brings_back_the_whole_screen(admin):
 
     assert admin.post(f"{V}/admin/backup/{name}/restore").status_code == 204
     login(admin)
-    assert (admin.get(f"{V}/board").json(), admin.get(f"{V}/auth/me").json()) == before
+    assert screen() == before
     assert admin.get(f"{V}/me/layout", params={"device": D, "kind": "desk"}).json() == {"data": place, "own": True}
     assert admin.get(f"{V}/me/photo/{photo}.jpg").status_code == 200 and favicon.is_file()
     assert admin.get(f"{V}/favicons/custom/{icon.removeprefix('img:')}.png").status_code == 200

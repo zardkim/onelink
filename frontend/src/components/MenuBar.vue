@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch, type Component } from 'vue';
 import { useRouter } from 'vue-router';
-import { Monitor, Plus, Settings, Star, TriangleAlert, Wrench } from '@lucide/vue';
+import { FolderPlus, Monitor, Plus, Settings, Star, TriangleAlert, Wrench } from '@lucide/vue';
 import type { Space } from '../api';
 import { categories } from '../board';
 import { desktop, size } from '../desk';
@@ -78,6 +78,7 @@ onBeforeUnmount(() => clearTimeout(timer));
       <CheckButton v-if="!store.offline" />
       <button v-if="broken.length" type="button" class="entry" :aria-label="`${t('열리지 않는 사이트')} ${broken.length}`" @click="openFolder(router, 'broken')"><TriangleAlert class="caution-mark size-[19px]" />{{ broken.length }}</button>
       <button v-if="!store.offline" type="button" class="entry" :aria-label="t('추가')" @click="dialog = { kind: 'add' }"><Plus class="size-5" /></button>
+      <button v-if="!store.offline && size.width >= 1024" type="button" class="entry" :aria-label="t('새 카테고리')" :data-tip="t('새 카테고리')" @click="dialog = { kind: 'new-category' }"><FolderPlus class="size-[19px]" /></button>
       <RouterLink to="/settings" class="entry" :aria-label="t('설정')"><Settings class="size-[18px]" /></RouterLink>
       <button type="button" class="entry" popovertarget="profile" aria-haspopup="dialog" :aria-label="t('프로필')"><ProfileMark class="size-6! text-xs!" /></button>
       <time :datetime="now" class="ml-1.5 whitespace-nowrap tabular-nums max-lg:hidden">{{ formatDate(now, { month: 'short', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' }) }}</time>

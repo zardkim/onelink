@@ -75,22 +75,26 @@ export async function saveMe(changes: Partial<Pick<Me, 'theme' | 'language' | 'w
 function withoutHidden(board: Board): Board {
   if (!board.categories.some((c) => c.hidden)) return board;
   const secret = new Set(board.categories.filter((c) => c.hidden).map((c) => c.id));
-  return { categories: board.categories.map((c) => (c.hidden ? { ...c, open: false } : c)), bookmarks: board.bookmarks.filter((b) => !secret.has(b.category_id)) };
+  return { ...board, categories: board.categories.map((c) => (c.hidden ? { ...c, open: false } : c)), bookmarks: board.bookmarks.filter((b) => !secret.has(b.category_id)) };
 }
 
 let pollTimer = 0;
 let latest = 0;
+let loading = 0;
 
 /** 새로 등록한 사이트의 제목과 아이콘은 서버가 뒤에서 가져오므로, 끝날 때까지 몇 번 더 확인한다. */
 export async function loadBoard(tries = 6) {
   clearTimeout(pollTimer);
   const turn = ++latest;
   let board: Board;
+  loading++;
   try {
     board = await api<Board>('GET', '/board', undefined, 10_000);
   } catch (error) {
     if (turn === latest && store.board && unreachable(error)) store.offline = true;
     throw error;
+  } finally {
+    loading--;
   }
   if (turn !== latest || !store.me) return; // 그 사이 더 새로운 요청이 있었다
   store.savedAt = new Date().toISOString();
@@ -101,6 +105,55 @@ export async function loadBoard(tries = 6) {
   if (tries > 0 && board.bookmarks.some((b) => b.pending)) {
     pollTimer = window.setTimeout(() => loadBoard(tries - 1).catch(() => {}), (7 - tries) * 1000);
   }
+}
+
+/** 폴더의 '새로고침' */
+export async function refreshBoard() {
+  try {
+    await loadBoard();
+    toast(t('새로 고쳤습니다.'));
+  } catch (error) {
+    notify(error);
+  }
+}
+
+let asking = false;
+/**
+ * 확장이나 다른 기기에서 바꾼 것이 있는지만 가볍게 묻고, 바뀌었을 때만 목록을 받는다. api()를 쓰지 않는 것은
+ * 히든 카테고리의 열쇠를 함께 보내면 자리를 비워도 잠기지 않기 때문이다.
+ */
+async function peek() {
+  if (asking || loading || !store.me || !store.board || store.offline || document.visibilityState !== 'visible') return;
+  if (document.querySelector('.dragging, .sortable-fallback')) return; // 끌고 있는 것이 사라지지 않게
+  asking = true;
+  try {
+    const response = await fetch('/api/v1/board/rev', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (response.status === 401) await loadBoard(); // 로그인 화면으로 보낸다
+    if (!response.ok) return;
+    const { rev } = await response.json() as { rev: string };
+    if (!loading && store.board && rev !== store.board.rev) {
+      active = Date.now();
+      await loadBoard();
+    }
+  } catch {
+    // 끊긴 것은 아래의 확인이 알아챈다.
+  } finally {
+    asking = false;
+  }
+}
+let active = Date.now();
+/** 보고 있는 화면은 3초마다 묻고, 10분 동안 아무 일도 없으면 10초마다 묻는다. */
+function watchChanges() {
+  let last = 0;
+  const now = () => ((active = last = Date.now()), void peek());
+  document.addEventListener('visibilitychange', now);
+  addEventListener('focus', now);
+  for (const name of ['pointerdown', 'keydown']) addEventListener(name, () => (active = Date.now()), { capture: true, passive: true });
+  setInterval(() => {
+    if (Date.now() - last < (Date.now() - active > 600_000 ? 9_900 : 2_900)) return;
+    last = Date.now();
+    void peek();
+  }, 1000);
 }
 
 /** 계정과 목록을 다시 받는다. 로그인이 만료됐으면 목록 요청이 로그인 화면으로 보낸다. */
@@ -124,6 +177,7 @@ export function watchConnection() {
   const refresh = () => {
     if (store.me && store.board && document.visibilityState === 'visible') reconnect().catch(() => {});
   };
+  watchChanges();
   addEventListener('online', refresh);
   addEventListener('offline', refresh);
   document.addEventListener('visibilitychange', () => {

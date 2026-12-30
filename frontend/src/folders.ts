@@ -1,8 +1,8 @@
 import { computed, ref } from 'vue';
 import type { Router } from 'vue-router';
-import { Activity, ArrowDownWideNarrow, ArrowLeft, ArrowRight, ArrowUpNarrowWide, FolderOpen, GripVertical, Image, KeyRound, LayoutGrid, ListOrdered, Lock, LockOpen, PanelBottomClose, PanelBottomOpen, Palette, Pencil, Plus, RotateCcw, Star, StarOff, Trash2 } from '@lucide/vue';
+import { Activity, ArrowDownWideNarrow, ArrowLeft, ArrowRight, ArrowUpNarrowWide, Columns3, FolderOpen, FolderPlus, GripVertical, Image, KeyRound, LayoutGrid, ListOrdered, Lock, LockOpen, PanelBottomClose, PanelBottomOpen, Palette, Pencil, Plus, RefreshCw, RotateCcw, Star, StarOff, Trash2 } from '@lucide/vue';
 import type { Category } from './api';
-import { bookmarks, byCategory, categories, isBroken, orderCategories, prefs, setSort, sortOf, SORTS, startCheck } from './board';
+import { bookmarks, byCategory, categories, COLUMNS, isBroken, orderCategories, prefs, setSort, sortOf, SORTS, startCheck } from './board';
 import { shape } from './desk';
 import { locale, t } from './i18n';
 import { askPin, isShut, shut } from './locks';
@@ -10,7 +10,7 @@ import type { MenuItem } from './menu';
 import { shift } from './ordering';
 import { sortFolders, type FolderSort } from './sorting';
 import { dialog } from './siteMenu';
-import { store } from './store';
+import { refreshBoard, store } from './store';
 import { toast } from './toast';
 import { isPlaced, openWindow, placed, tidyIcons, type Key } from './windows';
 
@@ -85,6 +85,7 @@ export function categoryMenu(c: Category, router?: Router): MenuItem[] {
   return [
     ...(router ? [{ label: t('열기'), icon: FolderOpen, run: () => openFolder(router, c.id) }] : []),
     { label: t('여기에 북마크 추가'), icon: Plus, run: () => (dialog.value = { kind: 'add', category: c }) },
+    { label: t('새로고침'), icon: RefreshCw, tip: t('확장이나 다른 기기에서 바꾼 것을 바로 가져옵니다.'), run: refreshBoard },
     ...(c.hidden ? [] : [{ label: t('이 카테고리 점검'), icon: Activity, run: () => startCheck(c.id) }]),
     { label: t('정렬'), icon: ArrowDownWideNarrow, more: () => sorts(c) },
     { label: t('수정'), icon: Pencil, run: () => (dialog.value = { kind: 'category', category: c }) },
@@ -100,10 +101,12 @@ export function categoryMenu(c: Category, router?: Router): MenuItem[] {
 /** 보기 메뉴. 바탕화면의 빈 곳을 오른쪽 단추로 누르거나 길게 눌러도 나온다. */
 export const lookMenu = (router: Router) => (): MenuItem[] => [
   ...(store.offline ? [] : [
+    { label: t('새 카테고리'), icon: FolderPlus, run: () => (dialog.value = { kind: 'new-category' }) },
     { label: t('폴더 정렬'), icon: ArrowDownWideNarrow, more: folderSorts },
     { label: t('모든 폴더 안의 북마크 정렬'), icon: ListOrdered, more: () => sorts() },
   ]),
   ...(shape.value === 'desk' && isPlaced.value ? [{ label: t('아이콘 가지런히 놓기'), icon: LayoutGrid, tip: t('끌어서 놓은 자리를 지우고 처음처럼 줄을 맞춥니다.'), run: tidyIcons }] : []),
+  ...(shape.value === 'phone' ? [{ label: t('한 줄에 놓을 폴더 수'), icon: Columns3, more: (): MenuItem[] => COLUMNS.map((n) => ({ label: t('{count}개', { count: n }), icon: Columns3, checked: prefs.columns === n, run: () => (prefs.columns = n) })) }] : []),
   { label: prefs.favorites ? t('바탕화면에서 즐겨찾기 빼기') : t('바탕화면에 즐겨찾기 놓기'), icon: prefs.favorites ? StarOff : Star, run: () => (prefs.favorites = !prefs.favorites) },
   ...(shape.value === 'low' ? [] : [{ label: prefs.dock ? t('Dock 숨기기') : t('Dock 보이기'), icon: prefs.dock ? PanelBottomClose : PanelBottomOpen, run: () => (prefs.dock = !prefs.dock) }]),
   { label: t('테마와 배경 바꾸기'), icon: Image, run: () => void router.push('/settings/display') },
