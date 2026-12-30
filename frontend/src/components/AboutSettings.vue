@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { BookOpen, CircleAlert, Code, History } from '@lucide/vue';
+import { BookOpen, CircleAlert, CircleHelp, Code, History } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import { api, type About, type PackageLicense } from '../api';
 import { locale, t } from '../i18n';
+import { REPO } from '../project';
 import { notify } from '../store';
 import BrandMark from './BrandMark.vue';
 import SettingsSection from './SettingsSection.vue';
 
-const REPO = 'https://github.com/zardkim/onelink';
 const links = computed(() => [
-  { to: `${REPO}/blob/main/.github/${locale.value.startsWith('ko') ? 'guide.md' : 'guide.en.md'}`, name: t('사용 안내'), icon: BookOpen },
+  { to: `${REPO}/blob/main/.github/${locale.value.startsWith('ko') ? 'guide.md' : 'guide.en.md'}`, name: t('자세한 사용 안내'), icon: BookOpen },
   { to: `${REPO}/releases`, name: t('바뀐 점'), icon: History },
   { to: REPO, name: t('소스 코드'), icon: Code },
   { to: `${REPO}/issues`, name: t('문제 알리기'), icon: CircleAlert },
@@ -40,7 +40,7 @@ const paragraphs = (text: string) => text.trim().split(/\n{2,}/).map((p) => p.re
         <dt class="text-muted">{{ t('이 서버의 주소') }}</dt><dd class="font-semibold max-sm:mb-2">{{ origin }}</dd>
         <dt class="text-muted">{{ t('만든 사람') }}</dt><dd class="font-semibold max-sm:mb-2">nuricom</dd>
       </dl>
-      <div class="flex flex-wrap gap-2"><a v-for="l in links" :key="l.to" :href="l.to" target="_blank" rel="noopener noreferrer" class="btn"><component :is="l.icon" />{{ l.name }}</a></div>
+      <div class="flex flex-wrap gap-2"><RouterLink to="/help" class="btn btn-main"><CircleHelp />{{ t('도움말') }}</RouterLink><a v-for="l in links" :key="l.to" :href="l.to" target="_blank" rel="noopener noreferrer" class="btn"><component :is="l.icon" />{{ l.name }}</a></div>
     </SettingsSection>
     <SettingsSection :title="t('라이선스')" :text="t('OneLink는 MIT 라이선스로 공개한 오픈소스입니다. 저작권 표시와 이 허가문을 남기면 누구나 쓰고, 고치고, 나눌 수 있습니다.')">
       <pre v-if="about.license" lang="en" class="rounded-lg bg-soft p-4 font-sans text-sm whitespace-pre-wrap">{{ paragraphs(about.license) }}</pre>

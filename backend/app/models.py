@@ -36,6 +36,33 @@ class User(Base):
     opened = frozenset()
 
 
+class Layout(Base):
+    """기기마다 다른 화면 배치(폴더와 창의 자리, 보기 방식). 브라우저에도 있지만 백업에 들어가도록 여기에도 둔다."""
+
+    __tablename__ = "layouts"
+
+    user_id: Mapped[int] = mapped_column(_owner(), primary_key=True)
+    device: Mapped[str] = mapped_column(String(32), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(8))  # desk, phone
+    data: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class AppReport(Base):
+    """휴대폰에서 열리지 않는다고 알려 온 앱 주소. 북마크의 주소나 이름은 담지 않는다."""
+
+    __tablename__ = "app_reports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    address: Mapped[str] = mapped_column(String(200), unique=True)
+    name: Mapped[str] = mapped_column(String(60))
+    device: Mapped[str] = mapped_column(String(80))
+    count: Mapped[int] = mapped_column(default=1)
+    last_at: Mapped[datetime] = mapped_column(default=utcnow)
+    # GitHub에 올린 글의 주소
+    issue: Mapped[str] = mapped_column(Text, default="")
+
+
 class LoginSession(Base):
     __tablename__ = "sessions"
 

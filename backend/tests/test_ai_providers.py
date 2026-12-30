@@ -1,5 +1,7 @@
 """ChatGPT, Gemini, 로컬 LLM. OpenAI 형식의 API를 흉내 낸 서버로 실제 SDK가 보내는 요청을 확인한다."""
 
+import io
+import zipfile
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -160,7 +162,7 @@ def test_environment_is_not_used(admin, fake, monkeypatch):
 def test_key_is_encrypted_and_backup_alone_is_useless(admin, fake, monkeypatch, tmp_path):
     secret = "sk-very-secret-value"
     use(admin, "openai", api_key=secret)
-    assert secret.encode() not in admin.post(f"{V}/admin/backup").content
+    assert secret.encode() not in zipfile.ZipFile(io.BytesIO(admin.get(f"{V}/admin/backup/" + admin.post(f"{V}/admin/backup").json()["items"][0]["name"]).content)).read("onelink.db")
     for path in config.DATA_DIR.glob("onelink.db*"):
         assert secret.encode() not in path.read_bytes()
     assert (config.DATA_DIR / "secret.key").stat().st_mode & 0o777 == 0o600

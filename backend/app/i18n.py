@@ -116,6 +116,16 @@ MESSAGES: dict[str, dict[str, str]] = {"en": {
     "백업 파일이 손상되었습니다.": "The backup file is damaged.",
     "더 새 버전의 OneLink에서 만든 백업입니다. OneLink를 먼저 업데이트해 주세요.":
         "This backup was made by a newer version of OneLink. Update OneLink first.",
+    "백업 파일이 너무 큽니다.": "The backup file is too large.",
+    "백업에 로그인할 수 있는 관리자 계정이 없어 되돌리지 않았습니다.": "Nothing was restored, because the backup has no active administrator account.",
+    "되돌리지 못했습니다. 디스크 공간과 폴더 권한을 확인해 주세요.": "The restore failed. Check disk space and folder permissions.",
+    "백업으로 되돌리는 중입니다. 잠시 후 다시 해 주세요.": "Restoring from a backup. Please try again in a moment.",
+    # 앱 연결 오류
+    "토큰이 맞지 않거나 기간이 지났습니다.": "The token is incorrect or has expired.",
+    "이 토큰으로는 글을 올릴 수 없습니다. Issues 쓰기 권한이 있는지 확인해 주세요.": "This token can't post. Check that it has write access to Issues.",
+    "GitHub가 받지 않았습니다. ({})": "GitHub didn't accept the report. ({})",
+    "GitHub에 연결하지 못했습니다.": "Couldn't connect to GitHub.",
+    "화면 배치가 너무 큽니다.": "The screen layout is too large.",
     "백업 파일이 없습니다.": "There are no backup files.",
     "{}(으)로 되돌렸습니다. 서버를 다시 시작하고 로그인해 주세요.": "Restored from {}. Start the server again and log in.",
     # 자동 분류가 권하는 새 카테고리 이름

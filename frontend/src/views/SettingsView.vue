@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Bookmark, ChartColumn, Eraser, Info, KeyRound, LogOut, Palette, Plug, Puzzle, Server, ShieldCheck, Tags, Trash2, User as UserIcon, UserCheck, UserCog, UserPlus, UserX, Users } from '@lucide/vue';
+import { Bookmark, ChartColumn, CircleHelp, Eraser, Info, KeyRound, LogOut, Palette, Plug, Puzzle, Server, ShieldCheck, Tags, Trash2, User as UserIcon, UserCheck, UserCog, UserPlus, Users, UserX } from '@lucide/vue';
 import { computed, onMounted, ref, watchEffect } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { languages, t } from '../i18n';
@@ -7,6 +7,7 @@ import { api, type ServerSettings, type User } from '../api';
 import AboutSettings from '../components/AboutSettings.vue';
 import AddUserDialog from '../components/AddUserDialog.vue';
 import AiSettings from '../components/AiSettings.vue';
+import AppReportSettings from '../components/AppReportSettings.vue';
 import BackupSettings from '../components/BackupSettings.vue';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
 import InstallSettings from '../components/InstallSettings.vue';
@@ -39,7 +40,7 @@ const isAdmin = computed(() => store.me?.role === 'admin');
 
 const at = (id: string) => `/settings/${id}`;
 const groups = computed((): { name: string; items: Entry[] }[] => [
-  { name: '', items: [[at('account'), t('계정'), UserIcon], [at('display'), t('화면과 언어'), Palette], [at('bookmarks'), t('북마크'), Bookmark], [at('search'), t('검색과 태그'), Tags], [at('apps'), t('앱과 확장'), Puzzle], [at('stats'), t('통계'), ChartColumn], [at('about'), t('정보'), Info]] },
+  { name: '', items: [[at('account'), t('계정'), UserIcon], [at('display'), t('화면과 언어'), Palette], [at('bookmarks'), t('북마크'), Bookmark], [at('search'), t('검색과 태그'), Tags], [at('apps'), t('앱과 확장'), Puzzle], [at('stats'), t('통계'), ChartColumn], [at('about'), t('정보'), Info], ['/help', t('도움말'), CircleHelp]] },
   { name: t('도구'), items: tools() },
   ...(isAdmin.value ? [{ name: t('관리자 설정'), items: [[at('users'), t('사용자'), Users], [at('ai'), t('AI 연결'), Plug], [at('trash'), t('휴지통'), Trash2], [at('server'), t('서버 관리'), Server]] as Entry[] }] : []),
 ]);
@@ -49,8 +50,8 @@ const section = computed(() => chosen.value || 'account');
 /** 메뉴에 마우스를 올리면 보이는 설명 */
 const TIPS: Record<string, string> = {
   account: t('비밀번호 변경, 로그아웃'), display: t('테마, 색, 바탕화면, 배경, 언어'), bookmarks: t('업무 공간, 자동 분류, 방문 기록, 가져오기와 내보내기'), search: t('검색 색인과 태그 확인, 재색인'), apps: t('앱으로 설치, 브라우저 확장, 북마크 버튼'),
-  stats: t('북마크 수, 카테고리, 추가한 달, 자주 찾는 곳'), about: t('버전, 사용 안내, 라이선스'),
-  users: t('회원가입 허용, 사용자 추가와 중지'), ai: t('자동 분류에 쓸 AI 고르기'), trash: t('삭제한 북마크와 카테고리 되돌리기'), server: t('사이트 이름, 백업, 상태 자동 확인, 내부망 접속'),
+  stats: t('북마크 수, 카테고리, 추가한 달, 자주 찾는 곳'), about: t('버전, 사용 안내, 라이선스'), help: t('그림으로 보는 사용 방법'),
+  users: t('회원가입 허용, 사용자 추가와 중지'), ai: t('자동 분류에 쓸 AI 고르기'), trash: t('삭제한 북마크와 카테고리 되돌리기'), server: t('사이트 이름, 백업과 되돌리기, 상태 자동 확인, 내부망 접속, 앱 연결 오류'),
 };
 const title = computed(() => groups.value.flatMap((g) => g.items).find(([to]) => to === at(section.value))?.[1]);
 watchEffect(() => {
@@ -83,7 +84,10 @@ onMounted(async () => {
   }
 });
 
-async function setServer(changes: Partial<ServerSettings>) {
+/** 설정을 통째로 보내므로, 앞의 변경이 끝난 뒤에 보내야 서로 덮어쓰지 않는다. */
+let sending = Promise.resolve();
+const setServer = (changes: Partial<ServerSettings>) => (sending = sending.then(() => putServer(changes)));
+async function putServer(changes: Partial<ServerSettings>) {
   const before = server.value!;
   server.value = { ...before, ...changes };
   try {
@@ -223,7 +227,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
         </div>
         <div v-else-if="section === 'server' && server">
           <SiteNameSettings :key="server.site_name" :name="server.site_name" @save="setServer({ site_name: $event })" />
-          <BackupSettings />
+          <BackupSettings :server="server" :save="setServer" />
           <SettingsSection :title="t('상태 자동 확인')" :text="t('등록한 사이트에 접속되는지 확인합니다.')">
             <div role="group" :aria-label="t('확인 주기')" class="flex flex-wrap gap-2">
               <button v-for="[hours, name] in HOURS" :key="hours" type="button" class="chip" :aria-pressed="server.check_hours === hours" @click="setServer({ check_hours: hours })">{{ name }}</button>
@@ -234,6 +238,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
             <label class="flex min-h-11 items-center gap-3.5 font-medium"><input type="checkbox" class="check" :checked="server.allow_lan" @change="setServer({ allow_lan: checked($event) })" />{{ t('공유기·NAS 같은 내부망 사이트에도 접속') }}</label>
             <p class="text-muted">{{ t('켜면 모든 사용자가 등록한 내부망 주소에 이 서버가 접속해 제목과 아이콘을 가져오고 상태를 확인합니다. 믿을 수 있는 사람만 쓸 때 켜세요.') }}</p>
           </SettingsSection>
+          <AppReportSettings />
         </div>
       </div>
     </div>

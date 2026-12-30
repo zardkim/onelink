@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Globe, LogOut, Monitor, UserCog } from '@lucide/vue';
+import { CircleHelp, Globe, LogOut, Monitor, UserCog } from '@lucide/vue';
 import { languages, t } from '../i18n';
 import { logOut, notify, saveMe, store } from '../store';
 import { themes } from '../themes';
@@ -30,6 +30,7 @@ const row = 'flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 text-left
     </div>
     <div class="p-1.5">
       <RouterLink to="/settings/account" :class="row" @click="close"><UserCog class="size-[18px] text-muted" />{{ t('계정 정보') }}</RouterLink>
+      <RouterLink to="/help" :class="row" @click="close"><CircleHelp class="size-[18px] text-muted" />{{ t('도움말') }}</RouterLink>
       <button type="button" :class="row" @click="logOut().catch(notify)"><LogOut class="size-[18px] text-muted" />{{ t('로그아웃') }}</button>
     </div>
   </DropPanel>

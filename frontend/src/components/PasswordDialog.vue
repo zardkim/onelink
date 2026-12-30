@@ -5,6 +5,7 @@ import { api, type User } from '../api';
 import { notify } from '../store';
 import { toast } from '../toast';
 import BaseDialog from './BaseDialog.vue';
+import NewPassword from './NewPassword.vue';
 
 /** user가 있으면 관리자가 그 사용자의 비밀번호를 새로 정하고, 없으면 내 비밀번호를 바꾼다. */
 const props = defineProps<{ user?: User }>();
@@ -28,7 +29,7 @@ async function save() {
   <BaseDialog :title="user ? t('{name} 비밀번호 재설정', { name: user.username }) : t('비밀번호 변경')" @close="emit('close')">
     <form class="flex flex-col gap-4" @submit.prevent="save">
       <label v-if="!user" class="field">{{ t('현재 비밀번호') }}<input v-model="current" type="password" class="input" required autofocus autocomplete="current-password" /></label>
-      <label class="field">{{ t('새 비밀번호') }}<input v-model="next" type="password" class="input" required minlength="10" maxlength="128" autocomplete="new-password" /><span class="hint">{{ t('10자 이상. 바꾸면 다른 기기는 로그아웃되고 확장 프로그램 연결도 끊어집니다.') }}</span></label>
+      <NewPassword v-model="next" :label="t('새 비밀번호')" :hint="t('10자 이상. 바꾸면 다른 기기는 로그아웃되고 확장 프로그램 연결도 끊어집니다.')" />
       <div class="flex justify-end gap-2 max-sm:*:flex-1">
         <button type="button" class="btn" @click="emit('close')">{{ t('취소') }}</button>
         <button class="btn btn-main">{{ t('변경') }}</button>

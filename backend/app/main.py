@@ -10,10 +10,10 @@ from starlette.exceptions import HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
 
-from . import config, favicons, i18n, status, vault
+from . import backups, config, favicons, i18n, status, vault
 from .auth import DB, bearer
 from .db import SessionLocal, migrate
-from .routers import about, account, admin, board, classify, duplicates, extension, organize, transfer, trash
+from .routers import about, account, admin, board, classify, duplicates, extension, organize, reports, transfer, trash
 from .settings import site_name
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -35,6 +35,7 @@ LABELS = {"username": "아이디", "password": "비밀번호", "new": "새 비�
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    backups.sweep_leftovers()
     migrate()
     with SessionLocal() as db:
         vault.prepare(db)
@@ -46,7 +47,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="OneLink", version=config.VERSION, docs_url=None, redoc_url=None, openapi_url=None,
               lifespan=lifespan)
-for module in (about, account, admin, board, classify, duplicates, extension, organize, transfer, trash):
+for module in (about, account, admin, board, classify, duplicates, extension, organize, reports, transfer, trash):
     app.include_router(module.router, prefix="/api/v1")
 
 
@@ -74,7 +75,9 @@ async def guard(request: Request, call_next):
     i18n.language.set(i18n.pick(request.headers.get("accept-language")))
     if request.method not in ("GET", "HEAD", "OPTIONS") and _is_cross_site(request):
         response = JSONResponse({"detail": i18n.t("다른 사이트에서 보낸 요청은 처리하지 않습니다.")}, 403)
-    elif int(request.headers.get("content-length") or 0) > config.MAX_BODY:
+    elif backups.restoring and request.url.path.startswith("/api/"):
+        response = JSONResponse({"detail": i18n.t("백업으로 되돌리는 중입니다. 잠시 후 다시 해 주세요.")}, 503)
+    elif request.url.path != "/api/v1/admin/restore" and int(request.headers.get("content-length") or 0) > config.MAX_BODY:
         response = JSONResponse({"detail": i18n.t("파일이 너무 큽니다. 20MB까지 올릴 수 있습니다.")}, 413)
     else:
         response = await call_next(request)

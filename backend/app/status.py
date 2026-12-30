@@ -290,8 +290,8 @@ def _loop() -> None:
             more = sweep()
             if utcnow() >= next_tidy:
                 next_tidy = utcnow() + timedelta(hours=1)
-                backups.daily()
                 tidy()
+            backups.scheduled()
         except Exception:
             log.exception("상태 검사를 마치지 못함")
         if not more:

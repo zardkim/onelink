@@ -53,6 +53,7 @@ export async function loadSession() {
 }
 
 export async function logOut() {
+  await (await import('./layout')).flushLayout(); // layout이 이 파일을 쓴다
   await api('POST', '/auth/logout');
   signedOut();
   const { router } = await import('./router'); // router가 이 파일을 쓴다

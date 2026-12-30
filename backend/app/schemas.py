@@ -1,8 +1,9 @@
+import json
 import re
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PlainSerializer, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PlainSerializer, StringConstraints, field_validator
 
 from . import urls
 
@@ -120,11 +121,71 @@ class ServerSettings(In):
     # 자동 검사 주기(시간). 0이면 끈다.
     check_hours: Literal[0, 1, 6, 24]
     site_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)] | None = None
+    backup_every: Literal[0, 1, 7, 30] | None = None
+    backup_day: Annotated[int, Field(ge=0, le=31)] | None = None
+    backup_minute: Annotated[int, Field(ge=0, le=1439)] | None = None
+
+
+class BackupFile(BaseModel):
+    name: str
+    at: UtcTime
+    kind: str
+    size: int
 
 
 class BackupStatus(BaseModel):
-    last: UtcTime | None
+    items: list[BackupFile]
     error: str
+    next: UtcTime | None
+    zone: str
+
+
+class AppReportIn(In):
+    address: Annotated[str, StringConstraints(max_length=2000), AfterValidator(_app_url)]
+    name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] = ""
+    device: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] = ""
+
+
+class AppReportOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    address: str
+    name: str
+    device: str
+    count: int
+    last_at: UtcTime
+    issue: str
+
+
+class AppReports(BaseModel):
+    items: list[AppReportOut]
+    # GitHub 토큰을 넣어 두어 자동으로 올리는지
+    auto: bool
+    error: str
+
+
+class GithubToken(In):
+    token: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300, pattern=r"^[A-Za-z0-9_]*$")]
+
+
+class LayoutIn(In):
+    """기기 하나의 화면 배치. 내용은 화면만 읽으므로 크기만 본다."""
+    device: Annotated[str, StringConstraints(pattern=r"^[a-z0-9]{8,32}$")]
+    kind: Literal["desk", "phone"]
+    data: dict
+
+    @field_validator("data")
+    @classmethod
+    def _small(cls, value: dict) -> dict:
+        if len(json.dumps(value)) > 300_000:
+            raise ValueError("화면 배치가 너무 큽니다.")
+        return value
+
+
+class LayoutOut(BaseModel):
+    data: dict | None
+    # 이 기기에서 저장한 것인지. 아니면 같은 종류의 다른 기기에서 가장 최근에 저장한 것이다.
+    own: bool
 
 
 # newest는 추가한 날짜

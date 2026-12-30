@@ -1,9 +1,10 @@
+import json
 import threading
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Cookie, HTTPException, Request, Response
 from fastapi.responses import FileResponse
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
 from .. import config, hidden, i18n, schemas, starter, wallpaper
@@ -11,7 +12,8 @@ from ..auth import (
     DB, CurrentUser, check_password, client_ip, end_session, end_sessions, find_user, hash_password,
     is_https, login_limit, photo_limit, signup_limit, start_session, username_key,
 )
-from ..models import Category, User
+from ..db import utcnow
+from ..models import Category, Layout, User
 from ..settings import get_bool, put, site_name
 
 router = APIRouter()
@@ -95,6 +97,26 @@ def update_settings(body: schemas.MySettings, user: CurrentUser, db: DB):
         setattr(user, key, value)
     db.commit()
     return user
+
+
+@router.get("/me/layout", response_model=schemas.LayoutOut)
+def layout(device: str, kind: str, user: CurrentUser, db: DB):
+    """이 기기의 화면 배치. 처음 쓰는 기기에는 같은 종류의 기기에서 가장 최근에 저장한 것을 준다."""
+    row = db.get(Layout, (user.id, device))
+    row = row or db.scalar(select(Layout).where(Layout.user_id == user.id, Layout.kind == kind)
+                           .order_by(Layout.updated_at.desc()).limit(1))
+    return {"data": json.loads(row.data) if row else None, "own": bool(row and row.device == device)}
+
+
+@router.put("/me/layout", status_code=204)
+def save_layout(body: schemas.LayoutIn, user: CurrentUser, db: DB):
+    db.merge(Layout(user_id=user.id, device=body.device, kind=body.kind, updated_at=utcnow(),
+                    data=json.dumps(body.data, ensure_ascii=False)))
+    db.flush()
+    # 지운 브라우저의 것이 쌓이지 않게 최근 기기 열 대만 남긴다.
+    keep = select(Layout.device).where(Layout.user_id == user.id).order_by(Layout.updated_at.desc()).limit(10)
+    db.execute(delete(Layout).where(Layout.user_id == user.id, Layout.device.not_in(keep)))
+    db.commit()
 
 
 @router.put("/me/photo", response_model=schemas.Me)

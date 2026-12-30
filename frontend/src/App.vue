@@ -3,6 +3,7 @@ import { watch } from 'vue';
 import { backdrop } from './desk';
 import { formatDate, locale, t } from './i18n';
 import { toast } from './toast';
+import AppReportDialog from './components/AppReportDialog.vue';
 import BrandMark from './components/BrandMark.vue';
 import MenuHost from './components/MenuHost.vue';
 import TipHost from './components/TipHost.vue';
@@ -28,6 +29,7 @@ watch(() => store.offline, (now, before) => {
   </main>
   <!-- 언어를 바꾸면 화면을 처음부터 다시 그린다. -->
   <RouterView v-else :key="locale" />
+  <AppReportDialog v-if="store.me" />
   <MenuHost />
   <ToastStack />
   <TipHost />

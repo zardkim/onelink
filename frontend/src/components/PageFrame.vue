@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowUpToLine, ChevronLeft, Plus, Settings } from '@lucide/vue';
+import { ArrowUpToLine, ChevronLeft, CircleHelp, Plus, Settings } from '@lucide/vue';
 import type { Space } from '../api';
 import { categories, frequent, recent } from '../board';
 import { backdrop, dockAt, dockRoom, shape } from '../desk';
@@ -39,8 +39,10 @@ const bar = ref<InstanceType<typeof MenuBar> | InstanceType<typeof PhoneBar> | n
 const desk = ref<HTMLElement | null>(null);
 const pane = ref<HTMLElement | null>(null);
 
+const help = computed(() => route.path === '/help');
 const page = computed(() => {
   if (!paged) return undefined;
+  if (help.value) return { title: t('도움말'), icon: CircleHelp };
   const tool = tools().find(([to]) => to === route.path);
   return props.settings || !tool ? { title: t('설정'), icon: Settings } : { title: tool[1], icon: tool[2] };
 });
@@ -117,7 +119,7 @@ onBeforeUnmount(() => {
     <PhoneBar v-else-if="!paged" ref="bar" @space="setSpace" />
     <header v-else class="bar glass flex flex-wrap items-center gap-x-6 px-4 py-3 md:px-8">
       <RouterLink to="/" class="flex min-h-11 items-center"><BrandMark /></RouterLink>
-      <ToolLinks v-if="!settings" class="max-md:order-last max-md:w-full" />
+      <ToolLinks v-if="!settings && !help" class="max-md:order-last max-md:w-full" />
       <div class="ml-auto flex items-center gap-1"><ConnectionMark /><HomeLink /></div>
     </header>
     <ProfilePanel v-if="wide || !paged" />
@@ -143,7 +145,7 @@ onBeforeUnmount(() => {
       <DeskWindow v-if="paged" :win="wins.find((w) => w.key === 'page')" :title="page!.title" bare fixed :class="{ 'contents!': shape === 'low' }" @close="router.push('/')">
         <template #icon><component :is="page!.icon" class="size-[18px] flex-none" /></template>
         <template v-if="wide && !settings" #back><RouterLink to="/settings" class="-ml-1 flex min-h-8 flex-none items-center rounded-md pr-2 pl-1 text-[15px] font-semibold text-accent hover:bg-line pointer-coarse:min-h-11" :aria-label="t('설정으로 돌아가기')"><ChevronLeft class="size-5" />{{ t('설정') }}</RouterLink></template>
-        <template v-if="wide && !settings" #tools><ToolLinks /></template>
+        <template v-if="wide && !settings && !help" #tools><ToolLinks /></template>
         <div ref="pane" :class="{ 'min-h-0 flex-1 overflow-y-auto': wide }">
           <RouterLink v-if="!wide && !settings" to="/settings" class="relative z-1 -mb-6 ml-2.5 flex min-h-11 w-fit items-center gap-1 pr-3 text-base font-semibold text-accent" :aria-label="t('설정으로 돌아가기')"><ChevronLeft class="size-5" />{{ t('설정') }}</RouterLink>
           <slot />

@@ -17,6 +17,8 @@ location / {
 }
 ```
 
+`client_max_body_size` limits the size of uploaded files. If your backup file is larger than 20 MB, raise it before you use **Restore from a file**, or restore with the commands below.
+
 ## Updating
 
 ```bash
@@ -27,11 +29,18 @@ If an update changes the data structure, OneLink makes a backup at startup befor
 
 ## Backup and restore
 
-All data is in `./data`. OneLink copies the database to `./data/backups` once a day and keeps the last 7 copies. They are on the same disk, so download one from Settings → Server now and then, or copy `data/backups` to another device. Backup files contain password hashes. AI API keys in them are encrypted.
+Use **Settings → Server → Backup and restore**. One backup file holds every user's bookmarks, categories, tags, folder positions and icons, windows and views, themes, background photos, site icons and the server settings.
+
+- **Automatic backup:** choose daily, weekly or monthly and set the time. The default is every day at 4 am. If the server was off at that time, it makes the backup once it is running again. The time zone comes from `TZ` in `.env`.
+- **Back up now:** makes one right away. You can download or delete backups in the list.
+- **How many are kept:** the latest 3 in `./data/backups`, counting automatic and manual backups and those made before an update or a restore. A new one replaces the oldest. They are on the same disk, so download one now and then and keep it elsewhere.
+- **Restore:** press **Restore** in the list, or upload a downloaded file with **Restore from a file**. Everything is replaced with the contents of the backup, and everyone has to sign in again. The state just before the restore is kept as a backup. `.db` backups made up to 0.38.0 also work, but they don't contain folder positions or background photos.
+
+Backup files contain password hashes. AI API keys and the GitHub token in them are encrypted.
 
 Do not copy `onelink.db` directly while the server is running. Recent changes may be missing.
 
-To restore, stop the server and run:
+If you can't open OneLink, stop the server and restore with these commands:
 
 ```bash
 docker compose down
@@ -40,15 +49,13 @@ docker compose run --rm onelink python -m app.backups FILENAME    # restore that
 docker compose up -d
 ```
 
-The data from just before the restore is kept as a backup with `before-restore` in its name. Everyone has to log in again after a restore.
-
-**Moving to a new server:** download the installation files on the new server without starting it, put the backup file in `data/backups`, and run the restore commands above. Site icons are downloaded again automatically. Enter AI API keys again on the new server, or copy `data/secret.key` as well to keep them.
+**Moving to a new server:** install OneLink on the new server, create an administrator account, and upload the backup file with **Restore from a file**. From then on, sign in with your accounts from the old server. Enter AI API keys and the GitHub token again on the new server, or stop it and copy `data/secret.key` as well to keep them.
 
 ## The bookmark screen
 
 Each category is a folder on the desktop. Click a folder to open it in a window. Favorite sites sit next to the folders, so you can open them directly. **Favorites** (the star) in the top bar opens a window with only your favorites. New accounts start with Server Forum and OneLink in a **Recommended** folder. Delete them if you don't need them. A red number on a folder is how many of its sites don't open.
 
-**Windows:** you can have several open at once. Drag the title bar to move one, or an edge to resize it. The title bar buttons close, minimize and maximize. Double-click the title bar to maximize, or press `Esc` to close. Click the folder again to bring back a minimized window. Click OneLink at the left of the top bar to hide every window and show the desktop. Each device remembers positions and sizes. Open windows stay when you reload, and a new tab starts with an empty desktop.
+**Windows:** you can have several open at once. Drag the title bar to move one, or an edge to resize it. The title bar buttons close, minimize and maximize. Double-click the title bar to maximize, or press `Esc` to close. Click the folder again to bring back a minimized window. Click OneLink at the left of the top bar to hide every window and show the desktop. Each device remembers positions and sizes. A new device starts with the layout last used on the same kind of device (computer or phone). Open windows stay when you reload, and a new tab starts with an empty desktop.
 
 **Search** is in the middle of the top bar. You can also press `/`. Results appear right below it. Pick one with the arrow keys and press `Enter` to open it. Search covers names, addresses, tags and category names. Korean and English names of well-known sites match each other, so `google` finds 구글 and `플렉스` finds Plex.
 
@@ -107,7 +114,9 @@ When you add or edit a bookmark, type part of a name in the **Category** box to 
 - **Open in the browser:** opens the website without asking. You don't need to choose an app. Use it for sites that open an app by themselves.
 - To open it the other way once, long-press the bookmark and choose from the menu.
 - **Choose an app:** more than 200 apps are grouped into categories such as Shopping, Money and payments, and NAS and router. Pick one from the category box at the top. You can also search by name. An app that matches the site address or bookmark name is shown at the top.
-- **Apps that open through the App Store:** for some apps, such as ipTIME Mobile Manager and Synology Photos, we found no address that opens them directly. Their App Store page opens instead; tap **Open** there. The form tells you when you choose one.
+- **Apps that open through the App Store:** for some apps, such as ipTIME Mobile Manager, DS finder and Synology Photos, we found no address that opens them directly. Their App Store page opens instead; tap **Open** there. The form tells you when you choose one.
+- **Reporting a problem:** if OneLink is still on the screen a few seconds after you tap an app, **Didn't the app open?** appears. If the app is installed but your phone says the address is invalid, press **Report the problem**. Only the app name, the first part of the app address (`example://`) and the device type are saved on the server, never your bookmark's address.
+- Administrators see the reports in **Settings → Server → App link problems** and can send each one to GitHub as a prefilled post. With a GitHub token that can write to `zardkim/onelink`, they are posted automatically. Anyone can read posts on GitHub.
 - If an app isn't in the list, press **Enter an app address** and type its address in a form like `youtube://`. To have an app added to the list, open an [issue](https://github.com/zardkim/onelink/issues).
 - The addresses in the list are for iPhone apps, and companies can change them. Press **Test the app** on your phone before saving.
 - OneLink can't tell whether an app is installed. If it isn't, your phone says it can't open the address.
@@ -174,12 +183,13 @@ The round icon at the right of the top bar lets you change the color (light, dar
 - **Theme:** choose Mac (default) or Windows 11 in Settings → Display and language. It applies on every device signed in to this account. In the Windows 11 theme the top bar is a taskbar that shows your open windows, and folders start from the left. The Dock is the same in both.
 - **Hide the Dock** with the arrow at its right end or the **View** menu. The arrow at the bottom of the screen brings it back.
 - For the **wallpaper**, pick one of four pictures or upload a photo in Settings → Display and language. JPG, PNG and WebP files up to 20 MB are accepted. Photos are resized, and details such as the location are removed before saving. Only you can see your photo.
-- Backup files don't include the photo. On a new server restored from a backup you will see the default picture, so upload the photo again.
 - Very short screens, such as a phone on its side, have no wallpaper or Dock. There, the bar chart and clock icons in the top bar open your frequent and recent sites.
 
 ## Statistics and About
 
 **Settings → Statistics** shows how many bookmarks, categories and favorites you have, bookmarks by category, bookmarks added in the last 12 months, site status, sites with the most bookmarks, and frequent bookmarks. If you use the work space, its bookmarks are counted too. Frequent bookmarks don't appear when visit history is off. Administrators also see the number of users, the total number of bookmarks and the database size.
+
+Open **Help** from the profile icon in the top bar or from Settings. It explains each feature with pictures and can be searched.
 
 **Settings → About** shows the OneLink version, links to the user guide and source code, the license, and the open-source software included.
 

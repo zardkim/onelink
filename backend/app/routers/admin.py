@@ -1,16 +1,21 @@
+import logging
 import sqlite3
+import tempfile
+from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 
-from .. import backups, favicons, i18n, schemas, starter, status, wallpaper
+from .. import backups, config, favicons, i18n, schemas, starter, status, wallpaper
 from ..auth import DB, AdminUser, end_sessions, hash_password
 from ..models import Bookmark, User
 from ..settings import DEFAULTS, get_bool, get_int, put, site_name
 from .account import create_user
 
 router = APIRouter(prefix="/admin")
+log = logging.getLogger("onelink.admin")
 
 
 def _get(db, user_id: int) -> User:
@@ -64,6 +69,9 @@ def delete_user(user_id: int, _: AdminUser, db: DB):
     wallpaper.clear(user_id)
 
 
+PLAN = ("backup_every", "backup_day", "backup_minute")
+
+
 @router.get("/settings", response_model=schemas.ServerSettings)
 def settings(_: AdminUser, db: DB):
     return {**{key: get_int(db, key) for key in DEFAULTS}, "site_name": site_name(db)}
@@ -72,28 +80,86 @@ def settings(_: AdminUser, db: DB):
 @router.put("/settings", response_model=schemas.ServerSettings)
 def update_settings(body: schemas.ServerSettings, _: AdminUser, db: DB):
     changed = body.allow_lan != get_bool(db, "allow_lan")
+    plan = [get_int(db, key) for key in PLAN]
     for key, value in body.model_dump(exclude_none=True).items():
         put(db, key, value)
+    db.flush()
+    if plan != [get_int(db, key) for key in PLAN]:
+        backups.mark(db)
     if changed:
         status.forget_lan(db)
     db.commit()
     if changed and body.allow_lan:  # 그동안 접속할 수 없던 내부망 사이트의 아이콘을 다시 가져온다.
         for bookmark_id in db.scalars(select(Bookmark.id).where(Bookmark.favicon_id.is_(None))):
             favicons.enqueue(bookmark_id)
-    return {**body.model_dump(), "site_name": site_name(db)}
+    return settings(_, db)
+
+
+def _backups() -> dict:
+    items = [{"name": p.name, "at": backups.taken_at(p), "kind": backups.kind_of(p), "size": p.stat().st_size}
+             for p in reversed(backups.found())]
+    return {"items": items, "error": i18n.t(backups.last_error), "next": backups.next_at(), "zone": backups.zone()}
+
+
+def _backup(name: str) -> Path:
+    try:
+        return backups.get(name)
+    except backups.BadBackup:
+        raise HTTPException(404, "백업 파일이 없습니다.") from None
+
+
+def _restore(source: Path) -> None:
+    try:
+        backups.restore_live(source)
+    except backups.BadBackup as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except Exception as exc:
+        log.exception("되돌리기 실패")
+        raise HTTPException(500, "되돌리지 못했습니다. 디스크 공간과 폴더 권한을 확인해 주세요.") from exc
 
 
 @router.get("/backup", response_model=schemas.BackupStatus)
 def backup_status(_: AdminUser):
-    recent = backups.found("daily")
-    return {"last": backups.taken_at(recent[-1]) if recent else None, "error": i18n.t(backups.last_error)}
+    return _backups()
 
 
-@router.post("/backup")
+@router.post("/backup", response_model=schemas.BackupStatus)
 def backup_now(_: AdminUser):
-    """새 사본을 만들어 내려준다. 비밀번호 해시와 API 키가 들어 있다."""
     try:
-        path = backups.create("manual")
+        backups.create("manual")
     except (OSError, sqlite3.Error, backups.BadBackup) as exc:
         raise HTTPException(500, "백업하지 못했습니다. 디스크 공간과 폴더 권한을 확인해 주세요.") from exc
+    return _backups()
+
+
+@router.get("/backup/{name}")
+def download_backup(name: str, _: AdminUser):
+    """비밀번호 해시와 암호화한 API 키가 들어 있다."""
+    path = _backup(name)
     return FileResponse(path, media_type="application/octet-stream", filename=path.name)
+
+
+@router.delete("/backup/{name}", response_model=schemas.BackupStatus)
+def delete_backup(name: str, _: AdminUser):
+    _backup(name).unlink(missing_ok=True)
+    return _backups()
+
+
+@router.post("/backup/{name}/restore", status_code=204)
+def restore_backup(name: str, _: AdminUser):
+    _restore(_backup(name))
+
+
+@router.post("/restore", status_code=204)
+async def restore_file(request: Request, _: AdminUser):
+    """내려받아 둔 백업 파일로 되돌린다. 클 수 있어 메모리에 모으지 않고 받는다."""
+    config.BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=config.BACKUP_DIR, prefix=".upload-") as part:
+        size = 0
+        async for chunk in request.stream():
+            size += len(chunk)
+            if size > config.MAX_BACKUP:
+                raise HTTPException(413, "백업 파일이 너무 큽니다.")
+            await run_in_threadpool(part.write, chunk)
+        part.flush()
+        await run_in_threadpool(_restore, Path(part.name))

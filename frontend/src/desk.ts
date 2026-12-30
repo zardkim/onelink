@@ -14,7 +14,7 @@ export const wallpapers = [
 
 export const photoUrl = (me: Me) => (me.photo ? `/api/v1/me/photo/${me.photo}.jpg` : '');
 
-/** 사진을 불러오지 못하면(연결 끊김, 백업에서 되돌린 서버) 아래에 깔아 둔 그림이 보인다. */
+/** 사진을 불러오지 못하면(연결 끊김, 사진이 없는 예전 백업에서 되돌린 서버) 아래에 깔아 둔 그림이 보인다. */
 export function backdrop(me: Me | null): string {
   const drawn = `url("${(wallpapers.find((w) => w.id === me?.wallpaper) ?? wallpapers[0]!).url}")`;
   return me?.wallpaper === 'photo' && me.photo ? `url("${photoUrl(me)}"), ${drawn}` : drawn;

@@ -26,7 +26,7 @@ test.each([
   ['https://myhome.iptime.org:5001/', '', undefined],
   // 주소로 못 찾으면 이름으로
   ['http://192.168.0.1/', 'ipTIME', 'itms-apps://apps.apple.com/kr/app/id1115957776'],
-  ['http://192.168.0.2:5000/', '시놀로지', 'synologydsfinder://'],
+  ['http://192.168.0.2:5000/', '시놀로지', 'itms-apps://apps.apple.com/kr/app/id429865523'],
   ['https://a.example/', '카카오톡', 'kakaotalk://'],
   ['https://a.example/', 'KakaoTalk | 카카오 고객센터', 'kakaotalk://'],
   ['https://a.example/', '유튜브 - 모두의 영상', 'youtube://'],

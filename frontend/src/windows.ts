@@ -28,6 +28,17 @@ function write(storage: () => Storage, key: string, value: unknown) {
 
 const memory = reactive(read<Record<string, Memory>>(() => localStorage, MEMORY, {}));
 watch(memory, () => write(() => localStorage, MEMORY, memory));
+/** 서버에도 맞춰 둔다(layout.ts). */
+export const windowMemory = memory;
+export function takeWindows(saved: Record<string, Memory>) {
+  for (const key of Object.keys(memory)) if (!(key in saved)) delete memory[key];
+  Object.assign(memory, saved);
+  for (const win of wins.value) {
+    const known = saved[win.key];
+    if (known?.box) win.box = { ...known.box };
+    win.max = !!known?.max;
+  }
+}
 const remember = (key: Key, what: Memory) => (memory[key] = { ...memory[key], ...what });
 
 /** 열려 있는 창. 새로 고쳐도 남고, 탭을 새로 열면 빈 바탕화면에서 시작한다. */

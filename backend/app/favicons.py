@@ -189,7 +189,7 @@ def resume() -> None:
     with SessionLocal() as db:
         for bookmark_id in db.scalars(select(Bookmark.id).where(Bookmark.site_checked_at.is_(None))):
             enqueue(bookmark_id)
-        # 백업에는 DB만 있으므로, 새 서버로 옮긴 뒤에는 없는 아이콘을 다시 가져온다.
+        # 예전 백업에는 DB만 있으므로, 되돌린 뒤에는 없는 아이콘을 다시 가져온다.
         for bookmark_id, digest in db.execute(select(Bookmark.id, Favicon.content_hash).join(Favicon, Favicon.id == Bookmark.favicon_id)):
             if not (config.FAVICON_DIR / f"{digest}.png").is_file():
                 enqueue(bookmark_id)

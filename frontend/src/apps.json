@@ -213,7 +213,7 @@
     ["bitwarden://", "비트워든|Bitwarden", "bitwarden.com"]
   ] },
   { "group": "나스·공유기|NAS and router", "icon": "server", "color": "#334155", "apps": [
-    ["synologydsfinder://", "DS finder|DS finder|시놀로지|Synology|DSM", "quickconnect.to"],
+    ["itms-apps://apps.apple.com/kr/app/id429865523", "DS finder|DS finder|시놀로지|Synology|DSM", "quickconnect.to"],
     ["synofile://", "DS file|DS file"],
     ["synodrive://", "시놀로지 드라이브|Synology Drive"],
     ["itms-apps://apps.apple.com/kr/app/id1484764501", "시놀로지 포토|Synology Photos|시놀로지 포토스"],

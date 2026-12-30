@@ -28,7 +28,7 @@ async function star(b: Bookmark) {
   }
   await loadBoard().catch(notify);
 }
-const goApp = (b: Bookmark) => (visit(b.id), openApp(b.app_url));
+const goApp = (b: Bookmark) => (visit(b.id), openApp(b.app_url, b.url));
 const goWeb = (b: Bookmark) => (visit(b.id), openWeb(b.url, t('웹으로 여는 중')));
 /** 휴대폰에서 여는 방법을 정해 두었는지. 아니면 보통 링크처럼 연다. */
 const chosen = (b: Bookmark) => !!b.app_url || b.open_in === 'web';

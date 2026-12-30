@@ -43,6 +43,6 @@ function chosen() {
       <button v-if="store.me.photo" type="button" class="btn" :disabled="busy" @click="photo('DELETE')"><Trash2 />{{ t('사진 지우기') }}</button>
       <input ref="input" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" :aria-label="t('배경 사진')" @change="chosen" />
     </div>
-    <p class="hint">{{ t('JPG, PNG, WebP 파일을 20MB까지 올릴 수 있습니다. 크기를 줄이고 촬영 위치 같은 정보를 지운 뒤 저장합니다. 백업 파일에는 들어가지 않으므로 원본을 따로 보관해 주세요.') }}</p>
+    <p class="hint">{{ t('JPG, PNG, WebP 파일을 20MB까지 올릴 수 있습니다. 크기를 줄이고 촬영 위치 같은 정보를 지운 뒤 저장합니다.') }}</p>
   </SettingsSection>
 </template>

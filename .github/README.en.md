@@ -42,7 +42,7 @@ OneLink **checks whether your bookmarked sites still open.** Sites that are down
 - **Hidden category:** each account has one. It opens only with a 6-digit PIN and stays out of search and statistics.
 - **Multiple users:** each user has separate bookmarks, and can turn on a work space next to the personal one.
 - **Offline:** see your last list even when the server is unreachable.
-- **Your data:** automatic daily backups, plus import and export of browser bookmark HTML files.
+- **Your data:** scheduled backups that include folder positions and icons and restore from the settings page, plus import and export of browser bookmark HTML files.
 - English and Korean
 
 ## Installation

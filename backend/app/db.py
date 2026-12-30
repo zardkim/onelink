@@ -52,7 +52,8 @@ def knows(version: str) -> bool:
     return version in {r.revision for r in ScriptDirectory.from_config(_alembic()).walk_revisions()}
 
 
-def migrate() -> None:
+def migrate(save: bool = True) -> None:
+    """데이터 구조를 지금 버전에 맞춘다. save면 바꾸기 전에 백업한다."""
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
     cfg = _alembic()
     head = ScriptDirectory.from_config(cfg).get_current_head()
@@ -60,10 +61,10 @@ def migrate() -> None:
         current = MigrationContext.configure(conn).get_current_revision()
     if current == head:
         return
-    if current is not None:
-        from .backups import create  # backups가 이 모듈을 쓴다
+    if current is not None and save:
+        from .backups import before_update  # backups가 이 모듈을 쓴다
 
-        create("before-update")
+        before_update(current)
     with engine.connect() as conn:
         # 테이블을 새로 만들어 바꾸는 변경에서 연결된 데이터가 함께 지워지지 않게 한다.
         conn.exec_driver_sql("PRAGMA foreign_keys=OFF")

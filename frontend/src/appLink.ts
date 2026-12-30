@@ -1,3 +1,4 @@
+import { ref } from 'vue';
 import { APPS, type PhoneApp } from './apps';
 import { locale } from './i18n';
 import { found } from './hangul';
@@ -60,8 +61,41 @@ export const isAppUrl = (text: string) => /^(?!(https?|wss?|ftp|javascript|vbscr
 
 const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
-/** 앱이 있는지는 알 수 없다. 없으면 휴대폰이 열 수 없다고 알린다. 누른 순간에 바로 불러야 한다. */
-export const openApp = (url: string) => void (location.href = url);
+/** 열리지 않은 것으로 보이는 앱. AppReportDialog가 묻는다. */
+export const unopened = ref<{ url: string; web: string } | null>(null);
+let waiting = 0;
+const away = () => {
+  clearTimeout(waiting);
+  unopened.value = null;
+};
+let watching = false;
+function watchLeaving() {
+  if (watching) return;
+  watching = true;
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && away());
+  addEventListener('pagehide', away);
+}
+
+/**
+ * 앱이 있는지는 알 수 없다. 없으면 휴대폰이 열 수 없다고 알린다. 누른 순간에 바로 불러야 한다.
+ * 앱이 열리면 이 화면은 가려진다. 잠시 뒤에도 그대로 보이면 열리지 않은 것으로 보고 물어본다.
+ */
+export function openApp(url: string, web = '') {
+  watchLeaving();
+  away();
+  location.href = url;
+  if (!viaStore(url)) waiting = window.setTimeout(() => (unopened.value = { url, web }), 2500);
+}
+
+/** 알릴 때 쓰는 기기의 종류. 예: iPhone, iOS 18.5 */
+export function deviceName(agent = navigator.userAgent): string {
+  const ios = /(iPhone|iPad).*? OS (\d+)[_.](\d+)/.exec(agent);
+  if (ios) return `${ios[1]}, iOS ${ios[2]}.${ios[3]}`;
+  const android = /Android (\d+)/.exec(agent);
+  return android ? `Android ${android[1]}` : apple ? 'iPad' : '';
+}
+/** 알릴 주소. 뒤에는 개인 정보가 있을 수 있어 앞부분만 쓴다. */
+export const publicPart = (url: string) => (viaStore(url) ? url.split('?')[0]! : `${url.split(':')[0]!.toLowerCase()}://`);
 
 /**
  * 아이폰은 누름으로 시작한 이동이 설치된 앱의 웹 주소이면 앱으로 넘긴다. 누름으로 연 빈 탭도 그 허용을 물려받아

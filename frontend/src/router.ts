@@ -18,6 +18,7 @@ export const router = createRouter({
     { path: '/status', component: () => import('./views/StatusView.vue') },
     { path: '/duplicates', component: () => import('./views/DuplicatesView.vue') },
     { path: '/organize', component: () => import('./views/OrganizeView.vue') },
+    { path: '/help', component: () => import('./views/HelpView.vue') },
     { path: '/add', component: () => import('./views/AddView.vue') },
     { path: '/login', component: AuthView, meta: { guest: true } },
     { path: '/signup', component: AuthView, meta: { guest: true } },
