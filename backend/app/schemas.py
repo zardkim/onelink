@@ -154,18 +154,6 @@ class AppReportOut(BaseModel):
     device: str
     count: int
     last_at: UtcTime
-    issue: str
-
-
-class AppReports(BaseModel):
-    items: list[AppReportOut]
-    # GitHub 토큰을 넣어 두어 자동으로 올리는지
-    auto: bool
-    error: str
-
-
-class GithubToken(In):
-    token: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300, pattern=r"^[A-Za-z0-9_]*$")]
 
 
 class LayoutIn(In):

@@ -59,8 +59,6 @@ class AppReport(Base):
     device: Mapped[str] = mapped_column(String(80))
     count: Mapped[int] = mapped_column(default=1)
     last_at: Mapped[datetime] = mapped_column(default=utcnow)
-    # GitHub에 올린 글의 주소
-    issue: Mapped[str] = mapped_column(Text, default="")
 
 
 class LoginSession(Base):

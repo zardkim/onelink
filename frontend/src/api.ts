@@ -7,8 +7,7 @@ export interface AuthConfig { needs_setup: boolean; signup_enabled: boolean; sit
 export interface ServerSettings { signup_enabled: boolean; allow_lan: boolean; check_hours: 0 | 1 | 6 | 24; site_name: string; /** 자동 백업: 0 끄기, 1 매일, 7 매주, 30 매달 */ backup_every: 0 | 1 | 7 | 30; /** 요일(월요일 0) 또는 날짜 */ backup_day: number; /** 자정부터의 분, 서버 시간 */ backup_minute: number }
 export interface BackupFile { name: string; at: string; kind: string; size: number }
 export interface Backups { items: BackupFile[]; error: string; next: string | null; zone: string }
-export interface AppReport { id: number; address: string; name: string; device: string; count: number; last_at: string; issue: string }
-export interface AppReports { items: AppReport[]; auto: boolean; error: string }
+export interface AppReport { id: number; address: string; name: string; device: string; count: number; last_at: string }
 export type State = 'ok' | 'limited' | 'gone' | 'down' | 'unknown';
 export type Sort = 'manual' | 'name' | 'newest' | 'visits';
 export interface Category { id: number; space: Space; name: string; color: string; /** 비어 있으면 보통 폴더, 이름이면 folderIcons.ts의 그림, img:해시면 올린 그림 */ icon: string; sort: Sort; descending: boolean; /** 계정마다 하나씩 있는, 숫자 6자리를 넣어야 보이는 카테고리 */ hidden: boolean; has_pin: boolean; /** 이 화면에서 열어 두었는지 */ open: boolean }
