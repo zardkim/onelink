@@ -39,7 +39,7 @@ const tools = () => [...toolMenu(router)(), ...lookMenu(router)()];
     </template>
     <div class="-mr-1.5 ml-auto flex flex-none items-center" :class="{ '*:w-10 max-[339px]:*:w-9': !low }">
       <CheckButton v-if="!store.offline" class="justify-center px-1!" />
-      <button v-if="broken.length" type="button" class="icon-btn relative" :aria-label="`${t('열리지 않는 사이트')} ${broken.length}`" @click="openFolder(router, 'broken')"><TriangleAlert class="size-5" /><span aria-hidden="true" class="absolute top-0.5 right-0 min-w-[18px] rounded-full bg-[#b42318] px-1 text-center text-xs leading-[18px] font-bold text-white">{{ broken.length }}</span></button>
+      <button v-if="broken.length" type="button" class="icon-btn relative" :aria-label="`${t('열리지 않는 사이트')} ${broken.length}`" @click="openFolder(router, 'broken')"><TriangleAlert class="caution-mark size-[22px]" /><span aria-hidden="true" class="caution absolute top-0.5 right-0 min-w-[18px] rounded-full px-1 text-center text-xs leading-[18px] font-bold">{{ broken.length }}</span></button>
       <button v-if="low && !store.offline" type="button" class="icon-btn" :aria-label="t('추가')" @click="dialog = { kind: 'add' }"><Plus class="size-[22px]" /></button>
       <MoreMenu :label="t('도구')" :icon="Wrench" :items="tools" />
       <RouterLink to="/settings" class="icon-btn" :aria-label="t('설정')"><Settings class="size-5" /></RouterLink>

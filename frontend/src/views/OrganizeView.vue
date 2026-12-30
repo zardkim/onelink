@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, CircleAlert, Globe, FolderInput, Play, Square } from '@lucide/vue';
+import { ChevronDown, CircleAlert, FolderInput, Globe, Play, Square, TriangleAlert } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { t } from '../i18n';
 import { api, ApiError, type Bookmark, type Organizer, type Placed, type Plan, type SiteGroup } from '../api';
@@ -174,6 +174,7 @@ async function move() {
           <RouterLink v-if="store.me?.role === 'admin'" to="/settings/ai" class="flex min-h-11 w-fit items-center font-semibold text-accent">{{ t('AI 연결하기') }}</RouterLink>
           <p v-else class="text-muted">{{ t('관리자가 AI를 연결하면 더 많은 사이트를 분류할 수 있습니다.') }}</p>
         </div>
+        <p v-if="organizer.ai" class="flex gap-2.5 rounded-lg bg-soft px-3.5 py-3 font-medium"><TriangleAlert class="caution-mark mt-0.5 size-5 flex-none" />{{ t('AI의 분류는 정확하지 않을 수 있습니다. 엉뚱한 카테고리를 추천하기도 하니 옮기기 전에 확인해 주세요.') }}</p>
         <p class="text-muted">{{ t('먼저 같은 주소를 모읍니다. a.example.com과 b.example.com은 example.com 카테고리로 갑니다. 남은 사이트는 AI, 개발, 쇼핑 같은 넓은 분류로 나눕니다.') }}</p>
         <p v-if="!mine.length">{{ t('이 공간에 북마크가 없습니다.') }}</p>
         <form v-else class="flex flex-wrap items-end gap-3" @submit.prevent="start">

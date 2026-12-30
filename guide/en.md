@@ -54,6 +54,8 @@ Each category is a folder on the desktop. Click a folder to open it in a window.
 
 **Tags** are added when you add or edit a bookmark. Separate them with a comma or `Enter`, or click one you already use. Click the search box to see your most used tags, or type `#movies` to list only bookmarks with that tag. For a tag with a space, type an underscore, as in `#family_trip`. Tags are kept when you export and import a bookmark file.
 
+**Settings → Search and tags** shows how many bookmarks are indexed and every tag you use. Type a word there to see which names and tags match. The index updates by itself whenever bookmarks change. If search results look wrong, press **Rebuild index**. Bookmarks in the hidden category are never indexed.
+
 **Check** is the pulse icon in the top bar. It asks first, then checks every site in the current space and shows how many are left. To check one category, use **Check this category** in the folder's menu.
 
 **On a phone** a folder fills the screen. Close it with Back or the close button. The search row stays at the top as you scroll, and a **Back to top** button appears at the bottom right once you are far down.
@@ -80,7 +82,7 @@ To close an open row, tap its name or scroll. Bookmarks in the hidden category c
 
 **Drag** a bookmark inside its window to reorder it, or onto a folder or another window to move it. You can only reorder a category that is sorted by **My order**. On a phone, turn on **Change order** in the bookmark's menu first, and use **Move earlier** and **Move later** in the folder's menu to reorder folders.
 
-**Site status** appears on the corner of the icon. Sites that work have no mark.
+**Site status** appears on the corner of the icon. Sites that work have no mark. Folders show the number of sites that don't open in a yellow warning badge.
 
 | Mark | Meaning |
 |---|---|
@@ -228,7 +230,7 @@ For sites it cannot place, it can ask an AI. This is off by default. An administ
 
 ### Categorizing bookmarks you already have
 
-Open AI categorization from Tools in the top bar or in Settings.
+Open AI categorization from Tools in the top bar or in Settings. AI suggestions may be inaccurate, so check them before you move anything.
 
 1. Choose all bookmarks or one category and click "Start". Sites OneLink knows are placed right away; the AI is asked only about the rest.
 2. Check the result, grouped by category. You can leave out or change a whole category or a site, and rename new categories. Expand a site to change a single bookmark.

@@ -32,7 +32,7 @@ const mine = computed(() => (store.board?.bookmarks ?? []).filter((b) => names.v
 const groups = computed(() => GROUPS.map((g) => ({ ...g, rows: mine.value.filter(g.has) })).filter((g) => g.rows.length));
 const count = (state: State) => mine.value.filter(is(state)).length;
 const totals = computed(() => [
-  [t('전체'), mine.value.length, '', undefined], [t('정상'), count('ok'), '', undefined], [t('장애'), count('down'), 'text-bad', GROUPS[0]!.text], [t('없음'), count('gone'), 'text-warn', GROUPS[1]!.text], [t('제한'), count('limited'), '', GROUPS[2]!.text],
+  [t('전체'), mine.value.length, '', undefined], [t('정상'), count('ok'), '', undefined], [t('장애'), count('down'), 'text-warn', GROUPS[0]!.text], [t('없음'), count('gone'), 'text-warn', GROUPS[1]!.text], [t('제한'), count('limited'), '', GROUPS[2]!.text],
 ] as const);
 
 let timer = 0;

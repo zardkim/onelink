@@ -76,7 +76,8 @@ watch(() => props.win && wanted.value === props.win.key, (now) => {
           </template>
         </div>
       </template>
-      <slot v-else name="icon" />
+      <slot name="back" />
+      <slot v-if="desktop !== 'mac'" name="icon" />
       <h2 class="min-w-0 truncate" :class="desktop === 'mac' ? 'text-[17px]' : 'text-[15px] font-semibold'">{{ title }}</h2>
       <slot name="note" />
       <div class="ml-auto flex h-full flex-none items-center gap-1">

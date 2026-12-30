@@ -31,7 +31,7 @@ function others(text: string): string[] {
 interface Field { text: string; letters: string; first: string }
 const field = (text: string): Field => ({ text: text.toLowerCase(), letters: letters(text), first: initials(text) });
 /** 앞의 것에서 찾을수록 위에 나온다. */
-export interface Entry { bookmark: Bookmark; title: Field; tags: Field[]; more: Field; category: Field }
+export interface Entry { bookmark: Bookmark; title: Field; tags: Field[]; more: Field; category: Field; /** 함께 찾는 다른 이름 */ names: string[] }
 
 export function entry(bookmark: Bookmark, category = ''): Entry {
   const { title, url } = bookmark;
@@ -45,6 +45,7 @@ export function entry(bookmark: Bookmark, category = ''): Entry {
     // 띄어 쓴 이름을 붙여서 쳐도 찾는다.
     more: field([url, title.replace(/\s+/g, ''), ...[...same].flatMap((name) => [name, name.replace(/\s+/g, '')])].join('\n')),
     category: field(category),
+    names: [...same].filter((name) => name.toLowerCase() !== title.toLowerCase()),
   };
 }
 
@@ -77,8 +78,9 @@ export function search(entries: Entry[], query: string): Bookmark[] {
 /** 태그를 누르면 넣는 검색어. 띄어쓰기는 밑줄로 바꿔야 한 낱말이 된다. */
 export const tagQuery = (tag: string) => `#${tag.replace(/ /g, '_')}`;
 /** 많이 쓴 태그부터 */
-export function tagsOf(rows: Bookmark[]): string[] {
+export function tagCounts(rows: Bookmark[]): [string, number][] {
   const count = new Map<string, number>();
   for (const tag of rows.flatMap((b) => b.tags ?? [])) count.set(tag, (count.get(tag) ?? 0) + 1);
-  return [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([tag]) => tag);
+  return [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
+export const tagsOf = (rows: Bookmark[]) => tagCounts(rows).map(([tag]) => tag);

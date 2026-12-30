@@ -22,7 +22,7 @@ const parts = computed(() => [props.rows.slice(0, SHOWN), props.rows.slice(SHOWN
             <span class="flex items-center gap-2.5">
               <span v-if="r.dot" class="size-3 flex-none rounded" :style="{ background: r.dot }" />
               <span class="min-w-0 truncate font-medium">{{ r.name }}</span>
-              <span v-if="r.note" class="flex-none text-sm font-semibold text-bad">{{ r.note }}</span>
+              <span v-if="r.note" class="flex-none text-sm font-semibold text-warn">{{ r.note }}</span>
               <span class="ml-auto flex-none font-semibold tabular-nums">{{ number(r.count) }}</span>
             </span>
             <span aria-hidden="true" class="mt-1.5 block h-2 rounded-r bg-soft"><span class="block h-full rounded-r bg-accent" :style="{ width: `${(r.count / most) * 100}%` }" /></span>

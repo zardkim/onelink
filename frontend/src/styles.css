@@ -103,6 +103,16 @@
     background: var(--accent);
     color: var(--on);
   }
+  /* 열리지 않는 사이트의 경고 표시. 어느 테마에서나 같은 노란색이라 배경 사진 위에서도 알아본다. */
+  .caution {
+    background: #ffc933;
+    color: #2b2000;
+    box-shadow: inset 0 0 0 1px rgb(110 75 0 / 0.55);
+  }
+  .caution-mark {
+    fill: #ffc933;
+    color: #4a3500;
+  }
   .btn-bad {
     border-color: transparent;
     background: var(--bad);

@@ -4,7 +4,8 @@ import { History, Search, X } from '@lucide/vue';
 import { bookmarks, categories } from '../board';
 import { t } from '../i18n';
 import { holdMenu } from '../menu';
-import { entry, search, tagQuery, tagsOf } from '../searchIndex';
+import { base } from '../searchBase';
+import { search, tagQuery, tagsOf } from '../searchIndex';
 import { dropSearch, keepSearch, searches } from '../searches';
 import { opened, siteMenu } from '../siteMenu';
 import { store } from '../store';
@@ -21,10 +22,8 @@ const wanted = ref(false);
 /** 화살표로 고른 줄. 고르기 전에는 -1 */
 const active = ref(-1);
 const searching = computed(() => !!query.value.trim());
-/** 검색할 때 처음 만들고, 북마크가 바뀌면 다시 만든다. */
-const index = computed(() => bookmarks.value.map((b) => entry(b, names.value.get(b.category_id))));
 const tags = computed(() => tagsOf(bookmarks.value).slice(0, 20));
-const found = computed(() => (searching.value ? search(index.value, query.value) : []));
+const found = computed(() => (searching.value ? search(base.value.entries, query.value) : []));
 /** 한꺼번에 그리는 결과 수. 더 많으면 몇 개가 더 있는지 알려 준다. */
 const MOST = 60;
 const rows = computed(() => found.value.slice(0, MOST));

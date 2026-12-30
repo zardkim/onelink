@@ -85,6 +85,6 @@ const tool = 'flex h-9 items-center gap-1.5 rounded-lg px-2.5 font-medium whites
         <SiteList v-if="rows.length || category" :key="mode" :mode="mode" :bookmarks="rows" :category="category" :ordering="ordering" :names="category ? undefined : names" :place="category?.id ?? 0" :whole="id === 'broken'" :menu="menu" />
       </template>
     </div>
-    <p v-if="wide && desktop === 'windows' && !locked" class="flex-none border-t border-line bg-bg px-4 py-1 text-[13px] text-muted">{{ status }}<template v-if="bad"> · <span class="font-semibold text-bad">{{ t('열리지 않음 {count}개', { count: bad }) }}</span></template></p>
+    <p v-if="wide && desktop === 'windows' && !locked" class="flex-none border-t border-line bg-bg px-4 py-1 text-[13px] text-muted">{{ status }}<template v-if="bad"> · <span class="font-semibold text-warn">{{ t('열리지 않음 {count}개', { count: bad }) }}</span></template></p>
   </DeskWindow>
 </template>

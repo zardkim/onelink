@@ -63,8 +63,8 @@ onBeforeUnmount(() => clearTimeout(timer));
       <div v-if="store.me?.work_enabled" role="group" :aria-label="t('공간')" class="flex flex-none">
         <button v-for="[id, name] in [['personal', t('개인')], ['work', t('업무')]] as const" :key="id" type="button" :aria-pressed="store.space === id" class="entry aria-pressed:font-bold" @click="emit('space', id)">{{ name }}</button>
       </div>
-      <button type="button" class="entry" :aria-label="t('즐겨찾기')" @click="openFolder(router, 'favorites')"><Star class="size-[18px]" /><span v-if="mac" class="max-xl:hidden">{{ t('즐겨찾기') }}</span></button>
-      <button v-for="d in drops" :key="d.name" type="button" class="entry" aria-haspopup="menu" :aria-label="t(d.name)" :aria-expanded="menu?.label === t(d.name)" @click="opened($event, t(d.name), d.items())"><component :is="d.icon" class="size-[18px]" :class="{ 'xl:hidden': mac }" /><span v-if="mac" class="max-xl:hidden">{{ t(d.name) }}</span></button>
+      <button type="button" class="entry" :aria-label="t('즐겨찾기')" @click="openFolder(router, 'favorites')"><Star class="size-[18px]" /></button>
+      <button v-for="d in drops" :key="d.name" type="button" class="entry" aria-haspopup="menu" :aria-label="t(d.name)" :aria-expanded="menu?.label === t(d.name)" @click="opened($event, t(d.name), d.items())"><component :is="d.icon" class="size-[18px]" /></button>
       <nav v-if="!mac" ref="strip" :aria-label="t('열린 창')" class="tasks ml-1 flex min-w-0 flex-1 gap-0.5">
         <button v-for="{ win, title, color, folder, icon } in tasks" :key="win.key" type="button" class="entry task" :class="{ on: win === top }" :aria-label="title" :aria-current="win === top ? 'true' : undefined" @click="press(win)">
           <FolderIcon v-if="color" :color="color" :icon="folder" :width="24" /><component :is="icon" v-else class="size-[18px] flex-none" /><span class="word truncate">{{ title }}</span>
@@ -74,7 +74,7 @@ onBeforeUnmount(() => clearTimeout(timer));
     <SearchBox ref="search" class="find" />
     <div class="flex items-center justify-end gap-0.5">
       <CheckButton v-if="!store.offline" />
-      <button v-if="broken.length" type="button" class="entry" :aria-label="`${t('열리지 않는 사이트')} ${broken.length}`" @click="openFolder(router, 'broken')"><TriangleAlert class="size-[18px]" />{{ broken.length }}</button>
+      <button v-if="broken.length" type="button" class="entry" :aria-label="`${t('열리지 않는 사이트')} ${broken.length}`" @click="openFolder(router, 'broken')"><TriangleAlert class="caution-mark size-[19px]" />{{ broken.length }}</button>
       <button v-if="!store.offline" type="button" class="entry" :aria-label="t('추가')" @click="dialog = { kind: 'add' }"><Plus class="size-5" /></button>
       <RouterLink to="/settings" class="entry" :aria-label="t('설정')"><Settings class="size-[18px]" /></RouterLink>
       <button type="button" class="entry" popovertarget="profile" aria-haspopup="dialog" :aria-label="t('프로필')"><ProfileMark class="size-6! text-xs!" /></button>

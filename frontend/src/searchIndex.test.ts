@@ -31,6 +31,7 @@ describe('검색 색인', () => {
   });
   it('카테고리 이름은 맨 뒤', () => expect(names('개발')).toEqual(['GitHub', '내 저장소']));
   it('낱말이 모두 맞아야 한다', () => expect(names('plex 구글')).toEqual([]));
+  it('다른 이름을 알려 준다', () => expect(entry(site('구글', 'https://www.google.com/')).names).toContain('Google'));
   it('많이 쓴 태그가 앞', () => expect(tagsOf([site('', '', ['b', 'a']), site('', '', ['b'])])).toEqual(['b', 'a']));
   it('북마크가 많아도 빠르다', () => {
     const many = Array.from({ length: 3000 }, (_, i) => site(`구글 문서 ${i} 네이버 카페`, `https://s${i}.google.com/a/b`, ['일']));

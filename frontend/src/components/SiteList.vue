@@ -51,8 +51,8 @@ const row = (b: Bookmark) => ({ bookmark: b, mode: props.mode, still: still.valu
     </ul>
     <section v-if="bad.length" :aria-label="t('열리지 않는 사이트')" class="broken" :class="['mt-4 rounded-xl', mode === 'list' ? 'overflow-clip' : ['px-2 py-1', { 'pb-2': open }]]">
       <h4>
-        <button type="button" class="flex w-full items-center gap-2 text-left text-sm font-semibold text-bad" :class="mode === 'list' ? 'min-h-10 px-3' : 'min-h-9 px-2'" :aria-expanded="open" :data-tip="t('마지막 확인에서 장애이거나 페이지가 없던 사이트입니다. 다시 열리면 원래 자리로 돌아갑니다.')" @click="flip">
-          <TriangleAlert class="size-4 flex-none" />{{ t('열리지 않는 사이트') }} {{ bad.length }}<ChevronDown class="size-4 flex-none" :class="{ '-rotate-90': !open }" />
+        <button type="button" class="flex w-full items-center gap-2 text-left text-sm font-semibold text-warn" :class="mode === 'list' ? 'min-h-10 px-3' : 'min-h-9 px-2'" :aria-expanded="open" :data-tip="t('마지막 확인에서 장애이거나 페이지가 없던 사이트입니다. 다시 열리면 원래 자리로 돌아갑니다.')" @click="flip">
+          <TriangleAlert class="caution-mark size-[18px] flex-none" />{{ t('열리지 않는 사이트') }} {{ bad.length }}<ChevronDown class="size-4 flex-none" :class="{ '-rotate-90': !open }" />
         </button>
       </h4>
       <ul v-if="open" ref="badList" :data-category="category?.id" :class="shape">
@@ -64,6 +64,6 @@ const row = (b: Bookmark) => ({ bookmark: b, mode: props.mode, still: still.valu
 
 <style scoped>
 .broken {
-  background: color-mix(in srgb, var(--bad) 7%, var(--bg));
+  background: color-mix(in srgb, var(--warn) 8%, var(--bg));
 }
 </style>

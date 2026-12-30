@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue';
 import { useRouter } from 'vue-router';
-import { ArrowUpRight } from '@lucide/vue';
+import { ArrowUpRight, TriangleAlert } from '@lucide/vue';
 import type { Bookmark, Category } from '../api';
 import { byCategory, categories, favorites, isBroken, moveBookmark, orderCategories, prefs } from '../board';
 import { desktop, shape } from '../desk';
@@ -96,7 +96,7 @@ const hint = (b: Bookmark) => [b.title, hostOf(b.url)].join('\n');
         type="button" class="item" :class="{ open: isOpen(c), over: over === c.id }" :data-folder="c.id" :data-tip="tip(c)" :aria-label="[c.name, isShut(c) ? t('잠김') : t('{count}개', { count: rowsOf(c).length }), badOf(c) && t('열리지 않음 {count}개', { count: badOf(c) })].filter(Boolean).join(', ')"
         @click="openFolder(router, c.id)" @dragover="takes(c) && ($event.preventDefault(), (over = c.id))" @dragleave="over = 0" @drop.prevent="drop(c)"
       >
-        <span class="pic"><FolderIcon :color="c.color" :icon="c.icon" :width="wide ? 76 : 66" :locked="isShut(c)" :rows="c.hidden ? [] : rowsOf(c)" /><span v-if="badOf(c)" class="bad">{{ badOf(c) }}</span></span>
+        <span class="pic"><FolderIcon :color="c.color" :icon="c.icon" :width="wide ? 76 : 66" :locked="isShut(c)" :rows="c.hidden ? [] : rowsOf(c)" /><span v-if="badOf(c)" class="bad"><TriangleAlert class="size-3.5 stroke-[2.6]" />{{ badOf(c) }}</span></span>
         <span class="name">{{ c.name }}</span>
       </button>
     </li>
@@ -185,16 +185,17 @@ const hint = (b: Bookmark) => [b.title, hostOf(b.url)].join('\n');
   position: absolute;
   top: -3px;
   right: -8px;
-  min-width: 22px;
-  padding: 0 5px;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  padding: 0 6px 0 5px;
   border-radius: 11px;
-  background: #b42318;
-  box-shadow: 0 0 0 2px #fff;
-  color: #fff;
+  background: #ffc933;
+  box-shadow: 0 0 0 1.5px #5c4200;
+  color: #2b2000;
   font-size: 13px;
   font-weight: 700;
   line-height: 22px;
-  text-align: center;
 }
 .arrow {
   position: absolute;

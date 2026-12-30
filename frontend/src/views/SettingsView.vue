@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Bookmark, ChartColumn, Eraser, Info, KeyRound, LogOut, Palette, Plug, Puzzle, Server, ShieldCheck, Trash2, User as UserIcon, UserCheck, UserCog, UserPlus, UserX, Users } from '@lucide/vue';
+import { Bookmark, ChartColumn, Eraser, Info, KeyRound, LogOut, Palette, Plug, Puzzle, Server, ShieldCheck, Tags, Trash2, User as UserIcon, UserCheck, UserCog, UserPlus, UserX, Users } from '@lucide/vue';
 import { computed, onMounted, ref, watchEffect } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { languages, t } from '../i18n';
@@ -18,6 +18,7 @@ import PasswordDialog from '../components/PasswordDialog.vue';
 import TrashSettings from '../components/TrashSettings.vue';
 import DesktopPreview from '../components/DesktopPreview.vue';
 import ExtensionSettings from '../components/ExtensionSettings.vue';
+import SearchSettings from '../components/SearchSettings.vue';
 import SettingsSection from '../components/SettingsSection.vue';
 import StatsSettings from '../components/StatsSettings.vue';
 import SiteNameSettings from '../components/SiteNameSettings.vue';
@@ -38,7 +39,7 @@ const isAdmin = computed(() => store.me?.role === 'admin');
 
 const at = (id: string) => `/settings/${id}`;
 const groups = computed((): { name: string; items: Entry[] }[] => [
-  { name: '', items: [[at('account'), t('계정'), UserIcon], [at('display'), t('화면과 언어'), Palette], [at('bookmarks'), t('북마크'), Bookmark], [at('apps'), t('앱과 확장'), Puzzle], [at('stats'), t('통계'), ChartColumn], [at('about'), t('정보'), Info]] },
+  { name: '', items: [[at('account'), t('계정'), UserIcon], [at('display'), t('화면과 언어'), Palette], [at('bookmarks'), t('북마크'), Bookmark], [at('search'), t('검색과 태그'), Tags], [at('apps'), t('앱과 확장'), Puzzle], [at('stats'), t('통계'), ChartColumn], [at('about'), t('정보'), Info]] },
   { name: t('도구'), items: tools() },
   ...(isAdmin.value ? [{ name: t('관리자 설정'), items: [[at('users'), t('사용자'), Users], [at('ai'), t('AI 연결'), Plug], [at('trash'), t('휴지통'), Trash2], [at('server'), t('서버 관리'), Server]] as Entry[] }] : []),
 ]);
@@ -47,7 +48,7 @@ const chosen = computed(() => String(route.params.section ?? ''));
 const section = computed(() => chosen.value || 'account');
 /** 메뉴에 마우스를 올리면 보이는 설명 */
 const TIPS: Record<string, string> = {
-  account: t('비밀번호 변경, 로그아웃'), display: t('테마, 색, 바탕화면, 배경, 언어'), bookmarks: t('업무 공간, 자동 분류, 방문 기록, 가져오기와 내보내기'), apps: t('앱으로 설치, 브라우저 확장, 북마크 버튼'),
+  account: t('비밀번호 변경, 로그아웃'), display: t('테마, 색, 바탕화면, 배경, 언어'), bookmarks: t('업무 공간, 자동 분류, 방문 기록, 가져오기와 내보내기'), search: t('검색 색인과 태그 확인, 재색인'), apps: t('앱으로 설치, 브라우저 확장, 북마크 버튼'),
   stats: t('북마크 수, 카테고리, 추가한 달, 자주 찾는 곳'), about: t('버전, 사용 안내, 라이선스'),
   users: t('회원가입 허용, 사용자 추가와 중지'), ai: t('자동 분류에 쓸 AI 고르기'), trash: t('삭제한 북마크와 카테고리 되돌리기'), server: t('사이트 이름, 백업, 상태 자동 확인, 내부망 접속'),
 };
@@ -194,6 +195,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
           <InstallSettings />
           <ExtensionSettings />
         </div>
+        <SearchSettings v-else-if="section === 'search'" />
         <StatsSettings v-else-if="section === 'stats'" />
         <AboutSettings v-else-if="section === 'about'" />
         <AiSettings v-else-if="section === 'ai' && isAdmin" />

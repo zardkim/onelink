@@ -25,7 +25,7 @@ const tiles = computed((): [string, string, string?][] => {
 });
 const STATES: [string, string, LucideIcon, string][] = [
   ['ok', t('정상'), CircleCheck, 'text-muted'], ['limited', t('제한'), CircleHelp, 'text-muted'],
-  ['down', t('장애'), TriangleAlert, 'text-bad'], ['gone', t('없음'), CircleX, 'text-warn'],
+  ['down', t('장애'), TriangleAlert, 'caution-mark'], ['gone', t('없음'), CircleX, 'text-warn'],
   ['unknown', t('아직 모름'), CircleMinus, 'text-muted'], ['off', t('확인하지 않음'), EyeOff, 'text-muted'],
 ];
 const categories = computed(() => stats.value!.categories.map((c) => ({

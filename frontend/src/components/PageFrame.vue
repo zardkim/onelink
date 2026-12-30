@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowUpToLine, Plus, Settings } from '@lucide/vue';
+import { ArrowUpToLine, ChevronLeft, Plus, Settings } from '@lucide/vue';
 import type { Space } from '../api';
 import { categories, frequent, recent } from '../board';
 import { backdrop, dockAt, dockRoom, shape } from '../desk';
@@ -141,8 +141,12 @@ onBeforeUnmount(() => {
       <FolderWindow v-else-if="current !== null" :id="current" :key="current" />
       <DeskWindow v-if="paged" :win="wins.find((w) => w.key === 'page')" :title="page!.title" bare fixed :class="{ 'contents!': shape === 'low' }" @close="router.push('/')">
         <template #icon><component :is="page!.icon" class="size-[18px] flex-none" /></template>
+        <template v-if="wide && !settings" #back><RouterLink to="/settings" class="-ml-1 flex min-h-8 flex-none items-center rounded-md pr-2 pl-1 text-[15px] font-semibold text-accent hover:bg-line pointer-coarse:min-h-11" :aria-label="t('설정으로 돌아가기')"><ChevronLeft class="size-5" />{{ t('설정') }}</RouterLink></template>
         <template v-if="wide && !settings" #tools><ToolLinks /></template>
-        <div ref="pane" :class="{ 'min-h-0 flex-1 overflow-y-auto': wide }"><slot /></div>
+        <div ref="pane" :class="{ 'min-h-0 flex-1 overflow-y-auto': wide }">
+          <RouterLink v-if="!wide && !settings" to="/settings" class="relative z-1 -mb-6 ml-2.5 flex min-h-11 w-fit items-center gap-1 pr-3 text-base font-semibold text-accent" :aria-label="t('설정으로 돌아가기')"><ChevronLeft class="size-5" />{{ t('설정') }}</RouterLink>
+          <slot />
+        </div>
       </DeskWindow>
     </component>
 

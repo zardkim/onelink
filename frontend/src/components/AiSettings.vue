@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, List, Power, Sparkles, Trash2 } from '@lucide/vue';
+import { Check, List, Power, Sparkles, Trash2, TriangleAlert } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import { t } from '../i18n';
 import { api, type AiSettings } from '../api';
@@ -76,6 +76,7 @@ const forget = () => run(async () => show(await api<AiSettings>('DELETE', `/admi
   <div v-if="ai">
     <SettingsSection :title="t('AI 분류')" :text="t('규칙으로 정하지 못한 사이트를 AI가 분류합니다.')">
       <p class="font-medium">{{ ai.enabled ? t('사용 중: {name} ({model})', { name: active.name, model: active.model }) : t('AI 분류가 꺼져 있습니다.') }}</p>
+      <p class="flex gap-2.5 rounded-lg bg-soft px-3.5 py-3 font-medium"><TriangleAlert class="caution-mark mt-0.5 size-5 flex-none" />{{ t('AI의 분류는 정확하지 않을 수 있습니다. 북마크가 엉뚱한 카테고리에 들어가면 직접 옮겨 주세요.') }}</p>
       <p v-if="ai.enabled && ai.last_error" class="font-medium text-warn">{{ t('마지막 요청이 실패했습니다.') }} {{ ai.last_error }}</p>
       <div v-if="ai.enabled" class="flex flex-wrap gap-2">
         <RouterLink to="/organize" class="btn"><Sparkles />{{ t('지금 북마크 분류하기') }}</RouterLink>
