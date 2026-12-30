@@ -26,11 +26,14 @@ let timer = 0;
 let held = false;
 const HOLD = 500;
 
+/** 길게 누르기를 그만둔다. */
+export const letGo = () => clearTimeout(timer);
+
 /** 마우스 오른쪽 단추와, 휴대폰에서 길게 누르기로 메뉴를 연다. Shift를 누르면 브라우저 메뉴가 나온다. */
 export function holdMenu(label: string, items: () => MenuItem[], enabled = true) {
   if (!enabled || store.offline) return {};
   const open = (event: Event, at: Point) => openMenu(label, items(), event.currentTarget as HTMLElement, at);
-  const cancel = () => clearTimeout(timer);
+  const cancel = letGo;
   return {
     contextmenu(event: MouseEvent) {
       if (event.shiftKey) return;

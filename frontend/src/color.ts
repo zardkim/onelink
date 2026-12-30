@@ -10,6 +10,3 @@ export function contrast(a: string, b: string) {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi! + 0.05) / (lo! + 0.05);
 }
-
-/** 카테고리 색 위에 올릴 글자색. 흰색과 검은색 중 하나는 어떤 색에서도 4.5:1을 넘는다. */
-export const textOn = (hex: string) => (contrast('#ffffff', hex) >= 4.5 ? '#ffffff' : '#000000');

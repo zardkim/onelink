@@ -1,6 +1,7 @@
-import { computed, reactive } from 'vue';
+import { computed, reactive, watchEffect } from 'vue';
 import type { Me } from './api';
 import { prefs } from './board';
+import { store } from './store';
 
 const urls = import.meta.glob<string>('./wallpapers/*.svg', { eager: true, query: '?url', import: 'default' });
 /** 화면이 가진 배경. 이름은 설정에서 번역해 보여 준다. */
@@ -22,15 +23,16 @@ export function backdrop(me: Me | null): string {
 export const size = reactive({ width: innerWidth, height: innerHeight });
 addEventListener('resize', () => Object.assign(size, { width: innerWidth, height: innerHeight }));
 
-/** 넓은 화면(desk)은 메뉴 막대·창·Dock, 휴대폰(phone)은 배경과 Dock만 쓴다. 옆으로 눕힌 휴대폰처럼 낮은 화면(low)에는 자리가 없어 위쪽 막대만 둔다. */
+/** 바탕화면의 모양. 색(테마)과 따로 고른다. */
+export const desktops = [{ id: 'mac', name: '맥 (기본)' }, { id: 'windows', name: '윈도우 11' }] as const;
+export const desktop = computed(() => (store.me?.desktop === 'windows' ? 'windows' : 'mac'));
+watchEffect(() => (document.documentElement.dataset.desktop = desktop.value));
+
+/** 넓은 화면(desk)에는 폴더마다 창이 열린다. 휴대폰(phone)과 옆으로 눕힌 휴대폰처럼 낮은 화면(low)에는 폴더 하나가 화면에 꽉 차게 열린다. */
 export const shape = computed(() => (size.width < 768 ? 'phone' : size.height < 520 ? 'low' : 'desk'));
 
-/** 북마크 화면과 설정, 도구 화면이 함께 쓰는 창. --dock-room은 휴대폰에서 아래에 떠 있는 Dock의 자리다. */
-export const frame = computed(() => ({
-  low: '',
-  phone: `window mx-2 mt-2 mb-(--dock-room) min-h-[70dvh] ${prefs.dock ? '[--dock-room:calc(84px+env(safe-area-inset-bottom))]' : '[--dock-room:calc(52px+env(safe-area-inset-bottom))]'}`,
-  desk: `window mx-[clamp(16px,7vw-40px,140px)] mt-3 flex min-h-0 flex-1 flex-col ${prefs.dock ? 'mb-4' : 'mb-1'}`,
-}[shape.value]));
+/** 휴대폰에서 아래에 떠 있는 Dock의 자리 */
+export const dockRoom = computed(() => (shape.value !== 'phone' ? '' : prefs.dock ? '[--dock-room:calc(84px+env(safe-area-inset-bottom))]' : '[--dock-room:calc(52px+env(safe-area-inset-bottom))]'));
 
 /** Dock의 자리. 휴대폰에서는 화면 아래에 떠 있고, 화면보다 길면 안에서 좌우로 민다. */
-export const dockAt = computed(() => (shape.value === 'desk' ? 'mb-3 flex-none self-center' : 'fixed bottom-[calc(8px+env(safe-area-inset-bottom))] left-1/2 z-10 w-max max-w-[calc(100%-16px)] -translate-x-1/2'));
+export const dockAt = computed(() => (shape.value === 'desk' ? 'relative z-1 mb-3 flex-none self-center' : 'fixed bottom-[calc(8px+env(safe-area-inset-bottom))] left-1/2 z-10 w-max max-w-[calc(100%-16px)] -translate-x-1/2'));

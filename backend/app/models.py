@@ -28,6 +28,8 @@ class User(Base):
     track_visits: Mapped[bool] = mapped_column(default=True, server_default="1")
     # 0.23.0부터 쓰지 않는다. 열을 지우면 users 표를 다시 만들어야 해서 남겨 둔다.
     layout: Mapped[str] = mapped_column(String(8), default="basic", server_default="basic")
+    # 바탕화면과 창의 모양. mac 또는 windows
+    desktop: Mapped[str] = mapped_column(String(8), default="mac", server_default="mac")
     # 화면이 가진 그림의 이름, 또는 올린 사진을 뜻하는 photo
     wallpaper: Mapped[str] = mapped_column(String(32), default="hills", server_default="hills")
     photo: Mapped[str | None] = mapped_column(String(64))

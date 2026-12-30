@@ -16,12 +16,13 @@ import { holdMenu, type MenuItem } from '../menu';
 import PageFrame from '../components/PageFrame.vue';
 import PasswordDialog from '../components/PasswordDialog.vue';
 import TrashSettings from '../components/TrashSettings.vue';
+import DesktopPreview from '../components/DesktopPreview.vue';
 import ExtensionSettings from '../components/ExtensionSettings.vue';
 import SettingsSection from '../components/SettingsSection.vue';
 import StatsSettings from '../components/StatsSettings.vue';
 import SiteNameSettings from '../components/SiteNameSettings.vue';
 import TransferSettings from '../components/TransferSettings.vue';
-import { shape } from '../desk';
+import { desktops, shape } from '../desk';
 import { site } from '../site';
 import { logOut, notify, saveMe, store } from '../store';
 import { paint, resolve, themes } from '../themes';
@@ -46,7 +47,7 @@ const chosen = computed(() => String(route.params.section ?? ''));
 const section = computed(() => chosen.value || 'account');
 /** 메뉴에 마우스를 올리면 보이는 설명 */
 const TIPS: Record<string, string> = {
-  account: t('비밀번호 변경, 로그아웃'), display: t('테마, 카드 수, 배경, 언어'), bookmarks: t('업무 공간, 자동 분류, 방문 기록, 가져오기와 내보내기'), apps: t('앱으로 설치, 브라우저 확장, 북마크 버튼'),
+  account: t('비밀번호 변경, 로그아웃'), display: t('테마, 색, 바탕화면, 배경, 언어'), bookmarks: t('업무 공간, 자동 분류, 방문 기록, 가져오기와 내보내기'), apps: t('앱으로 설치, 브라우저 확장, 북마크 버튼'),
   stats: t('북마크 수, 카테고리, 추가한 달, 자주 찾는 곳'), about: t('버전, 사용 안내, 라이선스'),
   users: t('회원가입 허용, 사용자 추가와 중지'), ai: t('자동 분류에 쓸 AI 고르기'), trash: t('삭제한 북마크와 카테고리 되돌리기'), server: t('사이트 이름, 백업, 상태 자동 확인, 내부망 접속'),
 };
@@ -144,8 +145,15 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
           </SettingsSection>
         </div>
         <div v-else-if="section === 'display'">
-          <SettingsSection :title="t('테마')" :text="t('이 계정으로 로그인한 모든 기기에 적용됩니다.')">
-            <div role="group" :aria-label="t('테마')" class="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-3">
+          <SettingsSection :title="t('테마')" :text="t('바탕화면과 창의 모양입니다. 이 계정으로 로그인한 모든 기기에 적용됩니다.')">
+            <div role="group" :aria-label="t('테마')" class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
+              <button v-for="d in desktops" :key="d.id" type="button" :aria-pressed="store.me?.desktop === d.id" class="overflow-hidden rounded-xl bg-soft pb-2.5 font-semibold ring-line ring-1 aria-pressed:ring-2 aria-pressed:ring-accent" @click="saveMe({ desktop: d.id }).catch(notify)">
+                <DesktopPreview :kind="d.id" />{{ t(d.name) }}
+              </button>
+            </div>
+          </SettingsSection>
+          <SettingsSection :title="t('색')" :text="t('이 계정으로 로그인한 모든 기기에 적용됩니다.')">
+            <div role="group" :aria-label="t('색')" class="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-3">
               <button v-for="c in choices" :key="c.id" type="button" :aria-pressed="store.me?.theme === c.id" class="overflow-hidden rounded-xl bg-soft pb-2.5 font-semibold ring-line ring-1 aria-pressed:ring-2 aria-pressed:ring-accent" @click="saveMe({ theme: c.id }).catch(notify)">
                 <span aria-hidden="true" class="mb-2.5 flex h-[84px]">
                   <span v-for="look in c.looks" :key="look.id" class="flex-1" :style="{ background: paint(look.page), color: look.colors.ink }">

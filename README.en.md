@@ -6,11 +6,11 @@ A self-hosted bookmark page that runs in Docker on your NAS or Linux server. Kee
 
 ![OneLink board](assets/screenshots/board-en.png)
 
-![Card view](assets/screenshots/cards-en.png)
+![Windows 11 theme and card view](assets/screenshots/cards-en.png)
 
 ## Features
 
-- **Bookmarks at a glance:** see every category as icons, a list or cards, sorted the way you like. Frequent and recent sites, favorites, search, drag to move, and marks on sites that don't open. Choose your own wallpaper, and keep the sites you use most in the Dock. Page titles and icons are fetched automatically.
+- **Bookmarks like a desktop:** each category is a folder that opens in a window. View and sort every folder its own way, as icons, a list or cards. Windows remember their place and size. Search, drag to move, and see which sites don't open. Choose your own wallpaper, and keep the sites you use most in the Dock. Page titles and icons are fetched automatically.
 - **Add in one click:** save the page you are viewing with the Chrome and Edge extension or a bookmark button.
 - **Auto-categorize:** picks a category from your own bookmarks and built-in rules. AI is optional: Claude, ChatGPT, Gemini, or a local LLM. It can also categorize the bookmarks you already have.
 - **Bookmark cleanup:** finds sites that no longer open and duplicate bookmarks. Administrators can restore deleted items from the trash for 30 days.
@@ -20,7 +20,7 @@ A self-hosted bookmark page that runs in Docker on your NAS or Linux server. Kee
 - **Swipe on phones:** swipe a bookmark right to add it to favorites, or left to edit, check or move it.
 - **Installable app (PWA):** install it on phones and computers, and see your last list even when the server is unreachable.
 - **Your data:** automatic daily backups, plus import and export of browser bookmark HTML files.
-- Light, dark and neon themes, in English and Korean
+- Mac and Windows 11 themes, light, dark and neon colors, in English and Korean
 
 ## Installation
 

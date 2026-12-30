@@ -38,3 +38,9 @@ export const t = (text: string, values?: Record<string, string | number>) => fil
 
 export const number = (value: number, digits = 0) => value.toLocaleString(locale.value, { maximumFractionDigits: digits });
 export const formatDate = (iso: string, options: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString(locale.value, options);
+/** '3일 전'처럼 지금과의 차이로 적는다. */
+export function ago(iso: string): string {
+  const minutes = Math.min(-1, (Date.parse(iso) - Date.now()) / 60_000);
+  const [value, unit] = minutes > -60 ? [minutes, 'minute'] as const : minutes > -1440 ? [minutes / 60, 'hour'] as const : minutes > -43_200 ? [minutes / 1440, 'day'] as const : minutes > -525_600 ? [minutes / 43_200, 'month'] as const : [minutes / 525_600, 'year'] as const;
+  return new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(Math.trunc(value), unit);
+}

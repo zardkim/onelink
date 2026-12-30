@@ -2,7 +2,7 @@ import { ref } from 'vue';
 import { Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CircleCheck, CircleHelp, Copy, ExternalLink, Eye, EyeOff, FolderInput, History, Pencil, Smartphone, Star, StarOff, Trash2 } from '@lucide/vue';
 import { api, type Bookmark, type Category } from './api';
 import { openApp, openWeb } from './appLink';
-import { isHidden, prefs, visit } from './board';
+import { isHidden, visit } from './board';
 import { copy } from './copy';
 import { t } from './i18n';
 import { openMenu, type MenuItem } from './menu';
@@ -36,9 +36,8 @@ const ways = (b: Bookmark): MenuItem[] => [
   ...(b.app_url ? [{ label: t('앱으로 열기'), icon: Smartphone, run: () => goApp(b) }] : []),
   { label: t('웹으로 열기'), icon: ExternalLink, run: () => goWeb(b) },
 ];
-/** extra는 이동 항목 뒤에 붙는다. */
-export function bookmarkMenu(b: Bookmark, move?: (by: -1 | 1) => void, extra: MenuItem[] = []): MenuItem[] {
-  const icons = prefs.mode === 'icon';
+/** extra는 이동 항목 뒤에 붙는다. icons는 가로로도 늘어놓은 보기라 앞뒤로 옮긴다고 적는다. */
+export function bookmarkMenu(b: Bookmark, move?: (by: -1 | 1) => void, extra: MenuItem[] = [], icons = false): MenuItem[] {
   return [
     ...(touch && chosen(b) ? ways(b) : [{ label: t('새 탭에서 열기'), icon: ExternalLink, run: () => (visit(b.id), window.open(b.url, '_blank', 'noopener,noreferrer')) }]),
     { label: t('주소 복사'), icon: Copy, run: () => copy(b.url).then((ok) => (ok ? toast(t('주소를 복사했습니다.')) : toast(t('복사하지 못했습니다.'), 'bad'))) },

@@ -21,6 +21,14 @@ def files():
     return sorted(p.name for p in config.WALLPAPER_DIR.glob("*"))
 
 
+def test_desktop_style(admin):
+    assert admin.get(f"{V}/auth/me").json()["desktop"] == "mac"
+    assert admin.patch(f"{V}/me/settings", json={"desktop": "windows"}).json()["desktop"] == "windows"
+    assert admin.patch(f"{V}/me/settings", json={"desktop": "linux"}).status_code == 422
+    # 다른 설정을 바꿔도 그대로 남는다
+    assert admin.patch(f"{V}/me/settings", json={"wallpaper": "sea"}).json()["desktop"] == "windows"
+
+
 def test_builtin_wallpaper(admin):
     me = admin.get(f"{V}/auth/me").json()
     assert (me["wallpaper"], me["photo"]) == ("hills", None) and "layout" not in me

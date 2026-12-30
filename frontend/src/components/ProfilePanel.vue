@@ -8,7 +8,7 @@ import DropPanel from './DropPanel.vue';
 
 /** 언어는 그림으로 나타내기 어려워 그 언어의 글자를 아이콘으로 쓴다. */
 const choices = computed(() => [
-  { key: 'theme' as const, name: t('테마'), items: [{ id: 'system', name: t('시스템 설정'), icon: Monitor, mark: '' }, ...themes.map((x) => ({ id: x.id, name: t(x.name), icon: x.icon, mark: '' }))] },
+  { key: 'theme' as const, name: t('색'), items: [{ id: 'system', name: t('시스템 설정'), icon: Monitor, mark: '' }, ...themes.map((x) => ({ id: x.id, name: t(x.name), icon: x.icon, mark: '' }))] },
   { key: 'language' as const, name: t('언어'), items: [{ id: 'system', name: t('브라우저 설정'), icon: Globe, mark: '' }, ...languages.map((x) => ({ ...x, icon: null }))] },
 ]);
 const row = 'flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 text-left font-medium hover:bg-soft focus-visible:-outline-offset-2';

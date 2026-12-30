@@ -91,21 +91,21 @@ export const MODES: [Mode, string, Component][] = [['icon', '아이콘으로 보
 /** '열리지 않는 사이트'를 펼쳐 둔 카테고리. 새로 열면 다시 접힌다. */
 export const brokenOpen = reactive(new Set<number>());
 const KEY = 'onelink.board';
-function saved(): { mode?: string; dock?: boolean; columns?: number } {
+function saved(): { mode?: string; dock?: boolean; favorites?: boolean } {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? '{}');
   } catch {
     return {};
   }
 }
-export const COLUMNS = [1, 2, 3, 4, 5, 6];
 const before = saved();
 export const prefs = reactive({
+  /** 마지막에 고른 보기 방식. 처음 여는 창에 쓴다 */
   mode: (before.mode === 'list' || before.mode === 'card' ? before.mode : 'icon') as Mode,
   /** Dock을 보일지 */
   dock: before.dock !== false,
-  /** 카드로 볼 때 한 줄에 놓을 칸 수. 자리가 모자라면 줄어든다 */
-  columns: COLUMNS.includes(before.columns!) ? before.columns! : 3,
+  /** 바탕화면에 폴더와 함께 즐겨찾기한 사이트도 놓을지 */
+  favorites: before.favorites !== false,
 });
 watch(prefs, () => {
   try {
@@ -135,7 +135,7 @@ export function stopCheck() {
 }
 async function follow() {
   const now = checking.value;
-  if (!now) return;
+  if (!now || !store.me) return void (checking.value = null);
   try {
     const { waiting } = await api<{ waiting: number }>('GET', now.id ? `/status?category_id=${now.id}` : '/status');
     await loadBoard(0);

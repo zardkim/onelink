@@ -74,6 +74,7 @@ class Me(UserOut):
     work_enabled: bool
     auto_category: bool
     track_visits: bool
+    desktop: str
     wallpaper: str
     # 올린 사진의 해시. 없으면 null
     photo: str | None
@@ -85,6 +86,7 @@ class MySettings(In):
     work_enabled: bool | None = None
     auto_category: bool | None = None
     track_visits: bool | None = None
+    desktop: Literal["mac", "windows"] | None = None
     wallpaper: Annotated[str, Field(pattern=r"^[a-z0-9-]{1,32}$")] | None = None
 
 

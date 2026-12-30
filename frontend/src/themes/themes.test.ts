@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contrast, textOn } from '../color';
+import { contrast } from '../color';
 import type { Theme } from './types';
 
 const themes = Object.values(
@@ -17,8 +17,4 @@ describe.each(themes)('$id 테마', ({ id, bar, page, colors: c }) => {
   it.each(page)('바탕 %s 위의 글자가 읽힌다', (color) => {
     for (const fg of ['ink', 'muted', 'accent', 'bad', 'warn'] as const) expect(contrast(c[fg], color), fg).toBeGreaterThanOrEqual(4.5);
   });
-});
-
-it('카테고리 색 위의 글자가 읽힌다', () => {
-  for (const color of ['#2f6fde', '#6d4bd1', '#c2410c', '#ffd400', '#777777', '#000000', '#ffffff']) expect(contrast(textOn(color), color), color).toBeGreaterThanOrEqual(4.5);
 });

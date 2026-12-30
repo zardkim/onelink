@@ -59,7 +59,7 @@ export async function logOut() {
   await router.replace('/login');
 }
 
-export async function saveMe(changes: Partial<Pick<Me, 'theme' | 'language' | 'work_enabled' | 'auto_category' | 'track_visits' | 'wallpaper'>>) {
+export async function saveMe(changes: Partial<Pick<Me, 'theme' | 'language' | 'work_enabled' | 'auto_category' | 'track_visits' | 'desktop' | 'wallpaper'>>) {
   const me = await api<Me>('PATCH', '/me/settings', changes);
   store.me = me;
   applyTheme(me.theme);
