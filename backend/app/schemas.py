@@ -24,10 +24,24 @@ def _app_url(value: str) -> str:
 WEB_SCHEMES = {"http", "https", "ws", "wss", "ftp", "javascript", "vbscript", "data", "blob", "file", "filesystem", "about", "view-source"}
 UtcTime = Annotated[datetime, PlainSerializer(lambda t: t.isoformat(timespec="seconds") + "Z", return_type=str)]
 Space = Literal["personal", "work"]
+
+
+def tidy_tags(tags: list[str]) -> list[str]:
+    """앞의 #과 겹치는 것을 없앤다. 대소문자만 다르면 먼저 적은 것을 남긴다."""
+    seen: dict[str, str] = {}
+    for part in ",".join(tags).split(","):
+        if tag := " ".join(part.split()).lstrip("#").strip()[:30].strip():
+            seen.setdefault(tag.casefold(), tag)
+    return list(seen.values())[:20]
+
+
 OpenIn = Literal["ask", "app", "web"]
 Username = Annotated[str, StringConstraints(strip_whitespace=True), AfterValidator(_username)]
 Password = Annotated[str, Field(min_length=10, max_length=128)]
 Color = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
+# 비어 있으면 보통 폴더. 이름의 목록은 화면이 갖고 있다.
+FolderIcon = Annotated[str, Field(pattern=r"^([a-z0-9-]{0,32}|img:[0-9a-f]{64})$")]
+Tags = Annotated[list[Annotated[str, Field(max_length=100)]], Field(max_length=100), AfterValidator(tidy_tags)]
 CategoryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
 Url = Annotated[str, AfterValidator(urls.clean)]
@@ -127,11 +141,16 @@ class CategoryCreate(In):
 class CategoryUpdate(In):
     name: CategoryName | None = None
     color: Color | None = None
+    icon: FolderIcon | None = None
     space: Space | None = None
     is_collapsed: bool | None = None
     sort: Sort | None = None
     # 비워 두고 sort만 바꾸면 이름은 오름차순, 나머지는 내림차순
     descending: bool | None = None
+
+
+class IconLink(In):
+    url: Url
 
 
 class CategoryOrder(In):
@@ -160,6 +179,7 @@ class CategoryOut(Out):
     space: Space
     name: str
     color: str
+    icon: str
     is_collapsed: bool
     sort: Sort
     descending: bool
@@ -176,6 +196,7 @@ class BookmarkCreate(In):
     is_favorite: bool = False
     icon_url: str | None = None
     app_url: AppUrl = ""
+    tags: Tags = []
     open_in: OpenIn = "ask"
 
 
@@ -312,6 +333,7 @@ class BookmarkUpdate(In):
     check_enabled: bool | None = None
     limited_ok: bool | None = None
     app_url: AppUrl | None = None
+    tags: Tags | None = None
     open_in: OpenIn | None = None
 
 
@@ -340,6 +362,7 @@ class BookmarkOut(BaseModel):
     # 지금 시각으로 환산한 방문 점수
     visits: float
     app_url: str
+    tags: list[str]
     open_in: OpenIn
 
 

@@ -54,7 +54,7 @@ const tool = 'flex h-9 items-center gap-1.5 rounded-lg px-2.5 font-medium whites
 <template>
   <DeskWindow :win="win" :title="title" @close="close">
     <template #icon>
-      <FolderIcon v-if="category" :color="category.color" :width="24" />
+      <FolderIcon v-if="category" :color="category.color" :icon="category.icon" :width="24" />
       <component :is="id === 'favorites' ? Star : TriangleAlert" v-else class="size-[18px] flex-none" />
     </template>
     <template #note><p class="flex-none text-sm text-muted" :class="{ 'max-[419px]:hidden': true, 'max-md:hidden': desktop === 'windows' || sortName || checkingHere, hidden: wide && desktop === 'windows' }">{{ locked ? t('잠김') : status }}</p></template>
@@ -76,7 +76,7 @@ const tool = 'flex h-9 items-center gap-1.5 rounded-lg px-2.5 font-medium whites
 
     <div class="@container min-h-0 flex-1 overflow-y-auto bg-bg p-3 md:p-4">
       <div v-if="locked" class="flex min-h-full flex-col items-center justify-center gap-4 py-6 text-center">
-        <FolderIcon :color="category!.color" :width="86" locked />
+        <FolderIcon :color="category!.color" :icon="category!.icon" :width="86" locked />
         <p class="max-w-sm text-base">{{ category!.has_pin ? t('잠긴 카테고리입니다. 비밀번호를 넣으면 북마크가 보입니다.') : t('숫자 6자리 비밀번호를 정하면 북마크를 담을 수 있습니다.') }}</p>
         <button v-if="!store.offline" type="button" class="btn btn-main" @click="askPin(category!)"><LockOpen />{{ unlockName(category!) }}</button>
       </div>

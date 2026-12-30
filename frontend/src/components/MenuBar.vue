@@ -38,7 +38,7 @@ const opened = (event: MouseEvent, name: string, items: MenuItem[]) => {
 };
 const tasks = computed(() => props.wins.map((win) => {
   const c = categories.value.find((x) => x.id === win.key);
-  return { win, color: c?.color, ...(win.key === 'page' ? props.page! : { title: c?.name ?? (win.key === 'favorites' ? t('즐겨찾기') : t('열리지 않는 사이트')), icon: win.key === 'favorites' ? Star : TriangleAlert }) };
+  return { win, color: c?.color, folder: c?.icon, ...(win.key === 'page' ? props.page! : { title: c?.name ?? (win.key === 'favorites' ? t('즐겨찾기') : t('열리지 않는 사이트')), icon: win.key === 'favorites' ? Star : TriangleAlert }) };
 }));
 const press = (win: Win) => (win === top.value && win.key !== 'page' ? (win.min = true) : raise(win));
 /** 창을 많이 열어 단추가 넘치면 지금 쓰는 창의 단추가 보이게 민다. */
@@ -66,8 +66,8 @@ onBeforeUnmount(() => clearTimeout(timer));
       <button type="button" class="entry" :aria-label="t('즐겨찾기')" @click="openFolder(router, 'favorites')"><Star class="size-[18px]" /><span v-if="mac" class="max-xl:hidden">{{ t('즐겨찾기') }}</span></button>
       <button v-for="d in drops" :key="d.name" type="button" class="entry" aria-haspopup="menu" :aria-label="t(d.name)" :aria-expanded="menu?.label === t(d.name)" @click="opened($event, t(d.name), d.items())"><component :is="d.icon" class="size-[18px]" :class="{ 'xl:hidden': mac }" /><span v-if="mac" class="max-xl:hidden">{{ t(d.name) }}</span></button>
       <nav v-if="!mac" ref="strip" :aria-label="t('열린 창')" class="tasks ml-1 flex min-w-0 flex-1 gap-0.5">
-        <button v-for="{ win, title, color, icon } in tasks" :key="win.key" type="button" class="entry task" :class="{ on: win === top }" :aria-label="title" :aria-current="win === top ? 'true' : undefined" @click="press(win)">
-          <FolderIcon v-if="color" :color="color" :width="24" /><component :is="icon" v-else class="size-[18px] flex-none" /><span class="word truncate">{{ title }}</span>
+        <button v-for="{ win, title, color, folder, icon } in tasks" :key="win.key" type="button" class="entry task" :class="{ on: win === top }" :aria-label="title" :aria-current="win === top ? 'true' : undefined" @click="press(win)">
+          <FolderIcon v-if="color" :color="color" :icon="folder" :width="24" /><component :is="icon" v-else class="size-[18px] flex-none" /><span class="word truncate">{{ title }}</span>
         </button>
       </nav>
     </div>

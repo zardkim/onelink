@@ -6,15 +6,15 @@ from datetime import datetime, timedelta
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from . import config
+from . import config, folder_icon
 from .db import utcnow
 from .models import Bookmark, Category, Favicon, Trash
 
 KEEP = timedelta(days=30)
 BOOKMARK = ("title", "title_auto", "url", "normalized_url", "favicon_id", "icon_hint", "check_enabled", "limited_ok",
-            "is_favorite", "position", "visit_score", "app_url", "open_in")
+            "is_favorite", "tags", "position", "visit_score", "app_url", "open_in")
 TIMES = ("created_at", "last_visited_at", "site_checked_at")
-CATEGORY = ("id", "space", "name", "color", "position", "is_collapsed", "sort", "descending")
+CATEGORY = ("id", "space", "name", "color", "icon", "position", "is_collapsed", "sort", "descending")
 
 
 def _pack(b: Bookmark) -> dict:
@@ -53,7 +53,9 @@ def _home(db: Session, item: Trash, saved: dict) -> Category:
                 item.user_id, saved["space"], saved["color"], False) else None
         if found:
             return found
-    category = Category(user_id=item.user_id, **{k: saved[k] for k in CATEGORY if k != "id"})
+    category = Category(user_id=item.user_id, **{k: saved[k] for k in CATEGORY if k != "id" and k in saved})
+    if category.icon and not folder_icon.exists(db, item.user_id, category.icon):
+        category.icon = ""
     db.add(category)
     db.flush()
     return category

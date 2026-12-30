@@ -7,11 +7,12 @@ export interface AuthConfig { needs_setup: boolean; signup_enabled: boolean; sit
 export interface ServerSettings { signup_enabled: boolean; allow_lan: boolean; check_hours: 0 | 1 | 6 | 24; site_name: string }
 export type State = 'ok' | 'limited' | 'gone' | 'down' | 'unknown';
 export type Sort = 'manual' | 'name' | 'newest' | 'visits';
-export interface Category { id: number; space: Space; name: string; color: string; is_collapsed: boolean; sort: Sort; descending: boolean; /** 계정마다 하나씩 있는, 숫자 6자리를 넣어야 보이는 카테고리 */ hidden: boolean; has_pin: boolean; /** 이 화면에서 열어 두었는지 */ open: boolean }
+export interface Category { id: number; space: Space; name: string; color: string; /** 비어 있으면 보통 폴더, 이름이면 folderIcons.ts의 그림, img:해시면 올린 그림 */ icon: string; is_collapsed: boolean; sort: Sort; descending: boolean; /** 계정마다 하나씩 있는, 숫자 6자리를 넣어야 보이는 카테고리 */ hidden: boolean; has_pin: boolean; /** 이 화면에서 열어 두었는지 */ open: boolean }
 export interface Bookmark {
   id: number; category_id: number; title: string; url: string; icon: string | null; is_favorite: boolean; pending: boolean;
   check_enabled: boolean; state: State; reason: string; retrying: boolean; confirmed: boolean; checked_at: string | null;
   last_visited_at: string | null; visits: number;
+  tags: string[];
   /** 휴대폰 앱을 여는 주소. 없으면 빈 글 */ app_url: string; /** 휴대폰에서 누르면 고르기, 앱, 웹 */ open_in: 'ask' | 'app' | 'web';
 }
 export interface Board { categories: Category[]; bookmarks: Bookmark[] }

@@ -98,6 +98,7 @@ def merge(body: schemas.Merge, user: CurrentUser, db: DB):
     for b in rows.values():
         keep.is_favorite = keep.is_favorite or b.is_favorite
         keep.favicon_id = keep.favicon_id or b.favicon_id
+        keep.tags = ",".join(schemas.tidy_tags([keep.tags, b.tags]))
         visits.join(keep, b, now)
         trash.drop_bookmark(db, b)
     db.commit()

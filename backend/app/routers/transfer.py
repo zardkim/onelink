@@ -91,7 +91,7 @@ def import_bookmarks(data: Annotated[bytes, Body(media_type="text/html")], user:
             positions[category.id] = _next(db, Bookmark.position, Bookmark.category_id == category.id)
         row = Bookmark(
             user_id=user.id, category_id=category.id, url=url, normalized_url=key,
-            title=link.title or _host_title(url), title_auto=not link.title, is_favorite=link.favorite,
+            title=link.title or _host_title(url), title_auto=not link.title, is_favorite=link.favorite, tags=",".join(schemas.tidy_tags([link.tags])),
             favicon_id=icon_ids.get(png), position=positions[category.id],
             # 파일에 아이콘이 들어 있으면 사이트에 다시 접속할 필요가 없다.
             site_checked_at=utcnow() if png and link.title else None, created_at=min(link.added or utcnow(), utcnow()),
@@ -154,7 +154,7 @@ def export(user: CurrentUser, db: DB):
         )
         name = f"{i18n.t('업무')} / {category.name}" if category.space == "work" else category.name
         folders.append((name, [
-            transfer.Link(name, b.url, b.title, icon(digest) if digest else "", b.created_at, b.is_favorite)
+            transfer.Link(name, b.url, b.title, icon(digest) if digest else "", b.created_at, b.is_favorite, b.tags)
             for b, digest in rows
         ]))
     return Response(transfer.render(folders), media_type="text/html; charset=utf-8", headers={

@@ -96,7 +96,7 @@ const hint = (b: Bookmark) => [b.title, hostOf(b.url)].join('\n');
         type="button" class="item" :class="{ open: isOpen(c), over: over === c.id }" :data-folder="c.id" :data-tip="tip(c)" :aria-label="[c.name, isShut(c) ? t('잠김') : t('{count}개', { count: rowsOf(c).length }), badOf(c) && t('열리지 않음 {count}개', { count: badOf(c) })].filter(Boolean).join(', ')"
         @click="openFolder(router, c.id)" @dragover="takes(c) && ($event.preventDefault(), (over = c.id))" @dragleave="over = 0" @drop.prevent="drop(c)"
       >
-        <span class="pic"><FolderIcon :color="c.color" :width="wide ? 76 : 66" :locked="isShut(c)" :rows="c.hidden ? [] : rowsOf(c)" /><span v-if="badOf(c)" class="bad">{{ badOf(c) }}</span></span>
+        <span class="pic"><FolderIcon :color="c.color" :icon="c.icon" :width="wide ? 76 : 66" :locked="isShut(c)" :rows="c.hidden ? [] : rowsOf(c)" /><span v-if="badOf(c)" class="bad">{{ badOf(c) }}</span></span>
         <span class="name">{{ c.name }}</span>
       </button>
     </li>

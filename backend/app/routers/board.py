@@ -1,14 +1,16 @@
 from concurrent.futures import wait
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Cookie, HTTPException, Request, Response
+from fastapi import APIRouter, Body, Cookie, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select, update
 
-from .. import config, favicons, hidden, i18n, schemas, status, trash, visits
-from ..auth import DB, CurrentUser, WebOrExtensionUser, check_all_limit, check_category_limit, check_limit, check_password, current_user, hash_password, login_limit, matches, pin_limit
+from .. import config, favicons, folder_icon, hidden, i18n, schemas, status, trash, visits
+from ..auth import DB, CurrentUser, WebOrExtensionUser, check_all_limit, check_category_limit, check_limit, check_password, current_user, hash_password, icon_limit, login_limit, matches, pin_limit
 from ..db import SessionLocal, utcnow
-from ..models import Bookmark, Category, Favicon, SiteCheck, User
+from ..models import Bookmark, Category, Favicon, IconImage, SiteCheck, User
+from ..safe_http import FetchError, fetch
+from ..settings import get_bool
 from ..urls import InvalidUrl, clean, normalize, variants
 
 router = APIRouter()
@@ -84,6 +86,7 @@ def _out(b: Bookmark, digest: str | None, check: SiteCheck | None) -> schemas.Bo
         check_enabled=b.check_enabled, state=state, confirmed=confirmed,
         reason=i18n.t(check.reason) if check and not confirmed else "", retrying=bool(check and check.fail_count == 1), checked_at=check.checked_at if check else None,
         last_visited_at=b.last_visited_at, visits=round(visits.score(b, utcnow()), 4), app_url=b.app_url, open_in=b.open_in,
+        tags=b.tags.split(",") if b.tags else [],
     )
 
 
@@ -154,6 +157,8 @@ def update_category(category_id: int, body: schemas.CategoryUpdate, user: Curren
     row = _category(db, user, category_id)
     if row.hidden and body.space not in (None, row.space):
         raise HTTPException(409, "히든 카테고리는 개인 공간에만 둘 수 있습니다.")
+    if body.icon and not folder_icon.exists(db, user.id, body.icon):
+        raise HTTPException(404, "아이콘이 없습니다.")
     values = body.model_dump(exclude_none=True)
     if body.sort:
         values["descending"] = _falling(body)
@@ -234,7 +239,7 @@ def add_bookmark(body: schemas.BookmarkCreate, user: WebOrExtensionUser, db: DB)
     row = Bookmark(
         user_id=user.id, category_id=category.id, url=body.url, normalized_url=normalize(body.url),
         title=body.title or _host_title(body.url), title_auto=not body.title, is_favorite=body.is_favorite,
-        icon_hint=_icon_hint(body.icon_url), app_url=body.app_url, open_in=body.open_in,
+        icon_hint=_icon_hint(body.icon_url), app_url=body.app_url, open_in=body.open_in, tags=",".join(body.tags),
         position=_next(db, Bookmark.position, Bookmark.category_id == category.id),
     )
     db.add(row)
@@ -307,6 +312,8 @@ def update_bookmark(bookmark_id: int, body: schemas.BookmarkUpdate, user: Curren
         row.limited_ok = body.limited_ok
     if body.app_url is not None:
         row.app_url = body.app_url
+    if body.tags is not None:
+        row.tags = ",".join(body.tags)
     if body.open_in is not None:
         row.open_in = body.open_in
     changed = body.url is not None and body.url != row.url
@@ -393,6 +400,49 @@ def check_category(category_id: int, user: CurrentUser, db: DB):
     check_category_limit.hit(str(user.id))
     status.request(db, user, category.id)
     return {"waiting": status.waiting(db, user, category.id)}
+
+
+def _keep_icon(db, user: User, body: bytes) -> dict[str, str]:
+    try:
+        png = folder_icon.to_png(body)
+    except ValueError:
+        raise HTTPException(422, "이미지를 읽지 못했습니다. PNG, JPG, WebP, GIF, ICO 파일을 골라 주세요.") from None
+    icon = folder_icon.save(db, user.id, png)
+    db.commit()
+    return {"icon": icon}
+
+
+# 카테고리에는 PATCH로 저장할 때 붙는다.
+@router.post("/icons", status_code=201)
+def upload_icon(data: Annotated[bytes, Body(media_type="image/*")], user: CurrentUser, db: DB):
+    icon_limit.hit(str(user.id))
+    return _keep_icon(db, user, data)
+
+
+@router.post("/icons/link", status_code=201)
+def link_icon(body: schemas.IconLink, user: CurrentUser, db: DB):
+    """주소의 그림을 한 번 받아 둔다. 그 사이트가 없어져도 아이콘은 남는다."""
+    icon_limit.hit(str(user.id))
+    allow_lan = get_bool(db, "allow_lan")
+    db.commit()  # 받는 동안 연결을 붙잡지 않는다
+    try:
+        got = fetch(body.url, allow_lan=allow_lan, limit=folder_icon.LINK_LIMIT, accept="image/*", seconds=10)
+    except FetchError:
+        got = None
+    if not got or got.status != 200:
+        raise HTTPException(422, "이 주소에서 이미지를 가져오지 못했습니다. 주소를 확인하거나 파일로 올려 주세요.")
+    if "html" in got.content_type.lower():
+        raise HTTPException(422, "웹 페이지의 주소입니다. 이미지를 마우스 오른쪽 단추로 눌러 이미지 주소를 복사해 주세요.")
+    return _keep_icon(db, user, got.body)
+
+
+# 오프라인에서도 보이도록 화면이 따로 저장하는 /favicons/ 아래에 둔다.
+@router.get("/favicons/custom/{digest}.png")
+def custom_icon(digest: str, user: CurrentUser, db: DB):
+    row = db.get(IconImage, (user.id, digest))
+    if not row:
+        raise HTTPException(404, "아이콘이 없습니다.")
+    return Response(row.png, media_type="image/png", headers={"Cache-Control": "private, max-age=31536000, immutable"})
 
 
 @router.get("/favicons/{digest}.png")

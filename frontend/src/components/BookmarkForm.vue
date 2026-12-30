@@ -11,6 +11,7 @@ import { touch } from '../sortable';
 import AppPicker from './AppPicker.vue';
 import CategorySelect from './CategorySelect.vue';
 import ColorPicker, { suggestColor } from './ColorPicker.vue';
+import TagInput from './TagInput.vue';
 
 const props = defineProps<{ bookmark?: Bookmark; initial?: { url: string; title: string }; /** 처음에 골라 둘 카테고리 */ into?: Category }>();
 const emit = defineEmits<{ cancel: []; saved: [] }>();
@@ -22,6 +23,8 @@ const categories = computed(() => store.board!.categories.filter((c) => c.space 
 const url = ref(props.bookmark?.url ?? props.initial?.url ?? '');
 const title = ref(props.bookmark?.title ?? props.initial?.title.slice(0, 300) ?? '');
 const favorite = ref(props.bookmark?.is_favorite ?? false);
+const tags = ref<string[]>([...(props.bookmark?.tags ?? [])]);
+const tagBox = ref<InstanceType<typeof TagInput> | null>(null);
 const last = Number(sessionStorage.getItem(`onelink.category.${store.space}`));
 const category = ref(
   props.bookmark?.category_id ?? props.into?.id ?? (categories.value.find((c) => c.id === last) ?? categories.value.find((c) => !c.hidden))?.id ?? NEW,
@@ -133,6 +136,7 @@ onBeforeUnmount(() => {
 async function save(moving?: Found) {
   if (busy.value) return;
   busy.value = true;
+  tagBox.value?.add();
   try {
     if (thinking.value && !picked.value) await thinking.value;
     if (category.value === NEW) {
@@ -142,12 +146,12 @@ async function save(moving?: Found) {
       store.board!.categories.push(made);
       category.value = made.id;
     }
-    const body = { url: url.value, title: title.value, category_id: category.value, is_favorite: favorite.value, app_url: app.value.trim(), open_in: opens.value };
+    const body = { url: url.value, title: title.value, category_id: category.value, is_favorite: favorite.value, app_url: app.value.trim(), open_in: opens.value, tags: tags.value };
     if (moving) await api('PATCH', `/bookmarks/${moving.id}`, { category_id: category.value });
     else if (props.bookmark) {
       // 바꾼 것만 보낸다. 바꾼 것이 없으면 서버에 묻지 않고 닫는다.
       const before = props.bookmark;
-      const changes = Object.entries(body).filter(([key, value]) => before[key as keyof Bookmark] !== value);
+      const changes = Object.entries(body).filter(([key, value]) => String(before[key as keyof Bookmark]) !== String(value));
       if (changes.length) await api('PATCH', `/bookmarks/${before.id}`, Object.fromEntries(changes));
     }
     else await api('POST', '/bookmarks', body);
@@ -185,6 +189,7 @@ async function save(moving?: Found) {
       </template>
       <p v-if="auto && (thinking || source) && !picked" role="status" class="hint">{{ thinking ? t('어울리는 카테고리를 찾고 있습니다.') : SOURCES[source!] }}</p>
     </div>
+    <div class="field gap-2"><label :for="`${field}-tags`">{{ t('태그') }}</label><TagInput :id="`${field}-tags`" ref="tagBox" v-model="tags" /></div>
     <label v-if="!secret" class="flex min-h-11 items-center gap-3"><input v-model="favorite" type="checkbox" class="check" />{{ t('즐겨찾기에도 표시') }}</label>
     <details :open="appOpen" class="group rounded-xl border border-line" @toggle="shown = ($event.target as HTMLDetailsElement).open">
       <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-3.5 font-medium [&::-webkit-details-marker]:hidden"><Smartphone class="size-[18px] text-muted" />{{ t('휴대폰에서 열기') }}<span v-if="!shown && (current || known)" class="ml-auto truncate text-sm font-normal text-muted">{{ current ? appName(current) : t('{app} 앱 있음', { app: appName(known!) }) }}</span><ChevronDown class="size-4 flex-none text-muted group-open:rotate-180" :class="!shown && (current || known) ? '' : 'ml-auto'" /></summary>

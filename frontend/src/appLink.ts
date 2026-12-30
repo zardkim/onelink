@@ -5,7 +5,7 @@ import { found } from './hangul';
 export const appName = (app: PhoneApp) => (locale.value === 'ko' ? app.ko : app.en);
 const plain = (text: string) => text.toLowerCase().replace(/\s+/g, '');
 
-function siteApp(to: URL): PhoneApp | undefined {
+export function siteApp(to: URL): PhoneApp | undefined {
   const host = to.hostname.replace(/^(www|m|mobile)\./, '');
   let best = 0;
   let app: PhoneApp | undefined;
@@ -21,7 +21,7 @@ function siteApp(to: URL): PhoneApp | undefined {
   return app;
 }
 
-function parse(url: string): URL | null {
+export function parse(url: string): URL | null {
   try {
     return new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
   } catch {

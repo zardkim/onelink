@@ -14,13 +14,13 @@ from .favicons import BAD_IMAGE
 LONGEST = 2560
 # 1억 화소 사진까지 받되, 큰 사진 여러 장을 한꺼번에 펼쳐 메모리가 모자라지 않게 한 장씩 처리한다.
 MAX_PIXELS = 100_000_000
-_one = threading.Lock()
+one_at_a_time = threading.Lock()
 
 
 def to_jpeg(body: bytes) -> bytes:
     """읽을 수 없는 파일이면 ValueError."""
     try:
-        with _one, warnings.catch_warnings():
+        with one_at_a_time, warnings.catch_warnings():
             warnings.simplefilter("ignore", Image.DecompressionBombWarning)
             with Image.open(io.BytesIO(body), formats=["JPEG", "PNG", "WEBP"]) as image:
                 if image.width * image.height > MAX_PIXELS:

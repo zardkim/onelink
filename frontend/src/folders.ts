@@ -1,17 +1,18 @@
 import { computed, ref } from 'vue';
 import type { Router } from 'vue-router';
-import { Activity, ArrowDownWideNarrow, ArrowLeft, ArrowRight, ArrowUpNarrowWide, FolderOpen, GripVertical, Image, KeyRound, LayoutGrid, Lock, LockOpen, PanelBottomClose, PanelBottomOpen, Pencil, Plus, Star, StarOff, Trash2 } from '@lucide/vue';
+import { Activity, ArrowDownWideNarrow, ArrowLeft, ArrowRight, ArrowUpNarrowWide, FolderOpen, GripVertical, Image, KeyRound, LayoutGrid, ListOrdered, Lock, LockOpen, PanelBottomClose, PanelBottomOpen, Palette, Pencil, Plus, RotateCcw, Star, StarOff, Trash2 } from '@lucide/vue';
 import type { Category } from './api';
-import { bookmarks, categories, isBroken, orderCategories, prefs, setSort, sortOf, SORTS, startCheck } from './board';
+import { bookmarks, byCategory, categories, isBroken, orderCategories, prefs, setSort, sortOf, SORTS, startCheck } from './board';
 import { shape } from './desk';
-import { t } from './i18n';
+import { locale, t } from './i18n';
 import { askPin, isShut, shut } from './locks';
 import type { MenuItem } from './menu';
 import { shift } from './ordering';
+import { sortFolders, type FolderSort } from './sorting';
 import { dialog } from './siteMenu';
 import { store } from './store';
 import { toast } from './toast';
-import { isPlaced, openWindow, tidyIcons, type Key } from './windows';
+import { isPlaced, openWindow, placed, tidyIcons, type Key } from './windows';
 
 export const broken = computed(() => bookmarks.value.filter(isBroken));
 /** 휴대폰에서 '순서 편집'을 켠 상태 */
@@ -40,6 +41,33 @@ export const sorts = (c?: Category): MenuItem[] => {
   const now = c ? [c] : categories.value;
   return SORTS.map((s) => ({ label: t(s[2]), icon: s[0] === 'manual' ? GripVertical : s[1] ? ArrowDownWideNarrow : ArrowUpNarrowWide, checked: now.every((x) => sortOf(x) === s), tip: t(s[4]), run: () => setSort(s[0], s[1], c) }));
 };
+/** 폴더를 정렬하기 전의 순서와 자리. 한 번은 되돌릴 수 있다. */
+const undo = ref<{ space: string; ids: number[]; placed: typeof placed.value } | null>(null);
+const FOLDER_SORTS: [FolderSort, boolean, string][] = [
+  ['name', false, '이름 오름차순'], ['name', true, '이름 내림차순'], ['added', false, '추가일 오름차순'], ['added', true, '추가일 내림차순'], ['count', true, '북마크가 많은 순서'],
+];
+/** 바탕화면의 폴더 자체를 줄 세운다. 끌어서 놓은 자리도 지워 새 순서가 바로 보인다. */
+const folderSorts = (): MenuItem[] => [
+  ...FOLDER_SORTS.map(([by, down, name]) => ({
+    label: t(name), icon: down ? ArrowDownWideNarrow : ArrowUpNarrowWide,
+    run: () => {
+      undo.value = { space: store.space, ids: categories.value.map((c) => c.id), placed: placed.value };
+      orderCategories(sortFolders(categories.value, by, down, (c) => (isShut(c) ? 0 : byCategory.value.get(c.id)?.length ?? 0), locale.value));
+      tidyIcons();
+      toast(t('폴더를 정렬했습니다.'));
+    },
+  })),
+  ...(undo.value?.space === store.space ? [{
+    label: t('정렬하기 전으로 되돌리기'), icon: RotateCcw,
+    run: () => {
+      const before = undo.value!;
+      const now = categories.value.map((c) => c.id);
+      undo.value = null;
+      orderCategories([...before.ids.filter((id) => now.includes(id)), ...now.filter((id) => !before.ids.includes(id))]);
+      placed.value = before.placed;
+    },
+  }] : []),
+];
 export const unlockName = (c: Category) => (c.has_pin ? t('비밀번호 넣고 열기') : t('비밀번호 정하기'));
 
 /** 폴더의 메뉴. router를 주면 바탕화면에서 연 것이라 '열기'가 맨 앞에 나온다. */
@@ -60,6 +88,7 @@ export function categoryMenu(c: Category, router?: Router): MenuItem[] {
     ...(c.hidden ? [] : [{ label: t('이 카테고리 점검'), icon: Activity, run: () => startCheck(c.id) }]),
     { label: t('정렬'), icon: ArrowDownWideNarrow, more: () => sorts(c) },
     { label: t('수정'), icon: Pencil, run: () => (dialog.value = { kind: 'category', category: c }) },
+    { label: t('아이콘 바꾸기'), icon: Palette, run: () => (dialog.value = { kind: 'icon', category: c }) },
     ...moves,
     ...(c.hidden ? [ // 계정마다 하나씩 주어지는 것이라 지울 수 없다
       { label: t('다시 잠그기'), icon: Lock, run: () => shut(c.id) },
@@ -70,7 +99,10 @@ export function categoryMenu(c: Category, router?: Router): MenuItem[] {
 
 /** 보기 메뉴. 바탕화면의 빈 곳을 오른쪽 단추로 누르거나 길게 눌러도 나온다. */
 export const lookMenu = (router: Router) => (): MenuItem[] => [
-  ...(store.offline ? [] : [{ label: t('모든 카테고리 정렬'), icon: ArrowDownWideNarrow, more: () => sorts() }]),
+  ...(store.offline ? [] : [
+    { label: t('폴더 정렬'), icon: ArrowDownWideNarrow, more: folderSorts },
+    { label: t('모든 폴더 안의 북마크 정렬'), icon: ListOrdered, more: () => sorts() },
+  ]),
   ...(shape.value === 'desk' && isPlaced.value ? [{ label: t('아이콘 가지런히 놓기'), icon: LayoutGrid, tip: t('끌어서 놓은 자리를 지우고 처음처럼 줄을 맞춥니다.'), run: tidyIcons }] : []),
   { label: prefs.favorites ? t('바탕화면에서 즐겨찾기 빼기') : t('바탕화면에 즐겨찾기 놓기'), icon: prefs.favorites ? StarOff : Star, run: () => (prefs.favorites = !prefs.favorites) },
   ...(shape.value === 'low' ? [] : [{ label: prefs.dock ? t('Dock 숨기기') : t('Dock 보이기'), icon: prefs.dock ? PanelBottomClose : PanelBottomOpen, run: () => (prefs.dock = !prefs.dock) }]),

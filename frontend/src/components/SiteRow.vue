@@ -19,14 +19,14 @@ const props = defineProps<{ bookmark: Bookmark; mode: 'icon' | 'list' | 'card'; 
 const host = () => hostOf(props.bookmark.url).replace(/^www\./, '');
 const hint = () => {
   const b = props.bookmark;
-  return [b.title, host(), STATES[b.state] && `${t(STATES[b.state]!.label)}: ${b.reason}`].filter(Boolean).join('\n');
+  return [b.title, host(), b.tags?.map((tag) => `#${tag}`).join(' '), STATES[b.state] && `${t(STATES[b.state]!.label)}: ${b.reason}`].filter(Boolean).join('\n');
 };
 
 /** 카드 아래에 적는 상태와 마지막 방문 */
 const note = computed(() => {
   const b = props.bookmark;
   const state = b.state === 'ok' ? t('정상') : STATES[b.state] ? t(STATES[b.state]!.label) : '';
-  return [props.name, state, store.me?.track_visits && b.last_visited_at && t('방문: {when}', { when: ago(b.last_visited_at) })].filter(Boolean).join(' · ') || t('아직 확인하지 않음');
+  return [props.name, b.tags?.map((tag) => `#${tag}`).join(' '), state, store.me?.track_visits && b.last_visited_at && t('방문: {when}', { when: ago(b.last_visited_at) })].filter(Boolean).join(' · ') || t('아직 확인하지 않음');
 });
 
 /** 휴대폰에서는 오른쪽으로 밀면 즐겨찾기, 왼쪽으로 밀면 자주 쓰는 동작이 아이콘으로 나오고, 길게 누르면 나머지가 나온다. */

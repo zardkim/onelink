@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, LargeBinary, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base, utcnow
@@ -80,6 +80,8 @@ class Category(Base):
     space: Mapped[str] = mapped_column(String(8), default="personal")
     name: Mapped[str] = mapped_column(String(60))
     color: Mapped[str] = mapped_column(String(7))
+    # 비어 있으면 보통 폴더, 이름이면 화면이 가진 그림, img:해시면 IconImage
+    icon: Mapped[str] = mapped_column(String(80), default="", server_default="")
     position: Mapped[int] = mapped_column(default=0)
     is_collapsed: Mapped[bool] = mapped_column(default=False)
     # manual이면 position 순서. 나머지는 화면이 정렬한다.
@@ -93,6 +95,17 @@ class Category(Base):
     @property
     def has_pin(self) -> bool:
         return self.pin_hash is not None
+
+
+class IconImage(Base):
+    """사용자가 폴더에 쓰려고 올린 그림. 다시 받아 올 곳이 없으므로 백업에 들어가도록 DB에 둔다."""
+
+    __tablename__ = "icon_images"
+
+    user_id: Mapped[int] = mapped_column(_owner(), primary_key=True)
+    digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    png: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
 class Favicon(Base):
@@ -130,6 +143,8 @@ class Bookmark(Base):
     app_url: Mapped[str] = mapped_column(Text, default="", server_default="")
     # 휴대폰에서 누르면: ask 고르기, app 앱, web 웹
     open_in: Mapped[str] = mapped_column(String(8), default="ask", server_default="ask")
+    # 쉼표로 이은 태그. 태그에는 쉼표가 없다.
+    tags: Mapped[str] = mapped_column(Text, default="", server_default="")
     is_favorite: Mapped[bool] = mapped_column(default=False)
     position: Mapped[int] = mapped_column(default=0)
     # 마지막 방문 시각과, 그때의 방문 점수. 하나하나의 방문 이력은 남기지 않는다.

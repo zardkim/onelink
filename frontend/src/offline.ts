@@ -1,4 +1,5 @@
 import type { Board, Me } from './api';
+import { imageUrl } from './folderIcons';
 
 /** 서버에 연결되지 않을 때 보여 줄 마지막 목록. 서비스 워커(sw.js)가 같은 이름의 캐시에서 아이콘을 읽는다. */
 export interface Saved { me: Me; board: Board; at: string }
@@ -17,7 +18,7 @@ export function remember(me: Me, board: Board, at: string) {
   const mine = ++turn;
   // 화면이 board를 먼저 고칠 수 있으므로 받은 그대로를 지금 글자로 만들어 둔다.
   const text = JSON.stringify({ me, board, at } satisfies Saved);
-  const icons = new Set(board.bookmarks.flatMap((b) => b.icon ?? []));
+  const icons = new Set([...board.bookmarks.map((b) => b.icon), ...board.categories.map((c) => imageUrl(c.icon))].filter((path) => !!path) as string[]);
   inOrder(async () => {
     if (mine !== turn) return;
     const cache = await caches.open(CACHE);

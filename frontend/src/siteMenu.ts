@@ -14,7 +14,7 @@ export type Dialog =
   | { kind: 'add'; category?: Category }
   | { kind: 'pin'; category: Category; start: 'set' | 'open' }
   | { kind: 'edit' | 'remove' | 'move'; bookmark: Bookmark }
-  | { kind: 'category' | 'delete-category'; category: Category };
+  | { kind: 'category' | 'icon' | 'delete-category'; category: Category };
 /** 메뉴에서 연 대화상자. BoardDialogs가 그린다. */
 export const dialog = ref<Dialog | null>(null);
 

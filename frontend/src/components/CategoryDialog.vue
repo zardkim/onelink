@@ -6,16 +6,18 @@ import { loadBoard, notify, store } from '../store';
 import { toast } from '../toast';
 import BaseDialog from './BaseDialog.vue';
 import ColorPicker from './ColorPicker.vue';
+import IconPicker from './IconPicker.vue';
 
-const props = defineProps<{ category: Category }>();
+const props = defineProps<{ category: Category; /** 아이콘만 바꾼다 */ iconOnly?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 const name = ref(props.category.name);
 const color = ref(props.category.color);
+const icon = ref(props.category.icon ?? '');
 const space = ref(props.category.space);
 
 async function save() {
   try {
-    await api('PATCH', `/categories/${props.category.id}`, { name: name.value, color: color.value, space: space.value });
+    await api('PATCH', `/categories/${props.category.id}`, { name: name.value, color: color.value, icon: icon.value, space: space.value });
     toast(t('저장했습니다.'));
     emit('close');
     loadBoard().catch(notify);
@@ -26,11 +28,12 @@ async function save() {
 </script>
 
 <template>
-  <BaseDialog :title="t('카테고리 수정')" @close="emit('close')">
+  <BaseDialog :title="iconOnly ? t('아이콘 바꾸기') : t('카테고리 수정')" @close="emit('close')">
     <form class="flex flex-col gap-4" @submit.prevent="save">
-      <label class="field">{{ t('이름') }}<input v-model="name" class="input" required maxlength="60" autofocus /></label>
+      <label v-if="!iconOnly" class="field">{{ t('이름') }}<input v-model="name" class="input" required maxlength="60" autofocus /></label>
       <ColorPicker v-model="color" />
-      <div v-if="store.me?.work_enabled && !category.hidden" role="group" :aria-label="t('공간')" class="flex gap-2">
+      <IconPicker v-model="icon" :name="name" :color="color" />
+      <div v-if="!iconOnly && store.me?.work_enabled && !category.hidden" role="group" :aria-label="t('공간')" class="flex gap-2">
         <button type="button" class="chip" :aria-pressed="space === 'personal'" @click="space = 'personal'">{{ t('개인') }}</button>
         <button type="button" class="chip" :aria-pressed="space === 'work'" @click="space = 'work'">{{ t('업무') }}</button>
       </div>

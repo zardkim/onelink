@@ -4,6 +4,7 @@ import { History, Search, X } from '@lucide/vue';
 import { bookmarks, categories } from '../board';
 import { t } from '../i18n';
 import { holdMenu } from '../menu';
+import { entry, search, tagQuery, tagsOf } from '../searchIndex';
 import { dropSearch, keepSearch, searches } from '../searches';
 import { opened, siteMenu } from '../siteMenu';
 import { store } from '../store';
@@ -19,14 +20,16 @@ const panel = ref<HTMLElement | null>(null);
 const wanted = ref(false);
 /** 화살표로 고른 줄. 고르기 전에는 -1 */
 const active = ref(-1);
-const words = computed(() => query.value.toLowerCase().split(/\s+/).filter(Boolean));
-const searching = computed(() => words.value.length > 0);
-const found = computed(() => (searching.value ? bookmarks.value.filter((b) => words.value.every((w) => `${b.title} ${b.url}`.toLowerCase().includes(w))) : []));
+const searching = computed(() => !!query.value.trim());
+/** 검색할 때 처음 만들고, 북마크가 바뀌면 다시 만든다. */
+const index = computed(() => bookmarks.value.map((b) => entry(b, names.value.get(b.category_id))));
+const tags = computed(() => tagsOf(bookmarks.value).slice(0, 20));
+const found = computed(() => (searching.value ? search(index.value, query.value) : []));
 /** 한꺼번에 그리는 결과 수. 더 많으면 몇 개가 더 있는지 알려 준다. */
 const MOST = 60;
 const rows = computed(() => found.value.slice(0, MOST));
 const names = computed(() => new Map(categories.value.map((c) => [c.id, c.name])));
-const open = computed(() => wanted.value && (searching.value || (!query.value && searches.value.length > 0)));
+const open = computed(() => wanted.value && (searching.value || (!query.value && searches.value.length + tags.value.length > 0)));
 watch(() => store.space, () => (query.value = ''));
 watch(query, () => {
   active.value = searching.value && found.value.length ? 0 : -1; // Enter를 누르면 첫 결과가 열린다
@@ -109,7 +112,7 @@ defineExpose({ focus: () => input.value?.focus() });
     <label class="flex h-full min-w-0 flex-1 items-center gap-2.5 px-3.5">
       <Search class="size-[18px] flex-none" />
       <input
-        ref="input" v-model="query" type="search" role="combobox" autocomplete="off" :aria-label="t('북마크 검색')" :placeholder="t('이름이나 주소로 검색')" :aria-expanded="open" :aria-controls="list" :aria-activedescendant="open && active >= 0 ? `${list}-${active}` : undefined"
+        ref="input" v-model="query" type="search" role="combobox" autocomplete="off" :aria-label="t('북마크 검색')" :placeholder="t('이름, 주소, 태그 검색')" :aria-expanded="open" :aria-controls="list" :aria-activedescendant="open && active >= 0 ? `${list}-${active}` : undefined"
         class="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-current placeholder:opacity-80" @focus="wanted = true" @click="wanted = true" @input="wanted = true" @keydown="key" @blur="leave"
       />
     </label>
@@ -122,13 +125,14 @@ defineExpose({ focus: () => input.value?.focus() });
           <ul :id="list" role="listbox" :aria-label="t('검색 결과')">
             <li v-for="(b, i) in rows" :id="`${list}-${i}`" :key="b.id" role="option" :aria-selected="active === i" class="hold rounded-lg aria-selected:bg-soft" v-on="holdMenu(t('{name} 메뉴', { name: b.title }), () => siteMenu(b))" @mousemove="active = i">
               <a :href="b.url" :data-visit="b.id" tabindex="-1" target="_blank" rel="noopener noreferrer" draggable="false" class="flex min-h-11 items-center gap-3 px-2.5">
-                <SiteIcon :bookmark="b" :size="24" /><span class="min-w-0 flex-1 truncate font-medium">{{ b.title }}</span><StateBadge :bookmark="b" /><span class="max-w-[38%] flex-none truncate text-sm text-muted">{{ names.get(b.category_id) }}</span>
+                <SiteIcon :bookmark="b" :size="24" /><span class="min-w-0 flex-1 truncate font-medium">{{ b.title }}</span><span v-if="b.tags?.length" class="max-w-[30%] flex-none truncate text-sm text-accent">{{ b.tags.map((tag) => `#${tag}`).join(' ') }}</span><StateBadge :bookmark="b" /><span class="max-w-[30%] flex-none truncate text-sm text-muted">{{ names.get(b.category_id) }}</span>
               </a>
             </li>
           </ul>
           <p v-if="found.length > MOST" class="px-2.5 py-1.5 text-sm text-muted">{{ t('{count}개가 더 있습니다. 검색어를 더 넣어 좁혀 보세요.', { count: found.length - MOST }) }}</p>
         </template>
         <template v-else>
+        <template v-if="searches.length">
         <div class="flex items-center justify-between pl-2.5">
           <p class="text-sm font-semibold text-muted">{{ t('최근 검색어') }}</p>
           <button type="button" tabindex="-1" class="min-h-9 px-2.5 text-sm font-semibold text-accent pointer-coarse:min-h-11" @click="dropSearch()">{{ t('모두 지우기') }}</button>
@@ -139,6 +143,11 @@ defineExpose({ focus: () => input.value?.focus() });
             <button type="button" tabindex="-1" class="grid size-10 flex-none place-items-center text-muted pointer-coarse:size-11" :aria-label="t('{name} 지우기', { name: s })" @click.stop="dropSearch(s)"><X class="size-4" /></button>
           </li>
         </ul>
+        </template>
+        <template v-if="tags.length">
+          <p class="px-2.5 pt-2 pb-1.5 text-sm font-semibold text-muted">{{ t('태그') }}</p>
+          <div class="flex flex-wrap gap-1.5 px-2.5 pb-2"><button v-for="tag in tags" :key="tag" type="button" tabindex="-1" class="min-h-8 max-w-full truncate rounded-full bg-soft px-3 text-sm font-medium pointer-coarse:min-h-10" @click="pick(tagQuery(tag))">#{{ tag }}</button></div>
+        </template>
         </template>
       </div>
     </Teleport>

@@ -21,6 +21,7 @@ class Link:
     icon: str = ""
     added: datetime | None = None
     favorite: bool = False
+    tags: str = ""
     loose: bool = False  # 어느 폴더에도 들어 있지 않음
 
 
@@ -52,7 +53,7 @@ class _Parser(HTMLParser):
         elif tag == "a":
             self._finish()
             self._link = Link(self._path(), a.get("href", ""), icon=a.get("icon", ""), added=_date(a.get("add_date", "")),
-                              favorite=a.get("onelink_favorite") == "1", loose=not any(f and f.name for f in self._stack))
+                              favorite=a.get("onelink_favorite") == "1", tags=a.get("tags", ""), loose=not any(f and f.name for f in self._stack))
             self._text = []
 
     def handle_endtag(self, tag):
@@ -117,7 +118,8 @@ def render(folders: Iterable[tuple[str, list[Link]]]) -> str:
         for link in links:
             added = f' ADD_DATE="{_epoch(link.added)}"' if link.added else ""
             icon = f' ICON="{link.icon}"' if link.icon else ""
+            tags = f' TAGS="{escape(link.tags)}"' if link.tags else ""  # 파이어폭스와 같은 이름
             favorite = ' ONELINK_FAVORITE="1"' if link.favorite else ""
-            out.append(f'        <DT><A HREF="{escape(link.url)}"{added}{icon}{favorite}>{escape(link.title)}</A>')
+            out.append(f'        <DT><A HREF="{escape(link.url)}"{added}{icon}{tags}{favorite}>{escape(link.title)}</A>')
         out.append("    </DL><p>")
     return "\n".join([*out, "</DL><p>", ""])

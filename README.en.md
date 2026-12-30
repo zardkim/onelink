@@ -14,6 +14,8 @@ A self-hosted bookmark page that runs in Docker on your NAS or Linux server. Kee
 - **Add in one click:** save the page you are viewing with the Chrome and Edge extension or a bookmark button.
 - **Auto-categorize:** picks a category from your own bookmarks and built-in rules. AI is optional: Claude, ChatGPT, Gemini, or a local LLM. It can also categorize the bookmarks you already have.
 - **Bookmark cleanup:** finds sites that no longer open and duplicate bookmarks. Administrators can restore deleted items from the trash for 30 days.
+- **Search and tags:** find sites by name, address or tag. Korean and English names of well-known sites match each other.
+- **Folder icons:** pick one that fits the category name, upload an image, or paste an image link.
 - **Hidden category:** each account has one. It opens only with a 6-digit PIN and stays out of search and statistics.
 - **Multiple users:** each user has separate bookmarks, and can turn on a work space next to the personal one.
 - **Open in phone apps:** pick a phone app for each bookmark from a list of more than 200, such as YouTube, Coupang or your bank, and open it in the app or the browser.

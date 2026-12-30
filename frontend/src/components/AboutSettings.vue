@@ -7,9 +7,9 @@ import { notify } from '../store';
 import BrandMark from './BrandMark.vue';
 import SettingsSection from './SettingsSection.vue';
 
-const REPO = 'https://gitea.nurilab.pe.kr/nuricom/onelink';
+const REPO = 'https://github.com/zardkim/onelink';
 const links = computed(() => [
-  { to: `${REPO}/wiki/${locale.value.startsWith('ko') ? '%EC%82%AC%EC%9A%A9-%EC%95%88%EB%82%B4' : 'User-Guide'}`, name: t('사용 안내'), icon: BookOpen },
+  { to: `${REPO}/blob/main/.github/${locale.value.startsWith('ko') ? 'guide.md' : 'guide.en.md'}`, name: t('사용 안내'), icon: BookOpen },
   { to: `${REPO}/releases`, name: t('바뀐 점'), icon: History },
   { to: REPO, name: t('소스 코드'), icon: Code },
   { to: `${REPO}/issues`, name: t('문제 알리기'), icon: CircleAlert },
