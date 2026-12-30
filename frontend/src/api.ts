@@ -74,8 +74,19 @@ async function send(method: string, path: string, body?: unknown, wait?: number)
   return response;
 }
 
-/** wait(밀리초)를 주면 그 안에 답이 없을 때 연결되지 않은 것으로 본다. */
+/**
+ * wait(밀리초)를 주면 그 안에 답이 없을 때 연결되지 않은 것으로 본다.
+ * PATCH는 여러 번 해도 결과가 같다. 휴대폰이 끊긴 연결로 보내 답이 오지 않는 일이 있어, 기다리다 한 번 더 보낸다.
+ */
 export async function api<T = void>(method: string, path: string, body?: unknown, wait?: number): Promise<T> {
+  if (method === 'PATCH' && !wait) {
+    try {
+      return await api<T>(method, path, body, 7000);
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status) throw error;
+      return api<T>(method, path, body, 12_000);
+    }
+  }
   const response = await send(method, path, body, wait);
   if (response.status === 204) return undefined as T;
   try {

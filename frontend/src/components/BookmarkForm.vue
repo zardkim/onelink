@@ -144,7 +144,12 @@ async function save(moving?: Found) {
     }
     const body = { url: url.value, title: title.value, category_id: category.value, is_favorite: favorite.value, app_url: app.value.trim(), open_in: opens.value };
     if (moving) await api('PATCH', `/bookmarks/${moving.id}`, { category_id: category.value });
-    else if (props.bookmark) await api('PATCH', `/bookmarks/${props.bookmark.id}`, body);
+    else if (props.bookmark) {
+      // 바꾼 것만 보낸다. 바꾼 것이 없으면 서버에 묻지 않고 닫는다.
+      const before = props.bookmark;
+      const changes = Object.entries(body).filter(([key, value]) => before[key as keyof Bookmark] !== value);
+      if (changes.length) await api('PATCH', `/bookmarks/${before.id}`, Object.fromEntries(changes));
+    }
     else await api('POST', '/bookmarks', body);
     if (!secret.value) sessionStorage.setItem(`onelink.category.${store.space}`, String(category.value));
     emit('saved');
@@ -208,7 +213,7 @@ async function save(moving?: Found) {
     <AppPicker v-if="picking" :value="custom ? undefined : current" :fit="known" @close="picking = false" @pick="choose" @custom="write" />
     <div class="flex justify-end gap-2 max-sm:*:flex-1">
       <button type="button" class="btn" @click="emit('cancel')">{{ t('취소') }}</button>
-      <button class="btn btn-main" :disabled="busy">{{ busy && thinking && !picked ? t('분류 중') : same ? t('그래도 추가') : t('저장') }}</button>
+      <button class="btn btn-main" :disabled="busy">{{ busy && thinking && !picked ? t('분류 중') : busy ? t('저장 중') : same ? t('그래도 추가') : t('저장') }}</button>
     </div>
   </form>
 </template>

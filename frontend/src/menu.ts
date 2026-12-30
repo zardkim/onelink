@@ -9,15 +9,17 @@ export interface MenuItem {
   /** 여럿 중 하나를 고르는 항목에서 지금 고른 것인지 */
   checked?: boolean;
   tip?: string;
+  /** 휴대폰에서 줄을 밀어 쓰는 것. 0은 오른쪽, 나머지는 왼쪽으로 밀면 이 순서로 나온다 */
+  quick?: number;
 }
 interface Point { x: number; y: number }
-interface OpenMenu { label: string; items: MenuItem[]; at: DOMRect | Point; source: HTMLElement }
+interface OpenMenu { label: string; items: MenuItem[]; at: DOMRect | Point; source: HTMLElement; /** 아이콘만 가로로 늘어놓는다 */ bar?: boolean }
 
 /** 지금 열린 메뉴. 하나만 열리며 MenuHost.vue가 그린다. */
 export const menu = shallowRef<OpenMenu | null>(null);
 
-export function openMenu(label: string, items: MenuItem[], source: HTMLElement, at: DOMRect | Point = source.getBoundingClientRect()) {
-  menu.value = { label, items, source, at };
+export function openMenu(label: string, items: MenuItem[], source: HTMLElement, at: DOMRect | Point = source.getBoundingClientRect(), bar = false) {
+  menu.value = { label, items, source, at, bar };
 }
 
 let timer = 0;
@@ -51,7 +53,7 @@ export function holdMenu(label: string, items: () => MenuItem[], enabled = true)
     touchcancel: cancel,
     touchend(event: TouchEvent) {
       cancel();
-      if (held) event.preventDefault(); // 손을 떼면서 사이트가 열리지 않게 한다
+      if (held && event.cancelable) event.preventDefault(); // 손을 떼면서 사이트가 열리지 않게 한다
       held = false;
     },
   };

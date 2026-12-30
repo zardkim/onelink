@@ -60,10 +60,13 @@ function pick(item: MenuItem) {
 <template>
   <div
     ref="panel" popover="manual" role="menu" :aria-label="menu?.label"
-    class="fixed inset-auto m-0 max-h-[calc(100dvh-16px)] min-w-44 max-w-[min(320px,calc(100vw-16px))] overflow-y-auto rounded-xl border border-line bg-bg p-1.5 text-ink shadow-lg"
-    @keydown.down.prevent="step($event, 1)" @keydown.up.prevent="step($event, -1)" @keydown.esc.prevent.stop="leave" @keydown.tab.prevent="leave" @contextmenu.prevent
+    class="fixed inset-auto m-0 max-h-[calc(100dvh-16px)] max-w-[min(320px,calc(100vw-16px))] overflow-y-auto rounded-xl border border-line bg-bg p-1.5 text-ink shadow-lg" :class="menu?.bar ? 'open:flex' : 'min-w-44'"
+    @keydown.down.prevent="step($event, 1)" @keydown.up.prevent="step($event, -1)" @keydown.right.prevent="step($event, 1)" @keydown.left.prevent="step($event, -1)" @keydown.esc.prevent.stop="leave" @keydown.tab.prevent="leave" @contextmenu.prevent
   >
-    <template v-if="menu">
+    <template v-if="menu?.bar">
+      <button v-for="item in menu.items" :key="item.label" type="button" role="menuitem" :aria-label="item.label" class="grid size-12 place-items-center rounded-lg hover:bg-soft focus-visible:bg-soft" @click="pick(item)"><component :is="item.icon" class="size-5" /></button>
+    </template>
+    <template v-else-if="menu">
       <button v-for="item in menu.items" :key="item.label" type="button" :role="item.checked === undefined ? 'menuitem' : 'menuitemradio'" :aria-checked="item.checked" :aria-haspopup="item.more && 'menu'" :data-tip="item.tip" class="flex min-h-10 w-full items-center gap-3 rounded-lg pr-4 pl-3 text-left font-medium hover:bg-soft focus-visible:bg-soft pointer-coarse:min-h-11" :class="{ 'text-bad': item.bad }" @click="pick(item)"><component :is="item.icon" class="size-[18px] flex-none" :class="{ 'text-muted': !item.bad }" />{{ item.label }}<Check v-if="item.checked" class="ml-auto size-4 flex-none text-accent" /><ChevronRight v-if="item.more" class="ml-auto size-4 flex-none text-muted" /></button>
     </template>
   </div>

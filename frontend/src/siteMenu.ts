@@ -1,13 +1,13 @@
 import { ref } from 'vue';
 import { Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CircleCheck, CircleHelp, Copy, ExternalLink, Eye, EyeOff, FolderInput, History, Pencil, Smartphone, Star, StarOff, Trash2 } from '@lucide/vue';
-import type { Bookmark, Category } from './api';
+import { api, type Bookmark, type Category } from './api';
 import { openApp, openWeb } from './appLink';
 import { isHidden, prefs, visit } from './board';
 import { copy } from './copy';
 import { t } from './i18n';
 import { openMenu, type MenuItem } from './menu';
 import { touch } from './sortable';
-import { change, checkSite, store } from './store';
+import { change, checkSite, loadBoard, notify, store } from './store';
 import { toast } from './toast';
 
 export type Dialog =
@@ -19,6 +19,15 @@ export type Dialog =
 export const dialog = ref<Dialog | null>(null);
 
 const flag = (b: Bookmark, changes: Partial<Bookmark> & { limited_ok?: boolean }) => () => change('PATCH', `/bookmarks/${b.id}`, changes);
+async function star(b: Bookmark) {
+  try {
+    await api('PATCH', `/bookmarks/${b.id}`, { is_favorite: !b.is_favorite });
+    toast(b.is_favorite ? t('즐겨찾기에서 뺐습니다.') : t('즐겨찾기에 추가했습니다.'));
+  } catch (error) {
+    notify(error);
+  }
+  await loadBoard().catch(notify);
+}
 const goApp = (b: Bookmark) => (visit(b.id), openApp(b.app_url));
 const goWeb = (b: Bookmark) => (visit(b.id), openWeb(b.url, t('웹으로 여는 중')));
 /** 휴대폰에서 여는 방법을 정해 두었는지. 아니면 보통 링크처럼 연다. */
@@ -33,15 +42,15 @@ export function bookmarkMenu(b: Bookmark, move?: (by: -1 | 1) => void, extra: Me
   return [
     ...(touch && chosen(b) ? ways(b) : [{ label: t('새 탭에서 열기'), icon: ExternalLink, run: () => (visit(b.id), window.open(b.url, '_blank', 'noopener,noreferrer')) }]),
     { label: t('주소 복사'), icon: Copy, run: () => copy(b.url).then((ok) => (ok ? toast(t('주소를 복사했습니다.')) : toast(t('복사하지 못했습니다.'), 'bad'))) },
-    { label: t('수정'), icon: Pencil, run: () => (dialog.value = { kind: 'edit', bookmark: b }) },
-    ...(isHidden(b) ? [] : [{ label: b.is_favorite ? t('즐겨찾기에서 빼기') : t('즐겨찾기에 추가'), icon: b.is_favorite ? StarOff : Star, run: flag(b, { is_favorite: !b.is_favorite }) }]),
-    { label: t('카테고리 이동'), icon: FolderInput, run: () => (dialog.value = { kind: 'move', bookmark: b }) },
+    { label: t('수정'), icon: Pencil, quick: 1, run: () => (dialog.value = { kind: 'edit', bookmark: b }) },
+    ...(isHidden(b) ? [] : [{ label: b.is_favorite ? t('즐겨찾기에서 빼기') : t('즐겨찾기에 추가'), icon: b.is_favorite ? StarOff : Star, quick: 0, run: () => star(b) }]),
+    { label: t('카테고리 이동'), icon: FolderInput, quick: 3, run: () => (dialog.value = { kind: 'move', bookmark: b }) },
     ...(move ? [
       { label: icons ? t('앞으로 이동') : t('위로 이동'), icon: icons ? ArrowLeft : ArrowUp, run: () => move(-1) },
       { label: icons ? t('뒤로 이동') : t('아래로 이동'), icon: icons ? ArrowRight : ArrowDown, run: () => move(1) },
       ...extra,
     ] : []),
-    ...(b.check_enabled ? [{ label: t('접속 확인'), icon: Activity, tip: t('사이트가 열리는지 확인하고 아이콘도 새로 가져옵니다.'), run: () => checkSite(b) }] : []),
+    ...(b.check_enabled ? [{ label: t('접속 확인'), icon: Activity, quick: 2, tip: t('사이트가 열리는지 확인하고 아이콘도 새로 가져옵니다.'), run: () => checkSite(b) }] : []),
     ...(b.state === 'limited' ? [{ label: t('정상으로 바꾸기'), icon: CircleCheck, tip: t('직접 열어 보니 정상이면 누르세요. 물음표가 사라지고, 나중에 장애가 나면 다시 알려 줍니다.'), run: flag(b, { limited_ok: true }) }] : []),
     ...(b.confirmed ? [{ label: t('정상으로 바꾼 것 취소'), icon: CircleHelp, run: flag(b, { limited_ok: false }) }] : []),
     { label: b.check_enabled ? t('접속 확인에서 제외') : t('접속 확인에 포함'), icon: b.check_enabled ? EyeOff : Eye, run: flag(b, { check_enabled: !b.check_enabled }) },

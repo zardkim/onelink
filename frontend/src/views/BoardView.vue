@@ -81,7 +81,7 @@ const broken = computed(() => bookmarks.value.filter(isBroken));
 const view = computed((): { title: string; rows: Bookmark[]; empty: string } => {
   if (searching.value) return { title: t('검색 결과'), rows: bookmarks.value.filter((b) => words.value.every((w) => `${b.title} ${b.url}`.toLowerCase().includes(w))), empty: t('검색 결과가 없습니다. 다른 이름이나 주소로 찾아보세요.') };
   if (category.value) return { title: category.value.name, rows: byCategory.value.get(category.value.id)!, empty: isShut(category.value) ? (category.value.has_pin ? t('잠긴 카테고리입니다. 비밀번호를 넣으면 북마크가 보입니다.') : t('숫자 6자리 비밀번호를 정하면 북마크를 담을 수 있습니다.')) : t('아직 북마크가 없습니다. 추가하거나 다른 카테고리에서 옮겨 오세요.') };
-  if (current.value === '/favorites') return { title: t('즐겨찾기'), rows: favorites.value, empty: t('즐겨찾기가 없습니다. 북마크 메뉴에서 추가할 수 있습니다.') };
+  if (current.value === '/favorites') return { title: t('즐겨찾기'), rows: favorites.value, empty: touch ? t('즐겨찾기가 없습니다. 북마크를 오른쪽으로 밀면 추가됩니다.') : t('즐겨찾기가 없습니다. 북마크 메뉴에서 추가할 수 있습니다.') };
   if (current.value === '/broken') return { title: t('열리지 않는 사이트'), rows: broken.value, empty: t('열리지 않는 사이트가 없습니다.') };
   return { title: t('모든 북마크'), rows: bookmarks.value, empty: '' };
 });

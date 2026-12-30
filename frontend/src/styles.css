@@ -192,6 +192,10 @@
     -webkit-touch-callout: none;
     user-select: none;
   }
+  /* 좌우로 미는 것은 우리가 받고 스크롤과 확대는 브라우저에 맡긴다. */
+  .slide {
+    touch-action: pan-y pinch-zoom;
+  }
 }
 /* 북마크 화면은 창 높이에 맞추고 안에서 스크롤한다. */
 @media (min-width: 768px) {
