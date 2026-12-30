@@ -1,0 +1,18 @@
+services:
+  onelink:
+    image: zardkim/onelink:latest
+    container_name: onelink
+    restart: unless-stopped
+    ports:
+      - "${PORT:-12700}:8000"
+    environment:
+      TZ: ${TZ:-Asia/Seoul}
+      # ./data 폴더의 소유자. NAS에서는 `id 사용자이름`으로 확인한 값을 쓴다.
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+    extra_hosts:
+      # 같은 장비의 로컬 LLM에 http://host.docker.internal:11434 로 접속할 수 있게 한다.
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # 네트워크 공유(NFS/SMB)가 아닌 이 장비의 디스크여야 한다.
+      - ./data:/data

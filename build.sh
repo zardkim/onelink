@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# amd64·arm64 이미지를 함께 만들어 Harbor에 올린다.
+# amd64·arm64 이미지를 함께 만들어 Harbor에 올리고, 같은 것을 Docker Hub에도 올린다.
 # 사용법: ./build.sh 0.6.0
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -10,6 +10,7 @@ if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo "버전을 0.6.0 형식으로 적어 주세요: ./build.sh 0.6.0" >&2
   exit 1
 fi
+./github-docs.sh
 if [[ -n "$(git status --porcelain)" ]]; then
   echo "커밋하지 않은 변경이 있습니다. 커밋한 내용만 배포합니다." >&2
   exit 1
@@ -24,3 +25,6 @@ fi
 
 docker buildx build --platform linux/amd64,linux/arm64 \
   --build-arg VERSION="$VERSION" -t "$IMAGE:$VERSION" -t "$IMAGE:latest" --push .
+
+# 실패하면 이 줄만 다시 실행하면 된다.
+./hub.sh "$VERSION"
