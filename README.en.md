@@ -16,6 +16,7 @@ A self-hosted bookmark page that runs in Docker on your NAS or Linux server. Kee
 - **Bookmark cleanup:** finds sites that no longer open and duplicate bookmarks. Administrators can restore deleted items from the trash for 30 days.
 - **Hidden category:** each account has one. It opens only with a 6-digit PIN and stays out of search and statistics.
 - **Multiple users:** each user has separate bookmarks, and can turn on a work space next to the personal one.
+- **Open in phone apps:** pick a phone app for each bookmark from a list of more than 200, such as YouTube, Coupang or your bank, and open it in the app or the browser.
 - **Installable app (PWA):** install it on phones and computers, and see your last list even when the server is unreachable.
 - **Your data:** automatic daily backups, plus import and export of browser bookmark HTML files.
 - Light, dark and neon themes, in English and Korean

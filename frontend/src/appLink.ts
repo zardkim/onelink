@@ -1,6 +1,8 @@
 import { APPS, type PhoneApp } from './apps';
+import { locale } from './i18n';
 import { found } from './hangul';
 
+export const appName = (app: PhoneApp) => (locale.value === 'ko' ? app.ko : app.en);
 const plain = (text: string) => text.toLowerCase().replace(/\s+/g, '');
 
 function siteApp(to: URL): PhoneApp | undefined {
@@ -19,20 +21,26 @@ function siteApp(to: URL): PhoneApp | undefined {
   return app;
 }
 
-/** 북마크의 주소로, 없으면 이름으로 앱을 찾는다. 앱이 주소를 바꿀 수 있어 입력칸에 넣어 주기만 한다. */
-export function knownApp(url: string, title = ''): { app: PhoneApp; url: string } | null {
-  let to: URL | null = null;
+function parse(url: string): URL | null {
   try {
-    to = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
-  } catch { /* 아직 다 쓰지 않은 주소 */ }
-  const app = (to && siteApp(to)) ?? namedApp(title);
-  if (!app) return null;
-  // 유튜브는 뒤에 웹 주소를 붙이면 그 영상이나 채널이 열린다.
+    return new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+  } catch {
+    return null; // 아직 다 쓰지 않은 주소
+  }
+}
+/** 북마크의 주소로, 없으면 이름으로 앱을 찾는다. 앱이 주소를 바꿀 수 있어 권하기만 한다. */
+export function knownApp(url: string, title = ''): PhoneApp | undefined {
+  const to = parse(url);
+  return (to && siteApp(to)) ?? namedApp(title);
+}
+/** 이 북마크에서 앱을 열 주소. 유튜브는 뒤에 웹 주소를 붙이면 그 영상이나 채널이 열린다. */
+export function appAddress(app: PhoneApp, url: string): string {
+  const to = parse(url);
   const deep = app.url === 'youtube://' && to && to.pathname !== '/' && /(^|\.)youtube\.com$/.test(to.hostname);
-  return { app, url: deep ? `${app.url}${to!.host}${to!.pathname}${to!.search}` : app.url };
+  return deep ? `${app.url}${to.host}${to.pathname}${to.search}` : app.url;
 }
 /** 이름 전체나 ‘ - ’, ‘ | ’, ‘: ’로 나뉜 한 부분이 앱 이름과 같은 것 */
-export function namedApp(title: string): PhoneApp | undefined {
+function namedApp(title: string): PhoneApp | undefined {
   const parts = [title, ...title.split(/\s[-–—|·]\s|[|:(),]/)].map(plain).filter((part) => part.length > 1);
   return APPS.find((app) => app.names.some((name) => parts.includes(plain(name))));
 }

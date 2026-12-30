@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 
 vi.stubGlobal('navigator', { userAgent: '', maxTouchPoints: 0 });
-const { appOf, isAppUrl, knownApp, searchApps } = await import('./appLink');
+const { appAddress, appOf, isAppUrl, knownApp, searchApps } = await import('./appLink');
 const { APPS } = await import('./apps');
 
 test.each([
@@ -12,12 +12,13 @@ test.each([
   ['https://map.naver.com/p/', '', 'nmap://'],
   ['https://www.naver.com', '', 'naversearchapp://'],
   ['https://m.naver.com', '', 'naversearchapp://'],
-  ['https://blog.naver.com/a', '', undefined],
+  ['https://blog.naver.com/a', '', 'naverblog://'],
+  ['https://finance.naver.com/', '', undefined],
   ['https://x.com/a', '', 'twitter://'],
   ['https://netflix.com.example.org/', '', undefined],
   ['https://notyoutube.com/', '', undefined],
   ['https://www.google.com/maps/place/a', '', 'comgooglemaps://'],
-  ['https://www.google.com/mapsx', '', undefined],
+  ['https://www.google.com/mapsx', '', 'google://'],
   ['https://docs.google.com/spreadsheets/d/1', '', 'googlesheets://'],
   ['https://discord.com/', '카카오톡', 'discord://'],
   // 주소로 못 찾으면 이름으로
@@ -27,7 +28,10 @@ test.each([
   ['https://a.example/', '카카오톡 이모티콘 만들기', undefined],
   ['https://a.example/', 'X', undefined],
   ['', '', undefined],
-])('%s %s', (url, title, app) => expect(knownApp(url, title)?.url).toBe(app));
+])('%s %s', (url, title, app) => {
+  const known = knownApp(url, title);
+  expect(known && appAddress(known, url)).toBe(app);
+});
 
 test('search', () => {
   const names = (text: string) => searchApps(text).map((app) => app.ko);
@@ -44,7 +48,7 @@ test('the list is usable', () => {
   for (const app of APPS) {
     expect(isAppUrl(app.url), app.url).toBe(true);
     expect(appOf(app.url)).toBe(app);
-    for (const site of app.sites) if (!site.includes('/')) expect(knownApp(`https://${site.replace('=', '')}/`)?.app, site).toBe(app);
+    for (const site of app.sites) if (!site.includes('/')) expect(knownApp(`https://${site.replace('=', '')}/`), site).toBe(app);
   }
   for (const text of ['https://a.example', 'JavaScript:x', '카카오톡', 'youtube', 'a b://']) expect(isAppUrl(text), text).toBe(false);
 });
