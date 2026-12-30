@@ -54,7 +54,8 @@
     ["navergameapp://chzzk", "치지직|CHZZK", "chzzk.naver.com"],
     ["sooplive://", "숲|SOOP|아프리카TV", "sooplive.co.kr sooplive.com afreecatv.com"],
     ["twitch://", "트위치|Twitch", "twitch.tv"],
-    ["vimeo://", "비메오|Vimeo", "vimeo.com"]
+    ["vimeo://", "비메오|Vimeo", "vimeo.com"],
+    ["plex://", "플렉스|Plex", "plex.tv"]
   ] },
   { "group": "음악|Music", "apps": [
     ["meloniphone://", "멜론|Melon", "melon.com"],
@@ -67,7 +68,8 @@
     ["music://", "애플 뮤직|Apple Music", "music.apple.com"],
     ["soundcloud://", "사운드클라우드|SoundCloud", "soundcloud.com"],
     ["podcasts://", "애플 팟캐스트|Apple Podcasts|팟캐스트", "podcasts.apple.com"],
-    ["shazam://", "샤잠|Shazam", "shazam.com"]
+    ["shazam://", "샤잠|Shazam", "shazam.com"],
+    ["plexamp://", "플렉스앰프|Plexamp|플렉샘프", "listen.plex.tv plexamp.com"]
   ] },
   { "group": "쇼핑|Shopping", "apps": [
     ["coupang://", "쿠팡|Coupang", "coupang.com"],
@@ -209,6 +211,29 @@
     ["clovanote://", "클로바노트|CLOVA Note", "clovanote.naver.com"],
     ["github://", "깃허브|GitHub", "=github.com"],
     ["bitwarden://", "비트워든|Bitwarden", "bitwarden.com"]
+  ] },
+  { "group": "나스·공유기|NAS and router", "apps": [
+    ["synologydsfinder://", "DS finder|DS finder|시놀로지|Synology|DSM", "quickconnect.to"],
+    ["synofile://", "DS file|DS file"],
+    ["synodrive://", "시놀로지 드라이브|Synology Drive"],
+    ["itms-apps://apps.apple.com/kr/app/id1484764501", "시놀로지 포토|Synology Photos|시놀로지 포토스"],
+    ["synophoto://", "DS photo|DS photo"],
+    ["synovideo://", "DS video|DS video"],
+    ["synoaudio://", "DS audio|DS audio"],
+    ["synocam://", "DS cam|DS cam"],
+    ["synonote://", "DS note|DS note"],
+    ["synochat://", "시놀로지 챗|Synology Chat|시놀로지 채팅"],
+    ["itms-apps://apps.apple.com/kr/app/id967913737", "시놀로지 메일플러스|Synology MailPlus"],
+    ["itms-apps://apps.apple.com/kr/app/id1513105891", "시놀로지 Secure SignIn|Synology Secure SignIn"],
+    ["itms-apps://apps.apple.com/kr/app/id1334020755", "시놀로지 LiveCam|Synology LiveCam"],
+    ["itms-apps://apps.apple.com/kr/app/id1141357842", "시놀로지 VPN Plus|Synology VPN Plus"],
+    ["itms-apps://apps.apple.com/kr/app/id1483565192", "시놀로지 Active Insight|Synology Active Insight"],
+    ["itms-apps://apps.apple.com/kr/app/id963699443", "DS router|DS router"],
+    ["itms-apps://apps.apple.com/kr/app/id1115957776", "ipTIME 관리|ipTIME Mobile Manager|ipTIME|아이피타임|아이피타임 관리", "iptime.com"],
+    ["itms-apps://apps.apple.com/kr/app/id547973890", "ipTIME WOL|ipTIME WOL|아이피타임 WOL"],
+    ["itms-apps://apps.apple.com/kr/app/id1502209627", "ipTIME CAM|ipTIME CAM|아이피타임 캠"],
+    ["itms-apps://apps.apple.com/kr/app/id6737872902", "ipTIME CCTV|ipTIME CCTV|아이피타임 CCTV"],
+    ["itms-apps://apps.apple.com/kr/app/id422823523", "ipdisk|ipdisk|아이피디스크"]
   ] },
   { "group": "웹툰·책·공부|Reading and learning", "apps": [
     ["webtoonkr://default?version=1", "네이버 웹툰|Naver Webtoon", "comic.naver.com webtoon.naver.com"],

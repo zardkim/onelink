@@ -21,7 +21,12 @@ test.each([
   ['https://www.google.com/mapsx', '', 'google://'],
   ['https://docs.google.com/spreadsheets/d/1', '', 'googlesheets://'],
   ['https://discord.com/', '카카오톡', 'discord://'],
+  ['https://app.plex.tv/desktop', '', 'plex://'],
+  ['https://listen.plex.tv/', '', 'plexamp://'],
+  ['https://myhome.iptime.org:5001/', '', undefined],
   // 주소로 못 찾으면 이름으로
+  ['http://192.168.0.1/', 'ipTIME', 'itms-apps://apps.apple.com/kr/app/id1115957776'],
+  ['http://192.168.0.2:5000/', '시놀로지', 'synologydsfinder://'],
   ['https://a.example/', '카카오톡', 'kakaotalk://'],
   ['https://a.example/', 'KakaoTalk | 카카오 고객센터', 'kakaotalk://'],
   ['https://a.example/', '유튜브 - 모두의 영상', 'youtube://'],

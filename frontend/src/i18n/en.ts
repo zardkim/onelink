@@ -293,6 +293,7 @@ export default {
     '찾은 앱': 'Matching apps',
     '{app} 앱 넣기': 'Use the {app} app',
     '앱이 열리는지 확인': 'Test the app',
+    '이 앱을 바로 여는 주소를 찾지 못해 앱 스토어 화면을 엽니다. 그 화면에서 열기를 누르세요.': 'We found no address that opens this app directly, so its App Store page opens. Tap Open there.',
     '앱은 설치되어 있어야 열립니다. PC에서는 언제나 웹으로 열립니다.': 'The app must be installed. Computers always use the browser.',
     '누르면': 'When tapped',
     '앱과 웹 중에서 고르기': 'Ask me each time',

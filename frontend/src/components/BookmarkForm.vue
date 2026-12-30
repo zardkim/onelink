@@ -5,7 +5,7 @@ import { t } from '../i18n';
 import { api, type Bookmark, type Category, type Found, type Suggestion } from '../api';
 import { loadBoard, notify, store } from '../store';
 import { isShut } from '../locks';
-import { appAddress, appName, appOf, isAppUrl, knownApp, openApp } from '../appLink';
+import { appAddress, appName, appOf, isAppUrl, knownApp, openApp, viaStore } from '../appLink';
 import type { PhoneApp } from '../apps';
 import { touch } from '../sortable';
 import AppPicker from './AppPicker.vue';
@@ -196,7 +196,7 @@ async function save(moving?: Found) {
           <button v-if="known && !app && !custom" type="button" class="btn min-h-10! px-3.5! text-sm pointer-coarse:min-h-11!" @click="choose(known)">{{ t('{app} 앱 넣기', { app: appName(known) }) }}</button>
           <button v-if="touch && ready" type="button" class="btn min-h-10! px-3.5! text-sm pointer-coarse:min-h-11!" @click="openApp(app.trim())"><Smartphone />{{ t('앱이 열리는지 확인') }}</button>
         </div>
-        <p :id="`${field}-app`" class="hint">{{ t('앱은 설치되어 있어야 열립니다. PC에서는 언제나 웹으로 열립니다.') }}</p>
+        <p :id="`${field}-app`" class="hint">{{ viaStore(app) ? t('이 앱을 바로 여는 주소를 찾지 못해 앱 스토어 화면을 엽니다. 그 화면에서 열기를 누르세요.') : t('앱은 설치되어 있어야 열립니다. PC에서는 언제나 웹으로 열립니다.') }}</p>
         <fieldset>
           <legend class="font-medium">{{ t('누르면') }}</legend>
           <label class="flex min-h-11 items-center gap-3"><input v-model="opens" type="radio" class="check" value="ask" />{{ ready ? t('앱과 웹 중에서 고르기') : t('휴대폰이 정하는 대로 열기') }}</label>

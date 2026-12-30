@@ -54,6 +54,8 @@ export function appOf(url: string): PhoneApp | undefined {
   const scheme = url.split(':')[0]!.toLowerCase();
   return APPS.find((app) => app.url === url) ?? APPS.find((app) => app.url.split(':')[0]!.toLowerCase() === scheme);
 }
+/** 여는 주소를 몰라 앱 스토어 화면으로 가는 앱 */
+export const viaStore = (url: string) => url.startsWith('itms-apps://apps.apple.com/');
 export const isAppUrl = (text: string) => /^(?!(https?|wss?|ftp|javascript|vbscript|data|file|filesystem|blob|about|view-source):)[a-z][a-z0-9+.-]*:\S*$/i.test(text.trim());
 
 const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
