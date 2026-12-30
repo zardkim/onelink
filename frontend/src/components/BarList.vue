@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { number, t } from '../i18n';
 import { RouterLink } from 'vue-router';
 
-export interface BarRow { key: string | number; name: string; count: number; to?: string; dot?: string; note?: string }
+interface BarRow { key: string | number; name: string; count: number; to?: string; dot?: string; note?: string }
 
 /** 이름과 개수를 가로 막대로 비교한다. 개수를 글자로도 적으므로 막대는 화면 낭독기에 읽어 주지 않는다. */
 const SHOWN = 8;

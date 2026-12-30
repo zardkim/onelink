@@ -8,6 +8,7 @@ import { computed, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { applyLanguage, languages, locale, t } from '../i18n';
 import { api, type Me } from '../api';
+import { backdrop } from '../desk';
 import BrandMark from '../components/BrandMark.vue';
 import { nextPath } from '../router';
 import { notify, saveMe, signedIn, store } from '../store';
@@ -51,7 +52,8 @@ async function submit() {
 </script>
 
 <template>
-  <main class="grid min-h-dvh place-items-center bar-page px-5 py-10 text-base">
+  <main class="isolate grid min-h-dvh place-items-center px-5 py-10 text-base">
+    <div aria-hidden="true" class="backdrop" :style="{ backgroundImage: backdrop(null) }" />
     <form class="flex w-full max-w-[440px] flex-col gap-[18px] rounded-2xl bg-bg shadow-xl px-6 py-8 sm:px-8 sm:py-9" @submit.prevent="submit">
       <BrandMark />
       <div>

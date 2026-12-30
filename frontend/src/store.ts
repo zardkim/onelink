@@ -25,7 +25,7 @@ export function signedIn(me: Me) {
   store.me = me;
   store.board = null;
   store.space = 'personal';
-  applyTheme(me.theme);
+  applyTheme(me.theme, me.desktop);
   applyLanguage(me.language);
 }
 
@@ -62,7 +62,7 @@ export async function logOut() {
 export async function saveMe(changes: Partial<Pick<Me, 'theme' | 'language' | 'work_enabled' | 'auto_category' | 'track_visits' | 'desktop' | 'wallpaper'>>) {
   const me = await api<Me>('PATCH', '/me/settings', changes);
   store.me = me;
-  applyTheme(me.theme);
+  applyTheme(me.theme, me.desktop);
   applyLanguage(me.language);
   if ('work_enabled' in changes) {
     store.board = null;
@@ -71,7 +71,7 @@ export async function saveMe(changes: Partial<Pick<Me, 'theme' | 'language' | 'w
 }
 
 /** 히든 카테고리는 열어 두었어도 기기에 저장하지 않는다. */
-export function withoutHidden(board: Board): Board {
+function withoutHidden(board: Board): Board {
   if (!board.categories.some((c) => c.hidden)) return board;
   const secret = new Set(board.categories.filter((c) => c.hidden).map((c) => c.id));
   return { categories: board.categories.map((c) => (c.hidden ? { ...c, open: false } : c)), bookmarks: board.bookmarks.filter((b) => !secret.has(b.category_id)) };
@@ -108,7 +108,7 @@ export async function reconnect() {
     const me = await api<Me>('GET', '/auth/me', undefined, 10_000);
     if (!store.me) return;
     store.me = me;
-    applyTheme(me.theme);
+    applyTheme(me.theme, me.desktop);
     applyLanguage(me.language);
     if (!me.work_enabled) store.space = 'personal';
   } catch (error) {
@@ -129,6 +129,12 @@ export function watchConnection() {
     if (store.offline || Date.now() - Date.parse(store.savedAt) > 60_000) refresh();
   });
   setInterval(() => store.offline && refresh(), 15_000);
+  // 켜 둔 화면에서도 끊긴 것을 알아챈다. 한 번 답이 없으면 목록을 받아 보고, 그것도 안 되면 오프라인이 된다.
+  setInterval(async () => {
+    if (!store.me || store.offline || document.visibilityState !== 'visible') return;
+    const alive = await fetch('/healthz', { cache: 'no-store', signal: AbortSignal.timeout(8000) }).then((r) => r.status < 502, () => false);
+    if (!alive && !store.offline) refresh();
+  }, 30_000);
 }
 
 /** 서버가 사이트에 직접 접속해 보고 답하므로 몇 초 걸릴 수 있다. */

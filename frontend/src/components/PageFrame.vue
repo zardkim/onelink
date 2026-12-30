@@ -14,6 +14,7 @@ import { tools } from '../tools';
 import { area, closeWindow, openWindow, wins } from '../windows';
 import BoardDialogs from './BoardDialogs.vue';
 import BrandMark from './BrandMark.vue';
+import ConnectionMark from './ConnectionMark.vue';
 import DeskIcons from './DeskIcons.vue';
 import DeskWindow from './DeskWindow.vue';
 import DockBar from './DockBar.vue';
@@ -117,7 +118,7 @@ onBeforeUnmount(() => {
     <header v-else class="bar glass flex flex-wrap items-center gap-x-6 px-4 py-3 md:px-8">
       <RouterLink to="/" class="flex min-h-11 items-center"><BrandMark /></RouterLink>
       <ToolLinks v-if="!settings" class="max-md:order-last max-md:w-full" />
-      <HomeLink />
+      <div class="ml-auto flex items-center gap-1"><ConnectionMark /><HomeLink /></div>
     </header>
     <ProfilePanel v-if="wide || !paged" />
     <template v-if="shape === 'low' && !paged">

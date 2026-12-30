@@ -14,7 +14,7 @@ KEEP = timedelta(days=30)
 BOOKMARK = ("title", "title_auto", "url", "normalized_url", "favicon_id", "icon_hint", "check_enabled", "limited_ok",
             "is_favorite", "tags", "position", "visit_score", "app_url", "open_in")
 TIMES = ("created_at", "last_visited_at", "site_checked_at")
-CATEGORY = ("id", "space", "name", "color", "icon", "position", "is_collapsed", "sort", "descending")
+CATEGORY = ("id", "space", "name", "color", "icon", "position", "sort", "descending")
 
 
 def _pack(b: Bookmark) -> dict:

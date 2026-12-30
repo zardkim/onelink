@@ -11,6 +11,7 @@ import { store } from '../store';
 import { toolMenu } from '../tools';
 import BrandMark from './BrandMark.vue';
 import CheckButton from './CheckButton.vue';
+import ConnectionMark from './ConnectionMark.vue';
 import MoreMenu from './MoreMenu.vue';
 import ProfileMark from './ProfileMark.vue';
 import SearchBox from './SearchBox.vue';
@@ -38,6 +39,7 @@ const tools = () => [...toolMenu(router)(), ...lookMenu(router)()];
       <button type="button" class="icon-btn" popovertarget="recent" aria-haspopup="dialog" :aria-label="t('최근 방문')"><Clock class="size-5" /></button>
     </template>
     <div class="-mr-1.5 ml-auto flex flex-none items-center" :class="{ '*:w-10 max-[339px]:*:w-9': !low }">
+      <ConnectionMark class="px-1!" :class="{ 'w-8!': !low }" />
       <CheckButton v-if="!store.offline" class="justify-center px-1!" />
       <button v-if="broken.length" type="button" class="icon-btn relative" :aria-label="`${t('열리지 않는 사이트')} ${broken.length}`" @click="openFolder(router, 'broken')"><TriangleAlert class="caution-mark size-[22px]" /><span aria-hidden="true" class="caution absolute top-0.5 right-0 min-w-[18px] rounded-full px-1 text-center text-xs leading-[18px] font-bold">{{ broken.length }}</span></button>
       <button v-if="low && !store.offline" type="button" class="icon-btn" :aria-label="t('추가')" @click="dialog = { kind: 'add' }"><Plus class="size-[22px]" /></button>

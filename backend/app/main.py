@@ -50,7 +50,7 @@ for module in (about, account, admin, board, classify, duplicates, extension, or
     app.include_router(module.router, prefix="/api/v1")
 
 
-app.add_middleware(GZipMiddleware, minimum_size=2048)
+app.add_middleware(GZipMiddleware, minimum_size=2048, compresslevel=6)
 
 
 def _is_cross_site(request: Request) -> bool:

@@ -119,7 +119,7 @@ def categories(user: WebOrExtensionUser, db: DB):
 def add_category(body: schemas.CategoryCreate, user: WebOrExtensionUser, db: DB):
     _check_space(user, body.space)
     position = _next(db, Category.position, Category.hidden.is_(False), Category.user_id == user.id, Category.space == body.space)
-    row = Category(user_id=user.id, is_collapsed=False, position=position, **body.model_dump())
+    row = Category(user_id=user.id, position=position, **body.model_dump())
     db.add(row)
     db.commit()
     return row

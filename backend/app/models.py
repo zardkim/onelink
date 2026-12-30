@@ -26,8 +26,6 @@ class User(Base):
     work_enabled: Mapped[bool] = mapped_column(default=False)
     auto_category: Mapped[bool] = mapped_column(default=True, server_default="1")
     track_visits: Mapped[bool] = mapped_column(default=True, server_default="1")
-    # 0.23.0부터 쓰지 않는다. 열을 지우면 users 표를 다시 만들어야 해서 남겨 둔다.
-    layout: Mapped[str] = mapped_column(String(8), default="basic", server_default="basic")
     # 바탕화면과 창의 모양. mac 또는 windows
     desktop: Mapped[str] = mapped_column(String(8), default="mac", server_default="mac")
     # 화면이 가진 그림의 이름, 또는 올린 사진을 뜻하는 photo
@@ -83,7 +81,6 @@ class Category(Base):
     # 비어 있으면 보통 폴더, 이름이면 화면이 가진 그림, img:해시면 IconImage
     icon: Mapped[str] = mapped_column(String(80), default="", server_default="")
     position: Mapped[int] = mapped_column(default=0)
-    is_collapsed: Mapped[bool] = mapped_column(default=False)
     # manual이면 position 순서. 나머지는 화면이 정렬한다.
     sort: Mapped[str] = mapped_column(String(8), default="manual", server_default="manual")
     descending: Mapped[bool] = mapped_column(default=False, server_default="0")

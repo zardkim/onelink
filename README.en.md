@@ -6,23 +6,43 @@ A self-hosted bookmark page that runs in Docker on your NAS or Linux server. Kee
 
 ![OneLink board](assets/screenshots/board-en.png)
 
-![Windows 11 theme and card view](assets/screenshots/cards-en.png)
+## Highlights
 
-## Features
+### Opens your phone apps
 
-- **Bookmarks like a desktop:** each category is a folder that opens in a window. View and sort every folder its own way, as icons, a list or cards. Put folders wherever you like. Windows remember their place and size. Search, drag to move, and see which sites don't open. Choose your own wallpaper, and keep the sites you use most in the Dock. Page titles and icons are fetched automatically.
-- **Add in one click:** save the page you are viewing with the Chrome and Edge extension or a bookmark button.
+Tap a bookmark and the **phone app opens**, whether it is YouTube, Coupang or your bank. Pick the app from a list of more than 200, and choose app or browser for each bookmark (app addresses are based on iPhone apps). Swipe a bookmark to add it to favorites or edit it, and install OneLink on your home screen like an app.
+
+![Phone home screen, open in app menu and app list](assets/screenshots/phone-en.webp)
+
+### Polished themes
+
+Mix a **Mac** or **Windows 11** look with light, dark or neon colors. Four wallpapers are included, or use your own photo. Your choice applies on both computers and phones.
+
+![Mac light, Windows 11 light, Mac dark and Windows 11 neon themes](assets/screenshots/themes-en.webp)
+
+### Bookmarks in folders
+
+Each category is a **folder** on your desktop that opens in a window. View every folder its own way, as icons, a list or cards, and give it an icon that fits. Drag folders and sites to move them. The Dock at the bottom holds your favorite, frequent and recent sites.
+
+![Two folders open in windows, with the Dock](assets/screenshots/folders-en.webp)
+
+### Site checks
+
+OneLink **checks whether your bookmarked sites still open.** Sites that are down and pages that are gone are listed with the reason, and their folder gets a yellow warning. You can also check everything right away with one button.
+
+![Site status page](assets/screenshots/check-en.webp)
+
+### More features
+
+- **Add in one click:** save the page you are viewing with the Chrome and Edge extension or a bookmark button. Titles and icons are fetched automatically.
 - **Auto-categorize:** picks a category from your own bookmarks and built-in rules. AI is optional: Claude, ChatGPT, Gemini, or a local LLM. It can also categorize the bookmarks you already have.
-- **Bookmark cleanup:** finds sites that no longer open and duplicate bookmarks. Administrators can restore deleted items from the trash for 30 days.
 - **Search and tags:** find sites by name, address or tag. Korean and English names of well-known sites match each other.
-- **Folder icons:** pick one that fits the category name, upload an image, or paste an image link.
+- **Bookmark cleanup:** finds duplicate bookmarks. Administrators can restore deleted items from the trash for 30 days.
 - **Hidden category:** each account has one. It opens only with a 6-digit PIN and stays out of search and statistics.
 - **Multiple users:** each user has separate bookmarks, and can turn on a work space next to the personal one.
-- **Open in phone apps:** pick a phone app for each bookmark from a list of more than 200, such as YouTube, Coupang or your bank, and open it in the app or the browser.
-- **Swipe on phones:** swipe a bookmark right to add it to favorites, or left to edit, check or move it.
-- **Installable app (PWA):** install it on phones and computers, and see your last list even when the server is unreachable.
+- **Offline:** see your last list even when the server is unreachable.
 - **Your data:** automatic daily backups, plus import and export of browser bookmark HTML files.
-- Mac and Windows 11 themes, light, dark and neon colors, in English and Korean
+- English and Korean
 
 ## Installation
 

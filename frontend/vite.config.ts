@@ -29,6 +29,15 @@ function serviceWorker(): Plugin {
   };
 }
 
+/** 모든 브라우저가 woff2를 읽으므로 예전 형식(woff)은 넣지 않는다. */
+function modernFonts(): Plugin {
+  return {
+    name: 'onelink-fonts',
+    enforce: 'pre',
+    transform: (code, id) => (/@fontsource.*\.css$/.test(id) ? code.replace(/, url\([^)]*\.woff\) format\('woff'\)/g, '') : undefined),
+  };
+}
+
 /** 화면에 실제로 들어간 패키지의 라이선스 전문을 모은다. 설정의 정보 화면이 서버를 거쳐 보여 준다. */
 function licenses(): Plugin {
   return {
@@ -51,7 +60,7 @@ function licenses(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [vue(), tailwindcss(), licenses(), serviceWorker()],
+  plugins: [modernFonts(), vue(), tailwindcss(), licenses(), serviceWorker()],
   // 글꼴 조각이 CSS 안에 들어가지 않고 필요할 때만 받아지게 한다.
   build: { assetsInlineLimit: 0 },
   server: { proxy: { '/api': 'http://localhost:8000' } },

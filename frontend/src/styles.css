@@ -44,17 +44,6 @@
 }
 
 @layer components {
-  /* 위쪽 막대 안에서는 같은 부품이 흰색으로 그려진다. */
-  .bar {
-    background: var(--bar);
-    color: #fff;
-    --accent: #fff;
-    --muted: #fff;
-    --soft: rgb(255 255 255 / 0.16);
-  }
-  .bar-page {
-    background: var(--bar);
-  }
   .card {
     overflow: hidden;
     border: 1px solid var(--line);
@@ -208,7 +197,7 @@
 /* 배경 그림과 창, Dock */
 @media (min-width: 768px) {
   body:has(.dock) {
-    --toast-lift: 76px; /* 알림이 Dock을 가리지 않게 한다 */
+    --toast-lift: 96px; /* 알림이 Dock을 가리지 않게 한다 */
   }
 }
 .backdrop {
@@ -246,7 +235,8 @@
 :root[data-desktop='windows'][data-scheme='light'] .glass h1 svg {
   color: #2447d8;
 }
-.bar.glass {
+/* 이 막대 안에서는 같은 부품이 막대의 글자색으로 그려진다. */
+.bar {
   --accent: var(--glass-ink);
   --muted: var(--glass-ink);
   --soft: var(--glass-soft);
@@ -258,13 +248,18 @@
   align-items: center;
   gap: 6px;
   min-height: 32px;
-  margin: 4px 0;
+  margin-block: 4px;
   padding: 0 10px;
   border-radius: 7px;
   white-space: nowrap;
 }
 .tall .entry {
   min-height: 40px;
+}
+@media (max-width: 860px) {
+  .topbar .entry {
+    padding: 0 7px;
+  }
 }
 @media (pointer: coarse) {
   .entry,

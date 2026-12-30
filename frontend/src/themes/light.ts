@@ -7,7 +7,6 @@ export default {
   icon: Sun,
   order: 1,
   scheme: 'light',
-  bar: ['#2447d8'],
   page: ['#e8ebf2'],
   colors: {
     bg: '#ffffff',

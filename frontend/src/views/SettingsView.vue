@@ -26,7 +26,7 @@ import TransferSettings from '../components/TransferSettings.vue';
 import { desktops, shape } from '../desk';
 import { site } from '../site';
 import { logOut, notify, saveMe, store } from '../store';
-import { paint, resolve, themes } from '../themes';
+import { barOf, paint, resolve, themes } from '../themes';
 import { toast } from '../toast';
 import { tools, type Entry } from '../tools';
 
@@ -158,7 +158,7 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
               <button v-for="c in choices" :key="c.id" type="button" :aria-pressed="store.me?.theme === c.id" class="overflow-hidden rounded-xl bg-soft pb-2.5 font-semibold ring-line ring-1 aria-pressed:ring-2 aria-pressed:ring-accent" @click="saveMe({ theme: c.id }).catch(notify)">
                 <span aria-hidden="true" class="mb-2.5 flex h-[84px]">
                   <span v-for="look in c.looks" :key="look.id" class="flex-1" :style="{ background: paint(look.page), color: look.colors.ink }">
-                    <span class="block h-4" :style="{ background: paint(look.bar) }" />
+                    <span class="block h-4" :style="{ background: barOf(look, store.me!.desktop) }" />
                     <span class="m-2.5 block overflow-hidden rounded-md border border-[#2f6fde]" :style="{ background: look.colors.bg }">
                       <span class="block h-3 bg-[#2f6fde]" /><span class="m-1.5 block h-1.5 rounded-full bg-current opacity-60" /><span class="m-1.5 block h-1.5 w-2/3 rounded-full bg-current opacity-60" />
                     </span>

@@ -7,7 +7,6 @@ export default {
   icon: Sparkles,
   order: 3,
   scheme: 'dark',
-  bar: ['#0e7490', '#4f46e5', '#a21caf'],
   page: ['#0a2f40', '#171a42', '#3d1149'],
   glow: true,
   colors: {

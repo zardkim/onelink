@@ -7,7 +7,7 @@ export interface AuthConfig { needs_setup: boolean; signup_enabled: boolean; sit
 export interface ServerSettings { signup_enabled: boolean; allow_lan: boolean; check_hours: 0 | 1 | 6 | 24; site_name: string }
 export type State = 'ok' | 'limited' | 'gone' | 'down' | 'unknown';
 export type Sort = 'manual' | 'name' | 'newest' | 'visits';
-export interface Category { id: number; space: Space; name: string; color: string; /** 비어 있으면 보통 폴더, 이름이면 folderIcons.ts의 그림, img:해시면 올린 그림 */ icon: string; is_collapsed: boolean; sort: Sort; descending: boolean; /** 계정마다 하나씩 있는, 숫자 6자리를 넣어야 보이는 카테고리 */ hidden: boolean; has_pin: boolean; /** 이 화면에서 열어 두었는지 */ open: boolean }
+export interface Category { id: number; space: Space; name: string; color: string; /** 비어 있으면 보통 폴더, 이름이면 folderIcons.ts의 그림, img:해시면 올린 그림 */ icon: string; sort: Sort; descending: boolean; /** 계정마다 하나씩 있는, 숫자 6자리를 넣어야 보이는 카테고리 */ hidden: boolean; has_pin: boolean; /** 이 화면에서 열어 두었는지 */ open: boolean }
 export interface Bookmark {
   id: number; category_id: number; title: string; url: string; icon: string | null; is_favorite: boolean; pending: boolean;
   check_enabled: boolean; state: State; reason: string; retrying: boolean; confirmed: boolean; checked_at: string | null;
@@ -18,13 +18,13 @@ export interface Bookmark {
 export interface Board { categories: Category[]; bookmarks: Bookmark[] }
 
 export interface Found { id: number; category_id: number; category: string; title: string; url: string; similar: boolean }
-export interface DuplicateGroup { key: string; kind: 'same' | 'similar' | 'title'; space: Space; items: { id: number; created_at: string }[] }
+interface DuplicateGroup { key: string; kind: 'same' | 'similar' | 'title'; space: Space; items: { id: number; created_at: string }[] }
 export interface Duplicates { groups: DuplicateGroup[]; kept: Record<Space, number> }
 export interface TrashItem { id: number; kind: 'bookmark' | 'category'; username: string; hidden: boolean; name: string; url: string; category: string; count: number; deleted_at: string }
 export interface TrashList { days: number; total: number; items: TrashItem[] }
 export interface Device { id: number; name: string; created_at: string; last_used_at: string | null }
 export interface Suggestion { category_id: number | null; new_name: string | null; source: 'history' | 'rule' | 'ai' | null; can_ask: boolean }
-export interface AiProvider { id: string; name: string; model: string; url: string; has_key: boolean; key_lost: boolean; models: { id: string; name: string }[] }
+interface AiProvider { id: string; name: string; model: string; url: string; has_key: boolean; key_lost: boolean; models: { id: string; name: string }[] }
 export interface AiSettings { enabled: boolean; provider: string; providers: AiProvider[]; last_error: string }
 export interface Organizer { ai: string | null; parallel: number; batch: number }
 /** 둘 다 비어 있으면 정하지 못한 것 */

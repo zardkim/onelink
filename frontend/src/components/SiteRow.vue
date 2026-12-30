@@ -84,7 +84,7 @@ const slid = computed(() => ({ transform: dx.value > 0 || (dx.value && props.mod
         <span class="min-w-0 flex-1 truncate text-base">{{ bookmark.title }}</span>
           <span class="hidden w-2/5 flex-none truncate text-sm text-muted @xl:block">{{ host() }}</span>
           <span v-if="name" class="w-32 flex-none truncate text-sm text-muted max-md:w-20">{{ name }}</span>
-        <span class="flex flex-none items-center justify-end gap-2 text-sm font-medium @xl:w-20">
+        <span class="flex flex-none items-center justify-end gap-2 text-sm font-medium whitespace-nowrap @xl:w-26">
           <span v-if="STATES[bookmark.state]" aria-hidden="true" class="hidden @xl:block">{{ t(STATES[bookmark.state]!.label) }}</span>
           <StateBadge :bookmark="bookmark" />
         </span>

@@ -12,9 +12,9 @@ import { loadSite } from './site';
 import { loadSession, watchConnection } from './store';
 import { applyTheme, savedTheme } from './themes';
 
-applyTheme(savedTheme());
+applyTheme(...savedTheme());
 applyLanguage(savedLanguage());
 await Promise.all([loadSession(), loadSite()]);
 watchConnection();
 createApp(App).use(router).mount('#app');
-startWorker();
+startWorker(router);

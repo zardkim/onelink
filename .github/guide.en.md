@@ -158,7 +158,7 @@ Administrators can replace the name OneLink with their own, up to 30 characters,
 
 ## Frequent and Recent
 
-The **Dock** at the bottom of the screen shows **Frequent** sites on the left and **Recent** ones on the right, or your favorites if there is no visit history or it is turned off. Sites already on the left are left out on the right. In Frequent, sites you have opened at least twice come first, ordered by how often you visit, and favorites fill any remaining places. Sites you stop visiting gradually drop back. On a phone, swipe the Dock sideways to see more.
+The **Dock** at the bottom of the screen has up to three labelled groups, from the left: **Favorites**, **Frequent** and **Recent**. If there is no visit history or it is turned off, only Favorites is shown. A site already shown in one group is left out of the groups after it. Frequent shows sites you have opened at least twice, ordered by how often you visit. Sites you stop visiting gradually drop back. On a phone, swipe the Dock sideways to see more.
 
 - Only sites opened from OneLink count. Addresses you type yourself, or open from the browser's own menu with `Shift` + right-click, are not recorded.
 - For each bookmark, OneLink saves only the **last visit time** and **how often you visit**. Other users never see this on their screens, but it is stored in the server's database and backup files.
@@ -195,7 +195,8 @@ Browsers only allow app installation over HTTPS, or on `localhost` of the machin
 
 - Android: Settings → App and extension. After that, OneLink appears in the share menu of other apps so you can add bookmarks directly.
 - iPhone: in Safari, tap the share button → Add to Home Screen. Web apps on iPhone cannot receive shares, so paste the address to add a bookmark.
-- When the server is unreachable, the last list is shown read-only. Logging out removes the list stored on the device.
+- The Wi-Fi icon in the top bar shows whether the server is online or offline. Click it to reconnect right away.
+- When the server is unreachable, the icon turns yellow and the last list is shown read-only. Logging out removes the list stored on the device.
 
 ## Browser extension
 

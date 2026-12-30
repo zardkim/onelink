@@ -14,7 +14,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
-from .. import config, schemas, visits
+from .. import config, schemas
 from ..auth import DB, CurrentUser
 from ..classify import site_of
 from ..db import utcnow

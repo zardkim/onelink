@@ -3,6 +3,8 @@ import { onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { t } from '../i18n';
 import BookmarkForm from '../components/BookmarkForm.vue';
+import { backdrop } from '../desk';
+import ConnectionMark from '../components/ConnectionMark.vue';
 import BrandMark from '../components/BrandMark.vue';
 import SpaceChips from '../components/SpaceChips.vue';
 import { readShared } from '../shared';
@@ -24,7 +26,9 @@ function cancel() {
 </script>
 
 <template>
-  <header class="bar px-4 py-3"><BrandMark /></header>
+  <div class="isolate">
+  <div aria-hidden="true" class="backdrop" :style="{ backgroundImage: backdrop(store.me) }" />
+  <header class="bar glass flex items-center px-4 py-1.5"><BrandMark /><ConnectionMark class="ml-auto" /></header>
   <main class="mx-auto max-w-[500px] p-3"><div class="card flex flex-col gap-5 p-4">
     <template v-if="saved">
       <h1 class="text-2xl">{{ t('저장했습니다') }}</h1>
@@ -38,4 +42,5 @@ function cancel() {
       <BookmarkForm :key="store.space" :initial="initial" @saved="saved = true" @cancel="cancel" />
     </template>
   </div></main>
+  </div>
 </template>

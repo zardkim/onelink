@@ -143,7 +143,6 @@ class CategoryUpdate(In):
     color: Color | None = None
     icon: FolderIcon | None = None
     space: Space | None = None
-    is_collapsed: bool | None = None
     sort: Sort | None = None
     # 비워 두고 sort만 바꾸면 이름은 오름차순, 나머지는 내림차순
     descending: bool | None = None
@@ -180,7 +179,6 @@ class CategoryOut(Out):
     name: str
     color: str
     icon: str
-    is_collapsed: bool
     sort: Sort
     descending: bool
     hidden: bool

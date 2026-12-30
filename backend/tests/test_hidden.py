@@ -4,7 +4,7 @@ from sqlalchemy import select
 from app import hidden, status
 from app.auth import login_limit, pin_limit
 from app.db import SessionLocal
-from app.models import Category, SiteCheck
+from app.models import Category
 
 from conftest import PASSWORD
 from test_board import V, cat, mark

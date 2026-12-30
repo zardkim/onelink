@@ -3,17 +3,28 @@
 Claude는 전용 SDK로, 나머지는 모두 OpenAI 형식의 API로 부른다. 제공사를 더하려면 PROVIDERS에 한 줄 넣는다.
 """
 
+import importlib
 import json
 import logging
 import re
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
-import anthropic
-import openai
-
 from . import vault
 from .settings import get_text
+
+
+class _Later:
+    """쓸 때 불러오는 패키지. 둘을 미리 불러오면 AI를 쓰지 않는 서버도 메모리를 70MB쯤 더 쓴다."""
+
+    def __init__(self, name: str):
+        self._name = name
+
+    def __getattr__(self, key: str):
+        return getattr(importlib.import_module(self._name), key)
+
+
+anthropic, openai = _Later("anthropic"), _Later("openai")
 
 log = logging.getLogger("onelink.ai")
 
@@ -111,7 +122,8 @@ def _client(to: Target, seconds: int | None = None):
     return openai.OpenAI(api_key=to.key or "none", base_url=to.url or provider.url, timeout=seconds, max_retries=0)
 
 
-FAILURES = (anthropic.AnthropicError, openai.OpenAIError, ValueError)
+def _failures() -> tuple:
+    return anthropic.AnthropicError, openai.OpenAIError, ValueError
 
 
 def _text(exc: Exception) -> str:
@@ -151,7 +163,7 @@ def local_models(to: Target) -> list[str]:
         return sorted(m.id for m in _client(to).with_options(timeout=10).models.list().data)
     except openai.NotFoundError as exc:
         raise AiError("이 주소에서 모델 목록을 찾을 수 없습니다. OpenAI 호환 API의 주소인지 확인해 주세요.") from exc
-    except (*FAILURES, AttributeError, TypeError) as exc:
+    except (*_failures(), AttributeError, TypeError) as exc:
         if isinstance(exc, openai.OpenAIError):
             raise AiError(_explain(exc)) from exc
         raise AiError("이 주소에서 모델 목록을 찾을 수 없습니다. OpenAI 호환 API의 주소인지 확인해 주세요.") from exc
@@ -165,7 +177,7 @@ def verify(to: Target) -> None:
         return
     try:
         _client(to).models.retrieve(to.model)
-    except FAILURES as exc:
+    except _failures() as exc:
         raise AiError(_explain(exc)) from exc
 
 

@@ -159,7 +159,7 @@ def move(body: schemas.Moves, user: CurrentUser, db: DB):
             if not target and found:
                 position = _next(db, Category.position, Category.hidden.is_(False), Category.user_id == user.id, Category.space == body.space)
                 target = Category(user_id=user.id, space=body.space, name=group.name, color=group.color,
-                                  is_collapsed=False, position=position)
+                                  position=position)
                 db.add(target)
                 db.flush()
                 categories[target.id] = target

@@ -7,7 +7,6 @@ export default {
   icon: Moon,
   order: 2,
   scheme: 'dark',
-  bar: ['#24336f'],
   page: ['#0f1117'],
   colors: {
     bg: '#1a1d26',

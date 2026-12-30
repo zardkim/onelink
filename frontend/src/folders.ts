@@ -18,7 +18,7 @@ export const broken = computed(() => bookmarks.value.filter(isBroken));
 /** 휴대폰에서 '순서 편집'을 켠 상태 */
 export const arranging = ref(false);
 
-export const pathOf = (key: Key) => (typeof key === 'number' ? `/c/${key}` : `/${key}`);
+const pathOf = (key: Key) => (typeof key === 'number' ? `/c/${key}` : `/${key}`);
 /** 주소가 가리키는 폴더 */
 export function keyOf(path: string): Key | null {
   if (path === '/favorites' || path === '/broken') return path.slice(1) as Key;

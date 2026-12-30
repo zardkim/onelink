@@ -7,10 +7,10 @@ const DATA = 'onelink-data'; // src/offline.ts가 채우고 지운다. 여기서
 const PATIENCE = 3000;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(APP).then((cache) => cache.addAll(['/', ...FILES].map((path) => new Request(path, { cache: 'no-cache' })))));
+  event.waitUntil(caches.open(APP).then((cache) => cache.addAll(['/', ...FILES].map((path) => new Request(path, { cache: 'no-cache' })))).then(() => self.skipWaiting()));
 });
 
-// 새 버전은 이전 버전을 쓰는 창이 모두 닫힌 뒤에 여기로 온다. 화면은 늘 서버의 것을 먼저 쓰므로 기다려도 된다.
+// 이전 버전의 창이 열려 있어도 바로 바꾼다. 기다리면 서버가 늦을 때 예전 화면이 열린다. 열려 있던 창은 src/install.ts가 새로 연다.
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     for (const name of await caches.keys()) if (name.startsWith('onelink-app-') && name !== APP) await caches.delete(name);

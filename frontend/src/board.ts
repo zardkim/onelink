@@ -29,11 +29,10 @@ export const favorites = computed(() => bookmarks.value.filter((b) => b.is_favor
 const visited = computed(() => (store.me?.track_visits ? bookmarks.value.filter((b) => b.last_visited_at) : []));
 export const latest = computed(() => [...visited.value].sort((a, b) => b.last_visited_at!.localeCompare(a.last_visited_at!)));
 export const recent = computed(() => latest.value.slice(0, 10));
-/** 두 번 이상 찾은 곳(점수 1 초과)을 많이 찾은 순서로 두고, 모자라면 즐겨찾기로 채운다. */
-export const frequent = computed(() => {
-  const often = visited.value.filter((b) => b.visits > 1).sort((a, b) => b.visits - a.visits);
-  return [...new Set([...often, ...favorites.value])].slice(0, 10);
-});
+/** 두 번 이상 찾은 곳(점수 1 초과)을 많이 찾은 순서로 */
+export const often = computed(() => visited.value.filter((b) => b.visits > 1).sort((a, b) => b.visits - a.visits));
+/** 낮은 화면의 '자주 찾는' 창에는 모자라는 만큼 즐겨찾기를 채운다. */
+export const frequent = computed(() => [...new Set([...often.value, ...favorites.value])].slice(0, 10));
 /** 목록은 다시 받을 때 바뀐다. 곧바로 바꾸면 누르던 아이콘의 자리가 옮겨진다. 기록하지 못해도 사이트는 열린다. */
 export function visit(id: number) {
   const row = store.board?.bookmarks.find((b) => b.id === id);
@@ -129,7 +128,7 @@ export async function startCheck(id: number) {
     notify(error);
   }
 }
-export function stopCheck() {
+function stopCheck() {
   clearTimeout(timer);
   checking.value = null;
 }

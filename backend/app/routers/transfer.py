@@ -80,7 +80,6 @@ def import_bookmarks(data: Annotated[bytes, Body(media_type="text/html")], user:
             categories[folder] = Category(
                 user_id=user.id, space=space, name=folder, color=COLORS[len(categories) % len(COLORS)],
                 position=_next(db, Category.position, Category.hidden.is_(False), Category.user_id == user.id, Category.space == space),
-                is_collapsed=False,
             )
             db.add(categories[folder])
             db.flush()
