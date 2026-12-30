@@ -115,6 +115,13 @@ When you add or edit a bookmark, type part of a name in the **Category** box to 
 - To open it the other way once, long-press the bookmark and choose from the menu.
 - **Choose an app:** more than 200 apps are grouped into categories such as Shopping, Money and payments, and NAS and router. Pick one from the category box at the top. You can also search by name. An app that matches the site address or bookmark name is shown at the top.
 - **Apps that open through the App Store:** for some apps, such as ipTIME Mobile Manager, DS finder and Synology Photos, we found no address that opens them directly. Their App Store page opens instead; tap **Open** there. The form tells you when you choose one.
+- **Opening directly with a shortcut (iPhone and iPad):** the Shortcuts app can open these apps, and apps that aren't in the list, without the App Store.
+  1. Choose the app, or press **Enter an app address**, then press **Open directly with a shortcut**.
+  2. In the **Shortcuts** app on your iPhone, create a shortcut, add the **Open App** action and choose the app.
+  3. Rename the shortcut to exactly the **Shortcut name** in the form.
+  4. Press **Test the app**, then save. The Shortcuts app may appear for a moment.
+
+  Each device needs a shortcut with the same name. This doesn't work on Android.
 - **Reporting a problem:** if OneLink is still on the screen a few seconds after you tap an app, **Didn't the app open?** appears. If the app is installed but your phone says the address is invalid, press **Report on GitHub**. A prefilled post opens on GitHub; sign in and submit it. It contains only the app name, the first part of the app address (`example://`), the device type and the OneLink version, never your bookmark's address. Anyone can read posts on GitHub.
 - The report is also saved on the server. Administrators see it in **Settings → Server → App link problems** and can post it to GitHub themselves.
 - If an app isn't in the list, press **Enter an app address** and type its address in a form like `youtube://`. To have an app added to the list, open an [issue](https://gitea.nurilab.pe.kr/nuricom/onelink/issues).

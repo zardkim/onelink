@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 
 vi.stubGlobal('navigator', { userAgent: '', maxTouchPoints: 0 });
-const { appAddress, appOf, isAppUrl, knownApp, searchApps } = await import('./appLink');
+const { appAddress, appOf, isAppUrl, knownApp, searchApps, shortcutName, shortcutUrl } = await import('./appLink');
 const { APPS } = await import('./apps');
 
 test.each([
@@ -46,6 +46,16 @@ test('search', () => {
   expect(names('toss')[0]).toBe('토스');
   expect(names('없는앱')).toEqual([]);
   expect(names(' ')).toEqual([]);
+});
+
+test('shortcuts', () => {
+  for (const name of ['DSfinder', 'ipTIME 관리', 'a&b=c']) {
+    expect(isAppUrl(shortcutUrl(name))).toBe(true);
+    expect(shortcutName(shortcutUrl(name))).toBe(name);
+  }
+  expect(shortcutUrl('A B')).toBe('shortcuts://run-shortcut?name=A%20B');
+  expect(shortcutUrl(' ')).toBe('');
+  for (const url of ['shortcuts://', 'youtube://', 'shortcuts://run-shortcut?name=a&input=text', 'shortcuts://run-shortcut?name=%']) expect(shortcutName(url), url).toBe(null);
 });
 
 test('the list is usable', () => {

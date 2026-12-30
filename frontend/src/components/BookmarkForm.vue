@@ -5,11 +5,12 @@ import { t } from '../i18n';
 import { api, type Bookmark, type Category, type Found, type Suggestion } from '../api';
 import { loadBoard, notify, store } from '../store';
 import { isShut } from '../locks';
-import { appAddress, appName, appOf, isAppUrl, knownApp, openApp, viaStore } from '../appLink';
+import { appAddress, appName, appOf, isAppUrl, knownApp, openApp, shortcutName, shortcutUrl, viaStore } from '../appLink';
 import type { PhoneApp } from '../apps';
 import { touch } from '../sortable';
 import AppPicker from './AppPicker.vue';
 import CategorySelect from './CategorySelect.vue';
+import ShortcutSteps from './ShortcutSteps.vue';
 import ColorPicker, { suggestColor } from './ColorPicker.vue';
 import TagInput from './TagInput.vue';
 
@@ -36,27 +37,41 @@ const newColor = ref(suggestColor(categories.value.map((c) => c.color)));
 const busy = ref(false);
 /** 휴대폰에서 열기 */
 const app = ref(props.bookmark?.app_url ?? '');
+/** 아이폰의 단축어로 열 때 그 단축어의 이름. 아니면 null */
+const shortcut = ref(shortcutName(app.value));
+watch(shortcut, (name) => name !== null && (app.value = shortcutUrl(name)));
+/** 단축어로 열 앱. 이미 저장한 것은 사이트로 짐작한다. */
+const target = ref('');
 const openIn = ref(props.bookmark?.open_in ?? 'ask');
 /** 앱 주소를 지우면 앱으로 열 수 없다. */
 const opens = computed({ get: () => (openIn.value === 'app' && !ready.value ? 'ask' : openIn.value), set: (value) => (openIn.value = value) });
 const known = computed(() => knownApp(url.value.trim(), title.value));
 const ready = computed(() => isAppUrl(app.value));
-const current = computed(() => (ready.value ? appOf(app.value.trim()) : undefined));
+const current = computed(() => (ready.value && shortcut.value === null ? appOf(app.value.trim()) : undefined));
 /** 목록에 없는 앱의 주소를 직접 적는 중 */
-const custom = ref(!!app.value && !current.value);
+const custom = ref(!!app.value && !current.value && shortcut.value === null);
 const appBox = ref<HTMLInputElement | null>(null);
 const picking = ref(false);
 const appOpen = !!app.value || openIn.value !== 'ask';
 const shown = ref(appOpen);
 function choose(one?: PhoneApp) {
   picking.value = custom.value = false;
+  shortcut.value = null;
   app.value = one ? appAddress(one, url.value.trim()) : '';
 }
 function write() {
   picking.value = false;
-  if (current.value) app.value = '';
+  if (current.value || shortcut.value !== null) app.value = '';
+  shortcut.value = null;
   custom.value = true;
   nextTick(() => appBox.value?.focus());
+}
+
+/** 이름은 휴대폰에서 똑같이 치기 쉽도록 띄어쓰기를 뺀다. */
+function byShortcut() {
+  target.value = current.value ? appName(current.value) : '';
+  custom.value = false;
+  shortcut.value = (target.value || title.value).replace(/\s/g, '').slice(0, 30);
 }
 
 const found = ref<Found[]>([]);
@@ -192,21 +207,23 @@ async function save(moving?: Found) {
     <div class="field gap-2"><label :for="`${field}-tags`">{{ t('태그') }}</label><TagInput :id="`${field}-tags`" ref="tagBox" v-model="tags" /></div>
     <label v-if="!secret" class="flex min-h-11 items-center gap-3"><input v-model="favorite" type="checkbox" class="check" />{{ t('즐겨찾기에도 표시') }}</label>
     <details :open="appOpen" class="group rounded-xl border border-line" @toggle="shown = ($event.target as HTMLDetailsElement).open">
-      <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-3.5 font-medium [&::-webkit-details-marker]:hidden"><Smartphone class="size-[18px] text-muted" />{{ t('휴대폰에서 열기') }}<span v-if="!shown && (current || known)" class="ml-auto truncate text-sm font-normal text-muted">{{ current ? appName(current) : t('{app} 앱 있음', { app: appName(known!) }) }}</span><ChevronDown class="size-4 flex-none text-muted group-open:rotate-180" :class="!shown && (current || known) ? '' : 'ml-auto'" /></summary>
+      <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-3.5 font-medium [&::-webkit-details-marker]:hidden"><Smartphone class="size-[18px] text-muted" />{{ t('휴대폰에서 열기') }}<span v-if="!shown && (current || shortcut !== null || known)" class="ml-auto truncate text-sm font-normal text-muted">{{ current ? appName(current) : shortcut !== null ? t('단축어로 열기') : t('{app} 앱 있음', { app: appName(known!) }) }}</span><ChevronDown class="size-4 flex-none text-muted group-open:rotate-180" :class="!shown && (current || shortcut !== null || known) ? '' : 'ml-auto'" /></summary>
       <div class="flex flex-col gap-3 px-3.5 pb-3.5">
         <div class="field">
           <span :id="`${field}-name`">{{ t('앱') }}</span>
           <div class="flex gap-2">
-            <button :id="`${field}-pick`" type="button" class="input flex! min-w-0 flex-1 items-center gap-2 text-left" aria-haspopup="dialog" :aria-labelledby="`${field}-name ${field}-pick`" :aria-describedby="`${field}-app`" @click="picking = true"><span class="min-w-0 flex-1 truncate" :class="current || custom ? '' : 'text-muted'">{{ current && !custom ? appName(current) : custom ? t('앱 주소 직접 입력') : t('앱 고르기') }}</span><ChevronRight class="size-4.5 flex-none text-muted" /></button>
-            <button v-if="app || custom" type="button" class="icon-btn" :aria-label="t('앱 지우기')" :data-tip="t('앱 지우기')" @click="choose()"><X /></button>
+            <button :id="`${field}-pick`" type="button" class="input flex! min-w-0 flex-1 items-center gap-2 text-left" aria-haspopup="dialog" :aria-labelledby="`${field}-name ${field}-pick`" :aria-describedby="`${field}-app`" @click="picking = true"><span class="min-w-0 flex-1 truncate" :class="current || custom || shortcut !== null ? '' : 'text-muted'">{{ shortcut !== null ? t('단축어로 열기') : current && !custom ? appName(current) : custom ? t('앱 주소 직접 입력') : t('앱 고르기') }}</span><ChevronRight class="size-4.5 flex-none text-muted" /></button>
+            <button v-if="app || custom || shortcut !== null" type="button" class="icon-btn" :aria-label="t('앱 지우기')" :data-tip="t('앱 지우기')" @click="choose()"><X /></button>
           </div>
         </div>
         <label v-if="custom" class="field">{{ t('앱 주소') }}<input ref="appBox" v-model="app" class="input" maxlength="2000" autocapitalize="off" autocomplete="off" spellcheck="false" :placeholder="t('예: {example}', { example: 'youtube://' })" /></label>
-        <div v-if="(known && !app && !custom) || (touch && ready)" class="flex flex-wrap gap-2">
-          <button v-if="known && !app && !custom" type="button" class="btn min-h-10! px-3.5! text-sm pointer-coarse:min-h-11!" @click="choose(known)">{{ t('{app} 앱 넣기', { app: appName(known) }) }}</button>
+        <ShortcutSteps v-if="shortcut !== null" v-model="shortcut" :app="target" />
+        <div v-if="(known && !app && !custom && shortcut === null) || viaStore(app) || custom || (touch && ready)" class="flex flex-wrap gap-2">
+          <button v-if="viaStore(app) || custom" type="button" class="btn min-h-10! px-3.5! text-sm pointer-coarse:min-h-11!" @click="byShortcut">{{ t('단축어로 바로 열기') }}</button>
+          <button v-if="known && !app && !custom && shortcut === null" type="button" class="btn min-h-10! px-3.5! text-sm pointer-coarse:min-h-11!" @click="choose(known)">{{ t('{app} 앱 넣기', { app: appName(known) }) }}</button>
           <button v-if="touch && ready" type="button" class="btn min-h-10! px-3.5! text-sm pointer-coarse:min-h-11!" @click="openApp(app.trim(), url)"><Smartphone />{{ t('앱이 열리는지 확인') }}</button>
         </div>
-        <p :id="`${field}-app`" class="hint">{{ viaStore(app) ? t('이 앱을 바로 여는 주소를 찾지 못해 앱 스토어 화면을 엽니다. 그 화면에서 열기를 누르세요.') : t('앱은 설치되어 있어야 열립니다. PC에서는 언제나 웹으로 열립니다.') }}</p>
+        <p :id="`${field}-app`" class="hint">{{ shortcut !== null ? t('아이폰과 아이패드에서만 됩니다. 기기마다 같은 이름의 단축어가 있어야 합니다.') : viaStore(app) ? t('이 앱을 바로 여는 주소를 찾지 못해 앱 스토어 화면을 엽니다. 그 화면에서 열기를 누르세요. 아이폰이면 단축어를 만들어 바로 열 수도 있습니다.') : t('앱은 설치되어 있어야 열립니다. PC에서는 언제나 웹으로 열립니다.') }}</p>
         <fieldset>
           <legend class="font-medium">{{ t('누르면') }}</legend>
           <label class="flex min-h-11 items-center gap-3"><input v-model="opens" type="radio" class="check" value="ask" />{{ ready ? t('앱과 웹 중에서 고르기') : t('휴대폰이 정하는 대로 열기') }}</label>

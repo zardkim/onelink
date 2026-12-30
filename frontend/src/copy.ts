@@ -7,7 +7,8 @@ export async function copy(text: string): Promise<boolean> {
     const box = document.createElement('textarea');
     box.value = text;
     box.style.position = 'fixed';
-    document.body.append(box);
+    // 대화 상자가 열려 있으면 그 밖의 칸은 고를 수 없다.
+    ([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body).append(box);
     box.select();
     const ok = document.execCommand('copy');
     box.remove();

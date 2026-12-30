@@ -57,6 +57,18 @@ export function appOf(url: string): PhoneApp | undefined {
 }
 /** 여는 주소를 몰라 앱 스토어 화면으로 가는 앱 */
 export const viaStore = (url: string) => url.startsWith('itms-apps://apps.apple.com/');
+/** 아이폰의 단축어를 실행하는 주소. 여는 주소를 모르는 앱도 '앱 열기' 단축어를 거쳐 연다. */
+const RUN = 'shortcuts://run-shortcut?name=';
+export const shortcutUrl = (name: string) => (name.trim() ? RUN + encodeURIComponent(name.trim()) : '');
+/** 단축어를 실행하는 주소이면 그 이름. 다른 값이 더 붙은 것은 직접 적은 주소로 둔다. */
+export function shortcutName(url: string): string | null {
+  if (!url.startsWith(RUN) || url.includes('&')) return null;
+  try {
+    return decodeURIComponent(url.slice(RUN.length));
+  } catch {
+    return null;
+  }
+}
 export const isAppUrl = (text: string) => /^(?!(https?|wss?|ftp|javascript|vbscript|data|file|filesystem|blob|about|view-source):)[a-z][a-z0-9+.-]*:\S*$/i.test(text.trim());
 
 const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -84,7 +96,8 @@ export function openApp(url: string, web = '') {
   watchLeaving();
   away();
   location.href = url;
-  if (!viaStore(url)) waiting = window.setTimeout(() => (unopened.value = { url, web }), 2500);
+  // 단축어 앱은 늘 있다. 이름이 틀리면 단축어 앱이 알린다.
+  if (!viaStore(url) && shortcutName(url) === null) waiting = window.setTimeout(() => (unopened.value = { url, web }), 2500);
 }
 
 /** 알릴 때 쓰는 기기의 종류. 예: iPhone, iOS 18.5 */
