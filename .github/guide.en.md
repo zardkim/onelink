@@ -73,7 +73,7 @@ Each category is a folder on the desktop. Click a folder to open it in a window.
 
 **Folders per row on phones:** choose 2 (default), 3 or 4 in **Settings → Display and language → Desktop**, or in the menu that opens when you hold an empty part of the desktop. Each device remembers its own choice.
 
-**Folder icons:** choose **Change icon** in the folder's menu. Icons that fit the category name are suggested first, and you can search more than 100 icons by name. An image added with **Upload image** or **Image link** replaces the folder picture. PNG, JPG, WebP, GIF and ICO files work, but SVG doesn't. Linked images are stored on the server too, and are included in backups.
+**Folder icons:** choose **Change icon** in the folder's menu. Icons that fit the category name are suggested first, and you can search more than 100 icons by name. You can also add your own with **Upload image** or **Image link**. The icon or image you choose is shown instead of the folder picture. PNG, JPG, WebP, GIF and ICO files work, but SVG doesn't. Linked images are stored on the server too, and are included in backups.
 
 **Menus** open with a right-click on a bookmark or folder, or with the `⋯` button in a window. On a phone, press and hold instead. For a bookmark you can copy the address, edit, add to favorites, move to a category, check and delete. For a folder you can add a bookmark, check, sort, edit, reorder and delete. On an empty part of the desktop, the menu sorts folders, sorts bookmarks in all folders, removes favorites from the desktop, hides the Dock, and opens the theme and wallpaper settings. Hold `Shift` while right-clicking for the browser's own menu.
 

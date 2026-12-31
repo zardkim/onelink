@@ -69,6 +69,6 @@ const bring = () => address.value.trim() && !busy.value && get('/icons/link', { 
       <input v-model="address" class="input min-w-0 flex-1" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="2000" :aria-label="t('이미지 주소')" placeholder="https://…/logo.png" @keydown.enter.prevent="bring" />
       <button type="button" class="btn" :disabled="busy || !address.trim()" @click="bring">{{ t('가져오기') }}</button>
     </div>
-    <p class="hint">{{ t('이미지는 폴더 그림을 대신합니다. 링크로 넣은 이미지도 서버에 저장하므로 그 사이트가 없어져도 남습니다.') }}</p>
+    <p class="hint">{{ t('고른 아이콘이나 이미지는 폴더 그림을 대신합니다. 링크로 넣은 이미지도 서버에 저장하므로 그 사이트가 없어져도 남습니다.') }}</p>
   </div>
 </template>

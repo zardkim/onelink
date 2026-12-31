@@ -213,7 +213,7 @@ export default {
     '아이콘 이미지': 'Icon image',
     '이미지 주소': 'Image address',
     '가져오기': 'Get image',
-    '이미지는 폴더 그림을 대신합니다. 링크로 넣은 이미지도 서버에 저장하므로 그 사이트가 없어져도 남습니다.': 'An image replaces the folder picture. Linked images are saved on the server too, so they stay even if the site goes away.',
+    '고른 아이콘이나 이미지는 폴더 그림을 대신합니다. 링크로 넣은 이미지도 서버에 저장하므로 그 사이트가 없어져도 남습니다.': 'The icon or image you choose replaces the folder picture. Linked images are saved on the server too, so they stay even if the site goes away.',
     '아이콘 바꾸기': 'Change icon',
     '사이트 {count}개가 열리는지 지금 확인할까요? 많으면 몇 분 걸릴 수 있습니다.': 'Check now whether {count} {count|site opens|sites open}? This can take a few minutes if there are many.',
     '점검': 'Check',

@@ -6,7 +6,7 @@ import { desktop } from '../desk';
 import { imageUrl, pictureOf } from '../folderIcons';
 import SiteIcon from './SiteIcon.vue';
 
-/** 카테고리 색을 입힌 폴더 그림. 고른 그림은 폴더 앞면에 그리고, 올린 그림은 폴더 대신 보여 준다. 윈도우 11에서는 안에 든 사이트가 살짝 보인다. */
+/** 카테고리 색을 입힌 폴더 그림. 아이콘을 고르거나 그림을 올렸으면 폴더 대신 그것만 보여 준다. 윈도우 11에서는 안에 든 사이트가 살짝 보인다. */
 const props = defineProps<{ color: string; icon?: string; width: number; locked?: boolean; rows?: Bookmark[] }>();
 const mix = (percent: number, other: string) => `color-mix(in oklab, ${props.color} ${percent}%, ${other})`;
 const box = computed(() => ({ width: `${props.width}px`, height: `${(props.width * 78) / 96}px` }));
@@ -17,11 +17,16 @@ watch(() => props.icon, () => (failed.value = false));
 const image = computed(() => (failed.value ? '' : imageUrl(props.icon)));
 const sheets = computed(() => (props.width > 40 ? props.rows?.slice(0, 3) ?? [] : []));
 const icon = computed(() => Math.round(props.width * 0.15));
+/** 아이콘 타일의 한 변 */
+const side = computed(() => (props.width * 78) / 96);
 </script>
 
 <template>
   <span aria-hidden="true" class="folder relative block flex-none" :style="box">
     <img v-if="image" :src="image" alt="" draggable="false" class="size-full object-contain" :class="width > 40 ? 'rounded-lg' : 'rounded-sm'" @error="failed = true" />
+    <span v-else-if="picture" class="picked absolute inset-y-0 left-1/2 grid -translate-x-1/2 place-items-center text-white" :style="{ width: `${side}px`, borderRadius: `${side * 0.25}px`, background: `linear-gradient(${mix(90, '#fff')}, ${mix(90, '#000')})` }">
+      <component :is="picture.picture" :style="{ width: `${side * 0.62}px`, height: `${side * 0.62}px`, filter: `drop-shadow(0 1px 1px ${mix(55, '#000')})` }" :stroke-width="2.25" />
+    </span>
     <template v-else-if="desktop === 'mac'">
       <svg viewBox="0 0 96 78" class="size-full">
         <path d="M4 13a9 9 0 0 1 9-9h19c3 0 5 1 7 3l5 5h39a9 9 0 0 1 9 9v44a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9z" :style="{ fill: mix(78, '#000') }" />
@@ -38,8 +43,7 @@ const icon = computed(() => Math.round(props.width * 0.15));
         <path d="M9 74h78a5 5 0 0 0 5-5v-3H4v3a5 5 0 0 0 5 5z" :style="{ fill: mix(94, '#000') }" />
       </svg>
     </template>
-    <component :is="picture.picture" v-if="picture && !image && !locked" class="absolute left-1/2 -translate-x-1/2 text-white" :class="desktop === 'mac' ? 'top-[33%]' : 'top-[45%]'" :style="{ width: `${width * (desktop === 'mac' ? 0.42 : 0.36)}px`, height: `${width * (desktop === 'mac' ? 0.42 : 0.36)}px`, filter: `drop-shadow(0 1px 1px ${mix(55, '#000')})` }" :stroke-width="2.25" />
-    <span v-if="locked && image" class="absolute -right-1 -bottom-1 grid size-[26px] place-items-center rounded-full bg-[#17181c] text-white ring-2 ring-white"><Lock class="size-3.5" /></span>
+    <span v-if="locked && (image || picture)" class="absolute -right-1 -bottom-1 grid size-[26px] place-items-center rounded-full bg-[#17181c] text-white ring-2 ring-white"><Lock class="size-3.5" /></span>
     <svg v-else-if="locked" viewBox="0 0 96 78" class="absolute inset-0 size-full"><g transform="translate(37 35)"><rect x="1" y="9" width="20" height="16" rx="3.5" fill="#fff" /><path d="M6 10V6a5 5 0 0 1 10 0v4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" /></g></svg>
   </span>
 </template>
