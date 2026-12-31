@@ -117,7 +117,7 @@ When you add or edit a bookmark, type part of a name in the **Category** box to 
 - **Open the app:** opens the app without asking. Appears once you choose an app.
 - **Open in the browser:** opens the website without asking. You don't need to choose an app. Use it for sites that open an app by themselves.
 - To open it the other way once, long-press the bookmark and choose from the menu.
-- **Choose an app:** more than 200 apps are grouped into categories such as Shopping, Money and payments, and NAS and router. Pick one from the category box at the top. You can also search by name. An app that matches the site address or bookmark name is shown at the top.
+- **Choose an app:** more than 200 apps are grouped into categories such as Shopping, Money and payments, and NAS and router. Pick one from the category box at the top. You can also search by name. An app that matches the site address or bookmark name is shown at the top. See the [App List](https://gitea.nurilab.pe.kr/nuricom/onelink/wiki/App-List) for all of them.
 - **Apps that open through the App Store:** for some apps, such as ipTIME Mobile Manager, DS finder and Synology Photos, we found no address that opens them directly. Their App Store page opens instead; tap **Open** there. The form tells you when you choose one.
 - **Opening directly with a shortcut (iPhone and iPad):** the Shortcuts app can open these apps, and apps that aren't in the list, without the App Store.
   1. Choose the app, or press **Enter an app address**, then press **Open directly with a shortcut**.
@@ -129,7 +129,8 @@ When you add or edit a bookmark, type part of a name in the **Category** box to 
 - **Reporting a problem:** if OneLink is still on the screen a few seconds after you tap an app, **Didn't the app open?** appears. If the app is installed but your phone says the address is invalid, press **Report on GitHub**. A prefilled post opens on GitHub; sign in and submit it. It contains only the app name, the first part of the app address (`example://`), the device type and the OneLink version, never your bookmark's address. Anyone can read posts on GitHub.
 - The report is also saved on the server. Administrators see it in **Settings → Server → App link problems** and can post it to GitHub themselves.
 - If an app isn't in the list, press **Enter an app address** and type its address in a form like `youtube://`. To have an app added to the list, open an [issue](https://gitea.nurilab.pe.kr/nuricom/onelink/issues).
-- The addresses in the list are for iPhone apps, and companies can change them. Press **Test the app** on your phone before saving.
+- **Android:** the app you choose opens on Android too. If it's missing or can't be opened directly, its Play Store page appears. Install it or tap **Open** there. Apps that exist only on iPhone open as websites. For an app that isn't in the list, choose to enter the address yourself and paste its Play Store link. It then opens through the store page.
+- Companies can change the addresses that open their apps. Press **Test the app** on your phone before saving.
 - OneLink can't tell whether an app is installed. If it isn't, your phone says it can't open the address.
 - On an iPhone, opening in the browser shows an empty tab for about a second. This keeps the link from being handed to the installed app.
 

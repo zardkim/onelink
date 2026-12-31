@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 
 vi.stubGlobal('navigator', { userAgent: '', maxTouchPoints: 0 });
-const { appAddress, appOf, isAppUrl, knownApp, searchApps, shortcutName, shortcutUrl } = await import('./appLink');
+const { addressHere, appAddress, appOf, isAppUrl, knownApp, playPack, playUrl, searchApps, shortcutName, shortcutUrl } = await import('./appLink');
 const { APPS } = await import('./apps');
 
 test.each([
@@ -48,6 +48,19 @@ test('search', () => {
   expect(names(' ')).toEqual([]);
 });
 
+test('termix', () => expect(knownApp('https://ssh.home.example/', 'Termix')?.url).toBe('termix-mobile://'));
+
+test('play store links', () => {
+  expect(playPack('https://play.google.com/store/apps/details?id=com.karmaa.termix')).toBe('com.karmaa.termix');
+  expect(playPack('https://play.google.com/store/apps/details?hl=ko&id=com.kakao.talk&pli=1')).toBe('com.kakao.talk');
+  expect(appOf(playUrl('com.kakao.talk'))?.ko).toBe('카카오톡');
+  expect(isAppUrl(playUrl('org.example.app'))).toBe(true);
+  for (const url of ['https://play.google.com/store/apps', 'https://a.example/details?id=com.a.b', 'market://details?id=x;end', 'kakaotalk://']) expect(playPack(url), url).toBe('');
+  // 안드로이드의 주소는 아이폰에서 쓰지 못한다.
+  expect(addressHere(playUrl('org.example.app'))).toBe('');
+  expect(addressHere('kakaotalk://')).toBe('kakaotalk://');
+});
+
 test('shortcuts', () => {
   for (const name of ['DSfinder', 'ipTIME 관리', 'a&b=c']) {
     expect(isAppUrl(shortcutUrl(name))).toBe(true);
@@ -60,7 +73,11 @@ test('shortcuts', () => {
 
 test('the list is usable', () => {
   expect(new Set(APPS.map((app) => app.url)).size).toBe(APPS.length);
+  const packs = APPS.map((app) => app.pack).filter(Boolean);
+  expect(new Set(packs).size).toBe(packs.length);
   for (const app of APPS) {
+    if (app.pack) expect(playPack(playUrl(app.pack)), app.ko).toBe(app.pack);
+    if (app.page) expect(app.page).toMatch(/^https:\/\/\S+\/$|\/maps$/);
     expect(isAppUrl(app.url), app.url).toBe(true);
     expect(appOf(app.url)).toBe(app);
     for (const site of app.sites) if (!site.includes('/')) expect(knownApp(`https://${site.replace('=', '')}/`), site).toBe(app);

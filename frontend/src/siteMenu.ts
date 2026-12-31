@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 import { Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CircleCheck, CircleHelp, Copy, ExternalLink, Eye, EyeOff, FolderInput, History, Pencil, Smartphone, Star, StarOff, Trash2 } from '@lucide/vue';
 import { api, type Bookmark, type Category } from './api';
-import { openApp, openWeb } from './appLink';
+import { addressHere, openApp, openWeb } from './appLink';
 import { isHidden, visit } from './board';
 import { copy } from './copy';
 import { t } from './i18n';
@@ -29,12 +29,14 @@ async function star(b: Bookmark) {
   }
   await loadBoard().catch(notify);
 }
-const goApp = (b: Bookmark) => (visit(b.id), openApp(b.app_url, b.url));
+const goApp = (b: Bookmark) => (visit(b.id), openApp(b.app_url, b.url, b.title));
+/** 이 휴대폰에서 앱으로 열 수 있는지. 아이폰에만 있는 앱은 안드로이드에서 웹으로 연다. */
+const hasApp = (b: Bookmark) => !!b.app_url && !!addressHere(b.app_url, b.url, b.title);
 const goWeb = (b: Bookmark) => (visit(b.id), openWeb(b.url, t('웹으로 여는 중')));
 /** 휴대폰에서 여는 방법을 정해 두었는지. 아니면 보통 링크처럼 연다. */
-const chosen = (b: Bookmark) => !!b.app_url || b.open_in === 'web';
+const chosen = (b: Bookmark) => hasApp(b) || b.open_in === 'web';
 const ways = (b: Bookmark): MenuItem[] => [
-  ...(b.app_url ? [{ label: t('앱으로 열기'), icon: Smartphone, run: () => goApp(b) }] : []),
+  ...(hasApp(b) ? [{ label: t('앱으로 열기'), icon: Smartphone, run: () => goApp(b) }] : []),
   { label: t('웹으로 열기'), icon: ExternalLink, run: () => goWeb(b) },
 ];
 /** extra는 이동 항목 뒤에 붙는다. icons는 가로로도 늘어놓은 보기라 앞뒤로 옮긴다고 적는다. */

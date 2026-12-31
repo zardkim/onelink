@@ -22,6 +22,7 @@ WIKI=https://gitea.nurilab.pe.kr/nuricom/onelink
 for lang in ko en; do
   [ $lang = ko ] && out=guide.md || out=guide.en.md
   sed -e 's#(%EC%82%AC%EC%9A%A9-%EC%95%88%EB%82%B4)#(guide.md)#' -e 's#(User-Guide)#(guide.en.md)#' \
+      -e "s#$WIKI/wiki/#https://github.com/zardkim/onelink/wiki/#" \
       -e "s#$WIKI/src/branch/main/README.en.md#README.en.md#; s#$WIKI/src/branch/main/README.md#README.md#" \
       -e "s#$WIKI/src/branch/main/docker-compose.yml#docker-compose.yml#; s#$WIKI/issues#https://github.com/zardkim/onelink/issues#" "guide/$lang.md" > ".github/$out"
 done

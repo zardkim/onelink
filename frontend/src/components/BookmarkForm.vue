@@ -5,7 +5,7 @@ import { t } from '../i18n';
 import { api, type Bookmark, type Category, type Found, type Suggestion } from '../api';
 import { loadBoard, notify, store } from '../store';
 import { isShut } from '../locks';
-import { appAddress, appName, appOf, isAppUrl, knownApp, openApp, shortcutName, shortcutUrl, viaStore } from '../appLink';
+import { addressHere, android, appAddress, appName, appOf, isAppUrl, knownApp, openApp, playPack, playUrl, shortcutName, shortcutUrl, viaStore } from '../appLink';
 import type { PhoneApp } from '../apps';
 import { touch } from '../sortable';
 import AppPicker from './AppPicker.vue';
@@ -66,6 +66,25 @@ function write() {
   custom.value = true;
   nextTick(() => appBox.value?.focus());
 }
+
+/** Play 스토어에서 공유한 주소를 붙여 넣으면 앱을 여는 주소로 바꾼다. */
+watch(app, (text) => {
+  const pack = custom.value && /^https:/.test(text.trim()) && playPack(text);
+  if (!pack) return;
+  const one = appOf(playUrl(pack));
+  if (one) choose(one);
+  else app.value = playUrl(pack);
+});
+/** 이 북마크를 휴대폰에서 열 때 알아 둘 것 */
+const appHint = computed(() => {
+  if (shortcut.value !== null) return t('아이폰과 아이패드에서만 됩니다. 기기마다 같은 이름의 단축어가 있어야 합니다. 안드로이드에서는 북마크에 맞는 앱을 열고, 없으면 웹으로 엽니다.');
+  if (custom.value && playPack(app.value)) return t('안드로이드에서 Play 스토어의 앱 화면을 엽니다. 그 화면에서 열기를 누르세요. 아이폰에서는 웹으로 열립니다.');
+  if (custom.value) return t('안드로이드 앱은 Play 스토어의 공유 주소를 붙여 넣어도 됩니다.');
+  if (android && current.value) return current.value.pack ? t('앱이 없거나 바로 열 수 없으면 Play 스토어의 앱 화면이 나옵니다. 그 화면에서 설치하거나 열기를 누르세요.') : t('안드로이드에서는 웹으로 열립니다.');
+  if (viaStore(app.value)) return t('이 앱을 바로 여는 주소를 찾지 못해 앱 스토어 화면을 엽니다. 그 화면에서 열기를 누르세요. 아이폰이면 단축어를 만들어 바로 열 수도 있습니다.');
+  return t('앱은 설치되어 있어야 열립니다. PC에서는 언제나 웹으로 열립니다.');
+});
+const testable = computed(() => touch && ready.value && !!addressHere(app.value.trim(), url.value, title.value));
 
 /** 이름은 휴대폰에서 똑같이 치기 쉽도록 띄어쓰기를 뺀다. */
 function byShortcut() {
@@ -218,12 +237,12 @@ async function save(moving?: Found) {
         </div>
         <label v-if="custom" class="field">{{ t('앱 주소') }}<input ref="appBox" v-model="app" class="input" maxlength="2000" autocapitalize="off" autocomplete="off" spellcheck="false" :placeholder="t('예: {example}', { example: 'youtube://' })" /></label>
         <ShortcutSteps v-if="shortcut !== null" v-model="shortcut" :app="target" />
-        <div v-if="(known && !app && !custom && shortcut === null) || viaStore(app) || custom || (touch && ready)" class="flex flex-wrap gap-2">
-          <button v-if="viaStore(app) || custom" type="button" class="btn min-h-10! px-3.5! text-sm pointer-coarse:min-h-11!" @click="byShortcut">{{ t('단축어로 바로 열기') }}</button>
+        <div v-if="(known && !app && !custom && shortcut === null) || (!android && (viaStore(app) || custom)) || testable" class="flex flex-wrap gap-2">
+          <button v-if="!android && (viaStore(app) || custom)" type="button" class="btn min-h-10! px-3.5! text-sm pointer-coarse:min-h-11!" @click="byShortcut">{{ t('단축어로 바로 열기') }}</button>
           <button v-if="known && !app && !custom && shortcut === null" type="button" class="btn min-h-10! px-3.5! text-sm pointer-coarse:min-h-11!" @click="choose(known)">{{ t('{app} 앱 넣기', { app: appName(known) }) }}</button>
-          <button v-if="touch && ready" type="button" class="btn min-h-10! px-3.5! text-sm pointer-coarse:min-h-11!" @click="openApp(app.trim(), url)"><Smartphone />{{ t('앱이 열리는지 확인') }}</button>
+          <button v-if="testable" type="button" class="btn min-h-10! px-3.5! text-sm pointer-coarse:min-h-11!" @click="openApp(app.trim(), url, title)"><Smartphone />{{ t('앱이 열리는지 확인') }}</button>
         </div>
-        <p :id="`${field}-app`" class="hint">{{ shortcut !== null ? t('아이폰과 아이패드에서만 됩니다. 기기마다 같은 이름의 단축어가 있어야 합니다.') : viaStore(app) ? t('이 앱을 바로 여는 주소를 찾지 못해 앱 스토어 화면을 엽니다. 그 화면에서 열기를 누르세요. 아이폰이면 단축어를 만들어 바로 열 수도 있습니다.') : t('앱은 설치되어 있어야 열립니다. PC에서는 언제나 웹으로 열립니다.') }}</p>
+        <p :id="`${field}-app`" class="hint">{{ appHint }}</p>
         <fieldset>
           <legend class="font-medium">{{ t('누르면') }}</legend>
           <label class="flex min-h-11 items-center gap-3"><input v-model="opens" type="radio" class="check" value="ask" />{{ ready ? t('앱과 웹 중에서 고르기') : t('휴대폰이 정하는 대로 열기') }}</label>
