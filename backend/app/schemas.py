@@ -121,6 +121,7 @@ class ServerSettings(In):
     # 자동 검사 주기(시간). 0이면 끈다.
     check_hours: Literal[0, 1, 6, 24]
     site_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)] | None = None
+    apps_update: bool | None = None  # 새 앱 목록을 저절로 받을지
     backup_every: Literal[0, 1, 7, 30] | None = None
     backup_day: Annotated[int, Field(ge=0, le=31)] | None = None
     backup_minute: Annotated[int, Field(ge=0, le=1439)] | None = None
@@ -138,6 +139,27 @@ class BackupStatus(BaseModel):
     error: str
     next: UtcTime | None
     zone: str
+
+
+class AppGroup(BaseModel):
+    group: str
+    icon: str
+    color: str
+    apps: list[list[str]]
+
+
+class AppList(BaseModel):
+    revision: int
+    updated: str
+    groups: list[AppGroup]
+
+
+class AppListStatus(BaseModel):
+    count: int
+    revision: int
+    updated: str
+    checked_at: UtcTime | None
+    error: str
 
 
 class AppReportIn(In):
@@ -416,6 +438,7 @@ class BookmarkOut(BaseModel):
 
 class Board(BaseModel):
     rev: str
+    apps: int  # 휴대폰 앱 목록의 번호
     categories: list[CategoryOut]
     bookmarks: list[BookmarkOut]
 

@@ -4,6 +4,7 @@ WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
+COPY apps/apps.json /apps/
 RUN npm run check && npm run build
 
 FROM python:3.12-slim
@@ -14,11 +15,11 @@ RUN pip install --no-cache-dir --only-binary=:all: -r requirements.txt
 COPY backend/app ./app
 COPY backend/migrations ./migrations
 COPY extension ./extension
-COPY LICENSE ./
+COPY LICENSE apps/apps.json ./
 COPY --from=web /web/dist ./static
 COPY docker-entrypoint.sh /usr/local/bin/
 ARG VERSION=dev
-ENV APP_VERSION=$VERSION DATA_DIR=/data STATIC_DIR=/app/static EXTENSION_DIR=/app/extension LICENSE_FILE=/app/LICENSE PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ENV APP_VERSION=$VERSION DATA_DIR=/data STATIC_DIR=/app/static EXTENSION_DIR=/app/extension LICENSE_FILE=/app/LICENSE APPS_FILE=/app/apps.json PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 VOLUME /data
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --start-interval=2s \

@@ -1,5 +1,6 @@
 import { reactive } from 'vue';
 import { api, ApiError, keys, message, unreachable, type AuthConfig, type Board, type Bookmark, type Me, type Space } from './api';
+import { followApps } from './apps';
 import { forget, recall, remember } from './offline';
 import { applyLanguage, t } from './i18n';
 import { applyTheme } from './themes';
@@ -102,6 +103,7 @@ export async function loadBoard(tries = 6) {
   remember(store.me, withoutHidden(board), store.savedAt);
   store.board = board;
   store.offline = false;
+  void followApps(board.apps);
   if (tries > 0 && board.bookmarks.some((b) => b.pending)) {
     pollTimer = window.setTimeout(() => loadBoard(tries - 1).catch(() => {}), (7 - tries) * 1000);
   }

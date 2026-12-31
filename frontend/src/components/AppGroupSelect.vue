@@ -14,10 +14,10 @@ const button = ref<HTMLButtonElement | null>(null);
 const panel = ref<HTMLElement | null>(null);
 const open = ref(false);
 const active = ref(0);
-const rows: (AppGroup | undefined)[] = [undefined, ...GROUPS];
+const rows = computed((): (AppGroup | undefined)[] => [undefined, ...GROUPS.value]);
 const name = (group?: AppGroup) => (group ? group[locale.value === 'ko' ? 'ko' : 'en'] : t('모든 분류'));
-const count = (group?: AppGroup) => (group ? group.apps.length : GROUPS.reduce((sum, g) => sum + g.apps.length, 0));
-const chosen = computed(() => GROUPS.find((g) => g.ko === props.value));
+const count = (group?: AppGroup) => (group ? group.apps.length : GROUPS.value.reduce((sum, g) => sum + g.apps.length, 0));
+const chosen = computed(() => GROUPS.value.find((g) => g.ko === props.value));
 
 function place() {
   if (!open.value || !button.value || !panel.value) return;
@@ -28,7 +28,7 @@ function place() {
 const reveal = () => nextTick(() => panel.value?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }));
 async function show() {
   open.value = true;
-  active.value = rows.indexOf(chosen.value);
+  active.value = rows.value.indexOf(chosen.value);
   await nextTick();
   panel.value?.showPopover();
   place();
@@ -37,14 +37,14 @@ async function show() {
 const flip = () => (open.value ? void (open.value = false) : show());
 function choose(index: number) {
   open.value = false;
-  emit('pick', rows[index]?.ko ?? '');
+  emit('pick', rows.value[index]?.ko ?? '');
 }
 function key(event: KeyboardEvent) {
-  const to = { ArrowDown: active.value + 1, ArrowUp: active.value - 1, Home: 0, End: rows.length - 1 }[event.key];
+  const to = { ArrowDown: active.value + 1, ArrowUp: active.value - 1, Home: 0, End: rows.value.length - 1 }[event.key];
   if (to !== undefined) {
     event.preventDefault();
     if (!open.value) return void show();
-    active.value = (to + rows.length) % rows.length;
+    active.value = (to + rows.value.length) % rows.value.length;
     reveal();
   } else if (open.value && (event.key === 'Enter' || event.key === ' ')) {
     event.preventDefault();

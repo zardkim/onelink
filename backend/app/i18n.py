@@ -107,6 +107,9 @@ MESSAGES: dict[str, dict[str, str]] = {"en": {
         "The connection code is incorrect or has expired. Please create a new one.",
     "브라우저 확장": "Browser extension",
     "연결을 찾을 수 없습니다.": "Connection not found.",
+    # 앱 목록
+    "새 앱 목록을 받지 못했습니다. 지금 있는 목록을 계속 씁니다.": "Couldn't get the new app list. The current list stays in use.",
+    "새 앱 목록을 저장하지 못했습니다. 디스크 공간과 폴더 권한을 확인해 주세요.": "Couldn't save the new app list. Check disk space and folder permissions.",
     # 백업
     "백업하지 못했습니다. 디스크 공간과 폴더 권한을 확인해 주세요.": "The backup failed. Check disk space and folder permissions.",
     "디스크 공간과 폴더 권한을 확인해 주세요.": "Check disk space and folder permissions.",

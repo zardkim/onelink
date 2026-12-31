@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 import httpcore
 from sqlalchemy import and_, delete, exists, func, insert, or_, select, update
 
-from . import backups, favicons, trash
+from . import backups, favicons, phone_apps, trash
 from .classify import host_of, is_private
 from .db import SessionLocal, utcnow
 from .models import Bookmark, Category, SiteCheck, User
@@ -292,6 +292,7 @@ def _loop() -> None:
                 next_tidy = utcnow() + timedelta(hours=1)
                 tidy()
             backups.scheduled()
+            phone_apps.scheduled()
         except Exception:
             log.exception("상태 검사를 마치지 못함")
         if not more:

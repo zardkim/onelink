@@ -38,7 +38,7 @@ def shown_texts():
 @pytest.mark.parametrize("lang", i18n.MESSAGES)
 def test_every_message_is_translated(lang):
     texts = [(f, s) for f, s in shown_texts() if not s.startswith(("북마크한 사이트를", '{"answers"')) and s != "초과"
-             and f not in ("safe_http.py", "favicons.py")]  # 이 둘의 오류는 안에서만 쓰인다
+             and f not in ("safe_http.py", "favicons.py", "app_list.py")]  # 이 파일들의 오류는 안에서만 쓰인다
     assert len(texts) > 60
     assert [x for x in texts if KOREAN.search(i18n.t(x[1], lang))] == []
 

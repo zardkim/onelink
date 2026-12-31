@@ -5,7 +5,7 @@ from fastapi import APIRouter, Body, Cookie, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select, update
 
-from .. import changes, config, favicons, folder_icon, hidden, i18n, schemas, status, trash, visits
+from .. import changes, config, favicons, folder_icon, hidden, i18n, phone_apps, schemas, status, trash, visits
 from ..auth import DB, CurrentUser, WebOrExtensionUser, check_all_limit, check_category_limit, check_limit, check_password, current_user, hash_password, icon_limit, login_limit, matches, pin_limit
 from ..db import SessionLocal, utcnow
 from ..models import Bookmark, Category, Favicon, IconImage, SiteCheck, User
@@ -106,7 +106,7 @@ def board(user: CurrentUser, db: DB):
         .order_by(Bookmark.category_id, Bookmark.position, Bookmark.id)
     )
     shown = [schemas.CategoryOut.model_validate(c).model_copy(update={"open": c.id in user.opened}) for c in categories]
-    return {"rev": rev, "categories": shown, "bookmarks": [_out(*row) for row in rows]}
+    return {"rev": rev, "apps": phone_apps.current()["revision"], "categories": shown, "bookmarks": [_out(*row) for row in rows]}
 
 
 @router.get("/board/rev")

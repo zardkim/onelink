@@ -1,3 +1,4 @@
+import { computed } from 'vue';
 import list from './aliases.json';
 import type { Bookmark } from './api';
 import { parse, siteApp } from './appLink';
@@ -6,24 +7,27 @@ import { initials, letters } from './hangul';
 
 /**
  * 북마크 검색의 색인. 'google'로 '구글'을, '플렉스'로 'plex'를 찾도록 같은 이름을 함께 적어 둔다.
- * 이름의 묶음은 앱 목록(apps.json)과 aliases.json에서 온다. 더하려면 aliases.json에 한 줄을 넣는다.
+ * 이름의 묶음은 앱 목록(apps.ts)과 aliases.json에서 온다. 더하려면 aliases.json에 한 줄을 넣는다.
  */
 const plain = (text: string) => text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-const GROUPS = new Map<string, Set<string>>();
-for (const names of [...APPS.map((app) => app.names), ...(list as string[]).map((line) => line.split('|'))]) {
-  // 한 글자 이름(X, 숲)은 아무 데나 맞으므로 주소로만 알아본다.
-  for (const key of names.map(plain).filter((name) => name.length > 1)) GROUPS.set(key, new Set([...(GROUPS.get(key) ?? []), ...names]));
-}
-const LONGEST = Math.max(...[...GROUPS.keys()].map((key) => key.length));
+const GROUPS = computed(() => {
+  const groups = new Map<string, Set<string>>();
+  for (const names of [...APPS.value.map((app) => app.names), ...(list as string[]).map((line) => line.split('|'))]) {
+    // 한 글자 이름(X, 숲)은 아무 데나 맞으므로 주소로만 알아본다.
+    for (const key of names.map(plain).filter((name) => name.length > 1)) groups.set(key, new Set([...(groups.get(key) ?? []), ...names]));
+  }
+  return groups;
+});
+const LONGEST = computed(() => Math.max(...[...GROUPS.value.keys()].map((key) => key.length)));
 
 /** 글에 든 낱말과, 이어 붙인 두세 낱말로 같은 이름을 찾는다. '구글지도'처럼 붙여 쓴 것은 앞부분으로 찾는다. */
 function others(text: string): string[] {
   const words = text.normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   const out = new Set<string>();
-  const add = (key: string) => GROUPS.get(key)?.forEach((name) => out.add(name));
+  const add = (key: string) => GROUPS.value.get(key)?.forEach((name) => out.add(name));
   words.forEach((word, i) => {
     for (let n = 1; n <= 3 && i + n <= words.length; n++) add(words.slice(i, i + n).join(''));
-    if (/^[\uac00-\ud7a3]/.test(word)) for (let n = Math.min(word.length - 1, LONGEST); n > 1; n--) add(word.slice(0, n));
+    if (/^[\uac00-\ud7a3]/.test(word)) for (let n = Math.min(word.length - 1, LONGEST.value); n > 1; n--) add(word.slice(0, n));
   });
   return [...out];
 }

@@ -1,4 +1,7 @@
-[
+{
+"revision": 1,
+"updated": "2026-12-31",
+"groups": [
   { "group": "포털·검색·AI|Search and AI", "icon": "search", "color": "#2563eb", "apps": [
     ["naversearchapp://", "네이버|Naver", "=naver.com", "com.nhn.android.search"],
     ["daumapps://", "다음|Daum", "=daum.net", "net.daum.android.daum"],
@@ -286,3 +289,4 @@
     ["ibooks://", "애플 도서|Apple Books|도서", "books.apple.com"]
   ] }
 ]
+}

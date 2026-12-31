@@ -72,10 +72,10 @@ test('shortcuts', () => {
 });
 
 test('the list is usable', () => {
-  expect(new Set(APPS.map((app) => app.url)).size).toBe(APPS.length);
-  const packs = APPS.map((app) => app.pack).filter(Boolean);
+  expect(new Set(APPS.value.map((app) => app.url)).size).toBe(APPS.value.length);
+  const packs = APPS.value.map((app) => app.pack).filter(Boolean);
   expect(new Set(packs).size).toBe(packs.length);
-  for (const app of APPS) {
+  for (const app of APPS.value) {
     if (app.pack) expect(playPack(playUrl(app.pack)), app.ko).toBe(app.pack);
     if (app.page) expect(app.page).toMatch(/^https:\/\/\S+\/$|\/maps$/);
     expect(isAppUrl(app.url), app.url).toBe(true);

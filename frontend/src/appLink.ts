@@ -10,7 +10,7 @@ export function siteApp(to: URL): PhoneApp | undefined {
   const host = to.hostname.replace(/^(www|m|mobile)\./, '');
   let best = 0;
   let app: PhoneApp | undefined;
-  for (const one of APPS) {
+  for (const one of APPS.value) {
     for (const site of one.sites) {
       const exact = site.startsWith('=');
       const slash = site.indexOf('/');
@@ -43,20 +43,20 @@ export function appAddress(app: PhoneApp, url: string): string {
 /** 이름 전체나 ‘ - ’, ‘ | ’, ‘: ’로 나뉜 한 부분이 앱 이름과 같은 것 */
 function namedApp(title: string): PhoneApp | undefined {
   const parts = [title, ...title.split(/\s[-–—|·]\s|[|:(),]/)].map(plain).filter((part) => part.length > 1);
-  return APPS.find((app) => app.names.some((name) => parts.includes(plain(name))));
+  return APPS.value.find((app) => app.names.some((name) => parts.includes(plain(name))));
 }
 /** 치는 말이 들어간 앱. 이름이 그 말로 시작하는 것을 앞에 둔다. */
 export function searchApps(text: string): PhoneApp[] {
   const first = (app: PhoneApp) => app.names.some((name) => plain(name).startsWith(plain(text)));
-  return text.trim() ? APPS.filter((app) => app.names.some((name) => found(name, text))).sort((a, b) => Number(first(b)) - Number(first(a))) : [];
+  return text.trim() ? APPS.value.filter((app) => app.names.some((name) => found(name, text))).sort((a, b) => Number(first(b)) - Number(first(a))) : [];
 }
 /** 앱 주소가 목록의 어느 앱인지 */
 export function appOf(url: string): PhoneApp | undefined {
   const pack = playPack(url);
-  if (pack) return APPS.find((app) => app.pack === pack);
+  if (pack) return APPS.value.find((app) => app.pack === pack);
   const scheme = url.split(':')[0]!.toLowerCase();
   // 앱 스토어의 주소는 앞부분이 모두 같다.
-  return APPS.find((app) => app.url === url) ?? (scheme === 'itms-apps' ? undefined : APPS.find((app) => app.url.split(':')[0]!.toLowerCase() === scheme));
+  return APPS.value.find((app) => app.url === url) ?? (scheme === 'itms-apps' ? undefined : APPS.value.find((app) => app.url.split(':')[0]!.toLowerCase() === scheme));
 }
 /** Play 스토어의 앱 화면 주소에서 패키지 이름을 읽는다. 스토어에서 공유한 웹 주소도 받는다. */
 export const playPack = (url: string) => /^(?:market:\/\/|https:\/\/play\.google\.com\/store\/apps\/)details\?(?:\S*&)?id=([A-Za-z]\w*(?:\.\w+)+)(?:[&#]\S*)?$/.exec(url.trim())?.[1] ?? '';

@@ -4,6 +4,7 @@
 !backend/migrations
 !frontend
 !extension
+!apps/apps.json
 !LICENSE
 frontend/node_modules
 frontend/dist

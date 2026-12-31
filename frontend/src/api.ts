@@ -4,7 +4,8 @@ export type Space = 'personal' | 'work';
 export interface User { id: number; username: string; role: 'admin' | 'user'; is_active: boolean }
 export interface Me extends User { theme: string; language: string; work_enabled: boolean; auto_category: boolean; track_visits: boolean; /** 바탕화면과 창의 모양 */ desktop: 'mac' | 'windows'; wallpaper: string; photo: string | null }
 export interface AuthConfig { needs_setup: boolean; signup_enabled: boolean; site_name: string }
-export interface ServerSettings { signup_enabled: boolean; allow_lan: boolean; check_hours: 0 | 1 | 6 | 24; site_name: string; /** 자동 백업: 0 끄기, 1 매일, 7 매주, 30 매달 */ backup_every: 0 | 1 | 7 | 30; /** 요일(월요일 0) 또는 날짜 */ backup_day: number; /** 자정부터의 분, 서버 시간 */ backup_minute: number }
+export interface ServerSettings { signup_enabled: boolean; allow_lan: boolean; check_hours: 0 | 1 | 6 | 24; site_name: string; /** 자동 백업: 0 끄기, 1 매일, 7 매주, 30 매달 */ backup_every: 0 | 1 | 7 | 30; /** 요일(월요일 0) 또는 날짜 */ backup_day: number; /** 자정부터의 분, 서버 시간 */ backup_minute: number; /** 새 앱 목록을 저절로 받을지 */ apps_update: boolean }
+export interface AppListStatus { count: number; revision: number; updated: string; checked_at: string | null; error: string }
 export interface BackupFile { name: string; at: string; kind: string; size: number }
 export interface Backups { items: BackupFile[]; error: string; next: string | null; zone: string }
 export interface AppReport { id: number; address: string; name: string; device: string; count: number; last_at: string }
@@ -18,7 +19,7 @@ export interface Bookmark {
   tags: string[];
   /** 휴대폰 앱을 여는 주소. 없으면 빈 글 */ app_url: string; /** 휴대폰에서 누르면 고르기, 앱, 웹 */ open_in: 'ask' | 'app' | 'web';
 }
-export interface Board { /** 목록이 바뀔 때마다 달라지는 번호 */ rev?: string; categories: Category[]; bookmarks: Bookmark[] }
+export interface Board { /** 목록이 바뀔 때마다 달라지는 번호 */ rev?: string; /** 휴대폰 앱 목록의 번호 */ apps?: number; categories: Category[]; bookmarks: Bookmark[] }
 
 export interface Found { id: number; category_id: number; category: string; title: string; url: string; similar: boolean }
 interface DuplicateGroup { key: string; kind: 'same' | 'similar' | 'title'; space: Space; items: { id: number; created_at: string }[] }

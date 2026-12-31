@@ -17,7 +17,7 @@ const query = ref('');
 const only = ref('');
 const lists = computed(() => {
   if (query.value.trim()) return [{ key: '', name: t('찾은 앱'), group: undefined, apps: searchApps(query.value) }].filter((list) => list.apps.length);
-  const groups = GROUPS.map((group) => ({ key: group.ko, name: group[locale.value === 'ko' ? 'ko' : 'en'], group, apps: group.apps }));
+  const groups = GROUPS.value.map((group) => ({ key: group.ko, name: group[locale.value === 'ko' ? 'ko' : 'en'], group, apps: group.apps }));
   if (only.value) return groups.filter((group) => group.key === only.value);
   return props.fit ? [{ key: '', name: t('이 북마크에 맞는 앱'), group: undefined, apps: [props.fit] }, ...groups] : groups;
 });
@@ -51,7 +51,7 @@ function first() {
           <h3 class="mb-1 flex items-center gap-2 text-sm font-medium text-muted"><GroupMark v-if="list.group" :group="list.group" />{{ list.name }}</h3>
           <ul class="-mx-2.5 grid grid-cols-2 gap-x-1">
             <li v-for="app in list.apps" :key="app.url" class="min-w-0">
-              <button type="button" class="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left font-medium hover:bg-soft" :aria-pressed="app === value" @click="emit('pick', app)"><span class="min-w-0 flex-1 truncate">{{ appName(app) }}</span><Check v-if="app === value" class="size-4 flex-none text-accent" /></button>
+              <button type="button" class="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left font-medium hover:bg-soft" :aria-pressed="app.url === value?.url" @click="emit('pick', app)"><span class="min-w-0 flex-1 truncate">{{ appName(app) }}</span><Check v-if="app.url === value?.url" class="size-4 flex-none text-accent" /></button>
             </li>
           </ul>
         </section>
