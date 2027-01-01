@@ -14,6 +14,11 @@
     <div id="update" class="notice" hidden><p data-t="update"></p><button id="update-now" type="button" data-t="updateNow"></button></div>
     <p id="message" class="hint" data-t="loading"></p>
     <button id="reconnect" type="button" hidden data-t="openOptions"></button>
+    <section id="already" role="alertdialog" aria-labelledby="already-title" aria-describedby="already-list" hidden>
+      <h2 id="already-title"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /><path d="m9 10 2 2 4-4" /></svg><span data-t="alreadySaved"></span></h2>
+      <ul id="already-list"></ul>
+      <div class="actions"><button id="add-anyway" type="button" data-t="addAnyway"></button><button id="close" class="main" type="button" data-t="close"></button></div>
+    </section>
     <form id="form" hidden>
       <div class="site"><img id="icon" alt="" hidden /><label><span data-t="name"></span><input id="title" maxlength="300" /></label></div>
       <p id="address" class="hint address"></p>

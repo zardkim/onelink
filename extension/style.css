@@ -82,3 +82,12 @@ button:disabled { opacity: 0.55; cursor: default; }
 .notice button { flex: none; background: var(--accent); color: var(--on); }
 section { display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; }
 h2 { margin: 0; font-size: 18px; }
+#already { gap: 16px; margin: 0; padding: 0; border: 0; }
+#already h2 { display: flex; align-items: center; gap: 8px; }
+#already h2 svg { flex: none; color: var(--accent); }
+#already ul { display: flex; flex-direction: column; gap: 8px; max-height: 260px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+#already li { display: flex; flex-direction: column; padding: 12px 14px; border-radius: 10px; background: var(--soft); }
+#already li strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+#already li span { color: var(--muted); font-size: 13px; }
+.actions { display: flex; gap: 8px; }
+.actions button { flex: 1; min-height: 48px; }

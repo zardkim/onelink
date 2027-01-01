@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "OneLink",
   "default_locale": "en",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAs2OKliysVdFCxs1rlTIPrBk2rk/12cB4wOMHfs8vL8+N9xa5PCIG4aZX0u1Isc4FO6tQ8pNY5yrGRQLaM4ytuH61ByN6NvSUofmlhvwUCBpk7HwqrR8E8pQB7O+mbK6YPYiZZ/0L0VVSacwhO9io3akrziypRYTfk0i+nXOlZjHBl6FUIkxJLTlYieKAVm6pLaw89kBmpRNgU9DSrkN2kMfeZECSJNtDW5EN9qksn4m8uhOclaM2zZR8tU4I1+4gFfKQFiBm9kJOHvvU+EYyksvsJIAdtH0Ah3EjUEq6+fNeS1uyeja+nuhmLeMlhN+XW7A/CyX9VNjU/9mjq+63GQIDAQAB",
   "description": "__MSG_description__",
   "minimum_chrome_version": "116",

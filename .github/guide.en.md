@@ -236,6 +236,8 @@ Browsers only allow app installation over HTTPS, or on `localhost` of the machin
 - From 0.7.0, loading the extension from a different folder replaces the one you have instead of adding another.
 - **If you use 0.6.0 or older**, remove the old extension this one time, install the new one, and connect it again with a code.
 
+**Pages you already saved:** click the icon and the extension says **Already in your bookmarks**, with the bookmark's name and category, instead of the add form. If you use the work space, it checks both personal and work. To save the page again, press **Add anyway**. If only `http`/`https` or `www.` differs, the add form tells you there is a similar address. Bookmarks that are only in the hidden category aren't mentioned. (Extension 0.8.0 and later)
+
 Bookmarks you add with the extension appear on an open OneLink page within about 3 seconds. If you were on another tab, OneLink checks as soon as you return to it. A page you haven't used for 10 minutes checks every 10 seconds. To see changes right away, press **Refresh** at the top of a folder window or in the category menu. Changes from other devices appear the same way.
 
 The extension reads the address, title, and icon of the current tab only when you click its icon, and connects only to the OneLink server you entered. Its language follows your browser, not your OneLink account.

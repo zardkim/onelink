@@ -74,6 +74,12 @@
   "addAnyway": {
     "message": "Add anyway"
   },
+  "alreadySaved": {
+    "message": "Already in your bookmarks"
+  },
+  "close": {
+    "message": "Close"
+  },
   "needCategory": {
     "message": "Choose a category or enter a name for a new one."
   },

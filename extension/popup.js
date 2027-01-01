@@ -78,13 +78,48 @@ function notice(found) {
   return found.length ? t('similar', names(found)) : '';
 }
 
+/** 확인하지 못하면 등록을 막지 않고 중복이 없는 것으로 본다. */
+function lookup(space) {
+  const query = new URLSearchParams({ url: state.tab.url, space });
+  return api(state.settings, 'GET', `/bookmarks/lookup?${query}`).catch(() => []);
+}
+
 async function checkDuplicate() {
   const { space } = state;
-  const query = new URLSearchParams({ url: state.tab.url, space });
-  const found = await api(state.settings, 'GET', `/bookmarks/lookup?${query}`).catch(() => []);
+  const found = await lookup(space);
   if (space !== state.space) return;
   show('duplicate', notice(found));
   $('save').textContent = found.some((f) => !f.similar) ? t('addAnyway') : t('save');
+}
+
+/** 이미 등록한 주소이면 추가 화면 대신 어디에 있는지 알린다. */
+function showAlready(rows, withSpace) {
+  $('already-list').replaceChildren(
+    ...rows.map((row) => {
+      const item = document.createElement('li');
+      const name = document.createElement('strong');
+      const place = document.createElement('span');
+      name.textContent = row.title;
+      place.textContent = withSpace ? `${t(row.space)} · ${row.category}` : row.category;
+      item.append(name, place);
+      return item;
+    }),
+  );
+  $('close').addEventListener('click', () => window.close());
+  $('add-anyway').addEventListener('click', () => {
+    $('already').hidden = true;
+    showForm();
+  });
+  show('message', '');
+  $('already').hidden = false;
+  $('close').focus();
+}
+
+function showForm() {
+  show('message', '');
+  $('form').hidden = false;
+  pickSpace('personal');
+  $('save').focus();
 }
 
 async function submit(event) {
@@ -127,10 +162,12 @@ async function start() {
   [state.tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!/^https?:/.test(state.tab?.url ?? '')) return show('message', t('notAPage'));
 
+  let session, categories, found;
   try {
-    const [session, categories] = await Promise.all([
+    [session, categories, ...found] = await Promise.all([
       api(state.settings, 'GET', '/extension/session'),
       api(state.settings, 'GET', '/categories'),
+      ...['personal', 'work'].map(async (space) => (await lookup(space)).map((row) => ({ ...row, space }))),
     ]);
     applyTheme(session.theme);
     state.categories = categories;
@@ -154,10 +191,9 @@ async function start() {
     state.release();
   });
   $('form').addEventListener('submit', submit);
-  show('message', '');
-  $('form').hidden = false;
-  pickSpace('personal');
-  $('save').focus();
+  const same = found.flat().filter((row) => !row.similar);
+  if (same.length) showAlready(same, session.work_enabled);
+  else showForm();
 }
 
 start();
