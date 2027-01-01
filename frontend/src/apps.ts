@@ -1,5 +1,5 @@
 import { computed, shallowRef, type Component } from 'vue';
-import { BookOpen, Briefcase, Clapperboard, CreditCard, Gamepad2, House, MapPin, MessageCircle, Music, Plane, Search, Server, ShoppingBag, Smartphone, Users, Utensils } from '@lucide/vue';
+import { BookOpen, Briefcase, Clapperboard, Cloud, CreditCard, Gamepad2, House, MapPin, MessageCircle, Music, Plane, Search, Server, ShoppingBag, Smartphone, Users, Utensils } from '@lucide/vue';
 import bundled from '../../apps/apps.json';
 import { api } from './api';
 
@@ -10,7 +10,7 @@ import { api } from './api';
 export interface PhoneApp { url: string; ko: string; en: string; names: string[]; sites: string[]; /** 안드로이드 패키지 이름. 없으면 아이폰에만 있다 */ pack: string; /** 안드로이드에서 앱 주소 대신 쓰는 웹 주소 */ page: string; /** 아이폰에서 앱을 여는 웹 주소. 뒤에 *가 붙으면 그 사이트의 다른 주소도 앱이 연다 */ apple: string[] }
 /** icon은 아래 ICONS의 이름, color는 그 바탕색 */
 export interface AppGroup { ko: string; en: string; icon: Component; color: string; apps: PhoneApp[] }
-const ICONS: Record<string, Component> = { search: Search, chat: MessageCircle, users: Users, video: Clapperboard, music: Music, game: Gamepad2, bag: ShoppingBag, food: Utensils, map: MapPin, plane: Plane, card: CreditCard, work: Briefcase, server: Server, book: BookOpen, home: House, phone: Smartphone };
+const ICONS: Record<string, Component> = { search: Search, chat: MessageCircle, users: Users, video: Clapperboard, music: Music, game: Gamepad2, bag: ShoppingBag, food: Utensils, map: MapPin, plane: Plane, card: CreditCard, work: Briefcase, cloud: Cloud, server: Server, book: BookOpen, home: House, phone: Smartphone };
 interface List { revision: number; groups: { group: string; icon: string; color: string; apps: string[][] }[] }
 const list = shallowRef<List>(bundled);
 export const GROUPS = computed((): AppGroup[] => list.value.groups.map(({ group, icon, color, apps }) => {
