@@ -59,6 +59,8 @@ Each category is a folder on the desktop. Click a folder to open it in a window.
 
 **Search** is in the middle of the top bar. You can also press `/`. Results appear right below it. Pick one with the arrow keys and press `Enter` to open it. Search covers names, addresses, tags and category names. Korean and English names of well-known sites match each other, so `google` finds 구글 and `플렉스` finds Plex.
 
+**Web search:** as you type, **Search Google** and **Search Naver** appear below the results. They open in a new tab. If nothing in your bookmarks matches, pressing `Enter` searches Google. Nothing you type is sent to Google or Naver until you choose one.
+
 **Tags** are added when you add or edit a bookmark. Separate them with a comma or `Enter`, or click one you already use. Click the search box to see your most used tags, or type `#movies` to list only bookmarks with that tag. For a tag with a space, type an underscore, as in `#family_trip`. Tags are kept when you export and import a bookmark file.
 
 **Settings → Search and tags** shows how many bookmarks are indexed and every tag you use. Type a word there to see which names and tags match. The index updates by itself whenever bookmarks change. If search results look wrong, press **Rebuild index**. Bookmarks in the hidden category are never indexed.
@@ -136,7 +138,7 @@ When you add or edit a bookmark, type part of a name in the **Category** box to 
 - OneLink can't tell whether an app is installed. If it isn't, your phone says it can't open the address.
 - On an iPhone, opening in the browser shows an empty tab for about a second. This keeps the link from being handed to the installed app.
 
-**Recent searches:** click the search box to see up to 10 recent searches. Searches without results aren't kept. Remove one with `×`, or all with **Clear all**. They are stored only in this browser and erased when you sign out.
+**Recent searches:** click the search box to see up to 10 recent searches. Searches without results are kept only if you searched the web for them. Remove one with `×`, or all with **Clear all**. They are stored only in this browser and erased when you sign out.
 
 ## Hidden category
 

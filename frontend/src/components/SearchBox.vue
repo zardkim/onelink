@@ -27,11 +27,19 @@ const found = computed(() => (searching.value ? search(base.value.entries, query
 /** 한꺼번에 그리는 결과 수. 더 많으면 몇 개가 더 있는지 알려 준다. */
 const MOST = 60;
 const rows = computed(() => found.value.slice(0, MOST));
+/** 북마크에 없는 것은 웹에서 찾는다. 누르기 전에는 찾는 말을 밖으로 보내지 않는다. */
+const engines = computed(() => {
+  const text = encodeURIComponent(query.value.trim());
+  return [
+    { name: t('구글'), mark: 'G', color: '#1a73e8', url: `https://www.google.com/search?q=${text}` },
+    { name: t('네이버'), mark: 'N', color: '#03a94d', url: `https://search.naver.com/search.naver?query=${text}` },
+  ];
+});
 const names = computed(() => new Map(categories.value.map((c) => [c.id, c.name])));
 const open = computed(() => wanted.value && (searching.value || (!query.value && searches.value.length + tags.value.length > 0)));
 watch(() => store.space, () => (query.value = ''));
 watch(query, () => {
-  active.value = searching.value && found.value.length ? 0 : -1; // Enter를 누르면 첫 결과가 열린다
+  active.value = searching.value ? 0 : -1; // Enter를 누르면 첫 결과가, 없으면 구글 검색이 열린다
   nextTick(() => panel.value?.scrollTo(0, 0));
 });
 
@@ -45,7 +53,7 @@ function place() {
   Object.assign(panel.value.style, { left: `${Math.max(8, Math.min(left, innerWidth - wide - 8))}px`, top: `${bottom + 5}px`, width: `${wide}px`, maxHeight: `${Math.max(120, height)}px` });
 }
 watch(open, async (now) => {
-  active.value = searching.value && found.value.length ? 0 : -1;
+  active.value = searching.value ? 0 : -1;
   if (!now) return;
   await nextTick();
   panel.value?.showPopover();
@@ -57,8 +65,8 @@ function pick(text: string) {
   input.value?.focus();
 }
 function key(event: KeyboardEvent) {
-  if (event.isComposing) return;
-  const count = searching.value ? rows.value.length : searches.value.length;
+  if (event.isComposing || event.keyCode === 229) return; // 사파리는 한글을 마치는 Enter를 229로 알린다
+  const count = searching.value ? rows.value.length + engines.value.length : searches.value.length;
   if (event.key === 'Escape') {
     if (open.value && !searching.value) wanted.value = false;
     else query.value = '';
@@ -89,7 +97,9 @@ function outside(event: Event) {
 }
 function visited(event: MouseEvent) {
   opened(event);
-  if ((event.target as HTMLElement).closest('[data-visit]')) keep();
+  const link = (event.target as HTMLElement).closest('[data-visit], [data-web]');
+  if (link?.hasAttribute('data-web')) keepSearch(query.value);
+  else if (link) keep();
 }
 onMounted(() => {
   document.addEventListener('pointerdown', outside, true);
@@ -111,17 +121,18 @@ defineExpose({ focus: () => input.value?.focus() });
     <label class="flex h-full min-w-0 flex-1 items-center gap-2.5 px-3.5">
       <Search class="size-[18px] flex-none" />
       <input
-        ref="input" v-model="query" type="search" role="combobox" autocomplete="off" :aria-label="t('북마크 검색')" :placeholder="t('이름, 주소, 태그 검색')" :aria-expanded="open" :aria-controls="list" :aria-activedescendant="open && active >= 0 ? `${list}-${active}` : undefined"
+        ref="input" v-model="query" type="search" role="combobox" autocomplete="off" :aria-label="t('북마크와 웹 검색')" :placeholder="t('북마크와 웹 검색')" :aria-expanded="open" :aria-controls="list" :aria-activedescendant="open && active >= 0 ? `${list}-${active}` : undefined"
         class="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-current placeholder:opacity-80" @focus="wanted = true" @click="wanted = true" @input="wanted = true" @keydown="key" @blur="leave"
       />
     </label>
     <!-- 막대의 글자색을 물려받지 않도록 그 밖에 그린다. -->
     <Teleport to="body">
       <!-- 누르는 동안 입력칸이 초점을 잃으면 목록이 먼저 닫힌다. -->
-      <div v-if="open" ref="panel" popover="manual" class="fixed inset-auto m-0 overflow-y-auto overscroll-contain rounded-xl border border-line bg-bg p-1.5 text-ink shadow-lg" @mousedown.prevent @click="visited" @auxclick="visited">
+      <div v-if="open" ref="panel" popover="manual" class="fixed inset-auto m-0 scroll-pb-16 overflow-y-auto overscroll-contain rounded-xl border border-line bg-bg p-1.5 text-ink shadow-lg" @mousedown.prevent @click="visited" @auxclick="visited">
         <template v-if="searching">
-          <p class="px-2.5 pt-1 pb-1.5 text-sm font-semibold text-muted" role="status">{{ found.length ? `${t('검색 결과')} ${t('{count}개', { count: found.length })}` : t('검색 결과가 없습니다. 다른 이름이나 주소로 찾아보세요.') }}</p>
-          <ul :id="list" role="listbox" :aria-label="t('검색 결과')">
+          <p class="px-2.5 pt-1 pb-1.5 text-sm font-semibold text-muted" role="status">{{ found.length ? `${t('검색 결과')} ${t('{count}개', { count: found.length })}` : t('북마크에 없습니다. 웹에서 찾아보세요.') }}</p>
+          <div :id="list" role="listbox" :aria-label="t('검색 결과')">
+          <ul role="none">
             <li v-for="(b, i) in rows" :id="`${list}-${i}`" :key="b.id" role="option" :aria-selected="active === i" class="hold rounded-lg aria-selected:bg-soft" v-on="holdMenu(t('{name} 메뉴', { name: b.title }), () => siteMenu(b))" @mousemove="active = i">
               <a :href="b.url" :data-visit="b.id" tabindex="-1" target="_blank" rel="noopener noreferrer" draggable="false" class="flex min-h-11 items-center gap-3 px-2.5">
                 <SiteIcon :bookmark="b" :size="24" /><span class="min-w-0 flex-1 truncate font-medium">{{ b.title }}</span><span v-if="b.tags?.length" class="max-w-[30%] flex-none truncate text-sm text-accent">{{ b.tags.map((tag) => `#${tag}`).join(' ') }}</span><StateBadge :bookmark="b" /><span class="max-w-[30%] flex-none truncate text-sm text-muted">{{ names.get(b.category_id) }}</span>
@@ -129,6 +140,12 @@ defineExpose({ focus: () => input.value?.focus() });
             </li>
           </ul>
           <p v-if="found.length > MOST" class="px-2.5 py-1.5 text-sm text-muted">{{ t('{count}개가 더 있습니다. 검색어를 더 넣어 좁혀 보세요.', { count: found.length - MOST }) }}</p>
+          <div role="none" class="sticky -bottom-1.5 -mx-1.5 -mb-1.5 flex flex-wrap gap-1.5 border-t border-line bg-bg p-1.5" :class="rows.length ? 'mt-1.5' : ''">
+            <div v-for="(engine, i) in engines" :id="`${list}-${rows.length + i}`" :key="engine.mark" role="option" :aria-selected="active === rows.length + i" class="flex-[1_0_auto] rounded-lg aria-selected:bg-soft" @mousemove="active = rows.length + i">
+              <a :href="engine.url" data-web tabindex="-1" target="_blank" rel="noopener noreferrer" draggable="false" class="flex min-h-11 items-center gap-2.5 px-2.5 font-medium"><span class="grid size-6 flex-none place-items-center rounded-md text-sm font-bold text-white" :style="{ background: engine.color }" aria-hidden="true">{{ engine.mark }}</span><span>{{ t('{name} 검색', { name: engine.name }) }}</span></a>
+            </div>
+          </div>
+          </div>
         </template>
         <template v-else>
         <template v-if="searches.length">
