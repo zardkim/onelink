@@ -10,14 +10,15 @@ from typing import Any
 from .schemas import _app_url
 
 SITE = re.compile(r"=?[a-z0-9-]+(\.[a-z0-9-]+)+(/[^\s?#]*)?")
+APPLE = re.compile(r"https://[a-z0-9-]+(\.[a-z0-9-]+)+/[^\s*#]*\*?")
 ANDROID = re.compile(r"[A-Za-z]\w*(\.\w+)+( https://[^\s#]+)?", re.ASCII)
 
 
 def _row(row: Any) -> list[str]:
     """한 줄을 확인한다. 뒤에 모르는 칸이 더 있으면 버린다."""
-    if not isinstance(row, list) or len(row) < 2 or not all(isinstance(v, str) and len(v) <= 500 for v in row[:4]):
+    if not isinstance(row, list) or len(row) < 2 or not all(isinstance(v, str) and len(v) <= 500 for v in row[:5]):
         raise ValueError("칸의 형식이 다름")
-    url, name, sites, android = (row + ["", ""])[:4]
+    url, name, sites, android, apple = (row + [""] * 3)[:5]
     if not url:
         raise ValueError("주소가 없음")
     _app_url(url)
@@ -27,7 +28,9 @@ def _row(row: Any) -> list[str]:
         raise ValueError("사이트의 형식이 다름")
     if android and not ANDROID.fullmatch(android):
         raise ValueError("안드로이드 패키지 이름의 형식이 다름")
-    return [url, name, sites, android]
+    if not all(APPLE.fullmatch(page) for page in apple.split()):
+        raise ValueError("아이폰 웹 주소의 형식이 다름")
+    return [url, name, sites, android, apple]
 
 
 def check(data: Any) -> tuple[dict[str, Any], list[str]]:

@@ -308,6 +308,7 @@ export default {
     '찾는 내용이 없습니다. 다른 말로 찾아보세요.': 'Nothing found. Try other words.',
     '앱 이름': 'App name',
     '내용이 채워진 GitHub 글쓰기 화면이 열립니다. 로그인하고 올리면 됩니다. 앱 이름, {address}, 기기 종류, OneLink 버전만 들어가고 북마크의 주소는 들어가지 않습니다.': 'This opens a prefilled post on GitHub. Sign in and submit it. It contains only the app name, {address}, the device type and the OneLink version, not your bookmark\'s address.',
+    '아이폰에서는 앱이 등록한 웹 주소로 엽니다. 앱이 없으면 그 사이트가 나옵니다. 앱이 열리지 않으면 단축어를 만들어 열 수 있습니다.': 'On an iPhone, this opens through a web address the app has registered. Without the app, the website opens. If the app doesn\'t open, you can use a shortcut.',
     '이 앱을 바로 여는 주소를 찾지 못해 앱 스토어 화면을 엽니다. 그 화면에서 열기를 누르세요. 아이폰이면 단축어를 만들어 바로 열 수도 있습니다.': 'We found no address that opens this app directly, so its App Store page opens. Tap Open there. On an iPhone you can also make a shortcut that opens it directly.',
     '단축어로 바로 열기': 'Open directly with a shortcut',
     '단축어로 열기': 'Opens with a shortcut',

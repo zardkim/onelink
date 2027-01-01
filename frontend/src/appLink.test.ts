@@ -84,3 +84,12 @@ test('the list is usable', () => {
   }
   for (const text of ['https://a.example', 'JavaScript:x', '카카오톡', 'youtube', 'a b://']) expect(isAppUrl(text), text).toBe(false);
 });
+
+test.each([
+  ['배틀넷', 'https://worldofwarcraft.blizzard.com/', 'https://blizzard.com/invite/'],
+  ['스팀', 'https://store.steampowered.com/app/10/', 'https://store.steampowered.com/app/10/'],
+  ['스팀', 'http://steamcommunity.com/id/a', 'https://steamcommunity.com/id/a'],
+  ['스팀', 'https://help.steampowered.com/', 'https://store.steampowered.com/'],
+  ['스팀', '', 'https://store.steampowered.com/'],
+  ['인벤', 'https://www.inven.co.kr/', 'itms-apps://apps.apple.com/kr/app/id997288621'],
+])('iphone page: %s %s', (name, web, here) => expect(addressHere(APPS.value.find((app) => app.ko === name)!.url, web)).toBe(here));

@@ -119,6 +119,7 @@ When you add or edit a bookmark, type part of a name in the **Category** box to 
 - To open it the other way once, long-press the bookmark and choose from the menu.
 - **Choose an app:** more than 200 apps are grouped into categories such as Shopping, Money and payments, and NAS and router. Pick one from the category box at the top. You can also search by name. An app that matches the site address or bookmark name is shown at the top. See the [App List](https://github.com/zardkim/onelink/wiki/App-List) for all of them.
 - **Apps that open through the App Store:** for some apps, such as ipTIME Mobile Manager, DS finder and Synology Photos, we found no address that opens them directly. Their App Store page opens instead; tap **Open** there. The form tells you when you choose one.
+- **Apps that open through a web address (iPhone):** some apps, such as Battle.net, Steam and STOVE, have registered their web addresses with Apple. OneLink uses those addresses to open them directly. Without the app, the website opens in a new tab.
 - **Opening directly with a shortcut (iPhone and iPad):** the Shortcuts app can open these apps, and apps that aren't in the list, without the App Store.
   1. Choose the app, or press **Enter an app address**, then press **Open directly with a shortcut**.
   2. In the **Shortcuts** app on your iPhone, create a shortcut, add the **Open App** action and choose the app.

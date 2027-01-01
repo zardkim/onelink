@@ -81,6 +81,7 @@ const appHint = computed(() => {
   if (custom.value && playPack(app.value)) return t('안드로이드에서 Play 스토어의 앱 화면을 엽니다. 그 화면에서 열기를 누르세요. 아이폰에서는 웹으로 열립니다.');
   if (custom.value) return t('안드로이드 앱은 Play 스토어의 공유 주소를 붙여 넣어도 됩니다.');
   if (android && current.value) return current.value.pack ? t('앱이 없거나 바로 열 수 없으면 Play 스토어의 앱 화면이 나옵니다. 그 화면에서 설치하거나 열기를 누르세요.') : t('안드로이드에서는 웹으로 열립니다.');
+  if (current.value?.apple.length && viaStore(app.value)) return t('아이폰에서는 앱이 등록한 웹 주소로 엽니다. 앱이 없으면 그 사이트가 나옵니다. 앱이 열리지 않으면 단축어를 만들어 열 수 있습니다.');
   if (viaStore(app.value)) return t('이 앱을 바로 여는 주소를 찾지 못해 앱 스토어 화면을 엽니다. 그 화면에서 열기를 누르세요. 아이폰이면 단축어를 만들어 바로 열 수도 있습니다.');
   return t('앱은 설치되어 있어야 열립니다. PC에서는 언제나 웹으로 열립니다.');
 });

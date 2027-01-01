@@ -89,7 +89,7 @@ def test_damaged_saved_file_falls_back(monkeypatch):
 
 @pytest.mark.parametrize("row", [
     ["javascript:alert(1)", "가|A"], ["https://a.example/", "가|A"], ["", "가|A"], ["a://", "가"], ["a://", "가|"], ["a://", "가|A", "a b"],
-    ["a://", "가|A", "", "com.a.b http://a.example/"], ["a://", "가|A", "", "com.a.b;end"], ["a://", 1], "a://", ["a://"], ["a://" + "x" * 600, "가|A"]])
+    ["a://", "가|A", "", "com.a.b http://a.example/"], ["a://", "가|A", "", "com.a.b;end"], ["a://", "가|A", "", "", "http://a.example/"], ["a://", "가|A", "", "", "https://a.example/* x"], ["a://", 1], "a://", ["a://"], ["a://" + "x" * 600, "가|A"]])
 def test_bad_rows_are_dropped(row):
     data = copy.deepcopy(LIST)
     data["groups"][0]["apps"].append(row)
@@ -97,9 +97,15 @@ def test_bad_rows_are_dropped(row):
     assert len(wrong) == 1 and [a[0] for a in clean["groups"][0]["apps"]] == ["one://", "two://"]
 
 
+def test_addresses_an_iphone_app_opens():
+    row = ["itms-apps://apps.apple.com/kr/app/id1", "가|A", "a.example", "", "https://a.example/* https://b.example/x?y=1"]
+    clean, wrong = app_list.check(LIST | {"groups": [GROUP | {"apps": [row]}]})
+    assert wrong == [] and clean["groups"][0]["apps"] == [row]
+
+
 def test_later_additions_are_ignored():
-    clean, wrong = app_list.check(LIST | {"more": 1, "groups": [GROUP | {"more": 1, "apps": [["a://", "가|A", "", "", {"more": 1}]]}]})
-    assert wrong == [] and clean["groups"][0]["apps"] == [["a://", "가|A", "", ""]]
+    clean, wrong = app_list.check(LIST | {"more": 1, "groups": [GROUP | {"more": 1, "apps": [["a://", "가|A", "", "", "", {"more": 1}]]}]})
+    assert wrong == [] and clean["groups"][0]["apps"] == [["a://", "가|A", "", "", ""]]
 
 
 def test_checks_once_a_day_unless_off(client, admin, web, monkeypatch):

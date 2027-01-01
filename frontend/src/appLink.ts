@@ -86,9 +86,19 @@ function intent(url: string, pack: string) {
   const [, scheme, rest] = /^([^:]+):([^#]*)/.exec(url)!;
   return `intent:${rest}#Intent;scheme=${scheme!.toLowerCase()};package=${pack};end`;
 }
+/** 아이폰이 앱으로 넘기는 웹 주소. 앱이 받는 사이트의 북마크이면 그 주소를 쓴다. */
+function applePage(app: PhoneApp, web: string): string {
+  const to = parse(web);
+  const own = to && app.apple.some((page) => page.endsWith('*') && new URL(page).host === to.host);
+  return own ? to.href.replace(/^http:/, 'https:') : (app.apple[0] ?? '').replace('*', '');
+}
+function storeApp(url: string, web: string) {
+  const app = viaStore(url) ? appOf(url) : undefined;
+  return app ? applePage(app, web) : '';
+}
 /** 적어 둔 앱 주소를 이 기기에서 여는 주소. 이 기기에서 열 수 없으면 빈 글이고, 그때는 웹으로 연다. */
 export function addressHere(url: string, web = '', title = ''): string {
-  if (!android) return /^(market|intent):/i.test(url) ? '' : url;
+  if (!android) return /^(market|intent):/i.test(url) ? '' : storeApp(url, web) || url;
   const own = shortcutName(url) === null;
   const app = own ? appOf(url) : knownApp(web, title);
   if (app?.page) {
@@ -123,7 +133,10 @@ function watchLeaving() {
 export function openApp(url: string, web = '', title = '') {
   watchLeaving();
   away();
-  location.href = addressHere(url, web, title);
+  const to = addressHere(url, web, title);
+  // 웹 주소는 누름으로 연 새 탭이어야 앱으로 넘어간다. 앱이 없으면 그 탭에 사이트가 나온다.
+  if (to.startsWith('https:')) return void window.open(to, '_blank', 'noopener,noreferrer');
+  location.href = to;
   // 단축어 앱은 늘 있다. 이름이 틀리면 단축어 앱이 알린다.
   if (!viaStore(url) && shortcutName(url) === null) waiting = window.setTimeout(() => (unopened.value = { url, web }), 2500);
 }

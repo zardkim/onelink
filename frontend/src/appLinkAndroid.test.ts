@@ -16,6 +16,8 @@ test.each([
   // 아이폰에서 앱 스토어를 거치는 앱
   ['itms-apps://apps.apple.com/kr/app/id429865523', '', '', 'market://details?id=com.synology.DSfinder'],
   ['itms-apps://apps.apple.com/kr/app/id1', '', '', ''],
+  // 아이폰용 웹 주소는 쓰지 않는다
+  ['itms-apps://apps.apple.com/kr/app/id1241040030', '', '', 'market://details?id=com.blizzard.messenger'],
   ['market://details?id=org.example.app', '', '', 'market://details?id=org.example.app'],
   // 단축어는 아이폰에만 있다
   [shortcutUrl('카톡'), 'https://a.example/', '카카오톡', 'intent://#Intent;scheme=kakaotalk;package=com.kakao.talk;end'],

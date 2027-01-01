@@ -1,6 +1,6 @@
 {
-"revision": 2,
-"updated": "2026-12-31",
+"revision": 3,
+"updated": "2027-01-01",
 "groups": [
   { "group": "포털·검색·AI|Search and AI", "icon": "search", "color": "#2563eb", "apps": [
     ["naversearchapp://", "네이버|Naver", "=naver.com", "com.nhn.android.search"],
@@ -75,19 +75,19 @@
     ["plexamp://", "플렉스앰프|Plexamp|플렉샘프", "listen.plex.tv plexamp.com", "tv.plex.labs.plexamp https://listen.plex.tv/"]
   ] },
   { "group": "게임|Games", "icon": "game", "color": "#7c3aed", "apps": [
-    ["itms-apps://apps.apple.com/kr/app/id1241040030", "배틀넷|Battle.net|블리자드|Blizzard", "battle.net blizzard.com", "com.blizzard.messenger"],
-    ["itms-apps://apps.apple.com/kr/app/id6480077263", "에픽게임즈|Epic Games|에픽게임즈 스토어|Epic Games Store", "epicgames.com", "com.epicgames.ega https://store.epicgames.com/"],
-    ["itms-apps://apps.apple.com/kr/app/id495369748", "스팀|Steam", "steampowered.com steamcommunity.com", "com.valvesoftware.android.steam.community https://store.steampowered.com/"],
-    ["itms-apps://apps.apple.com/kr/app/id1434890245", "스팀 채팅|Steam Chat", "steamcommunity.com/chat", "com.valvesoftware.android.steam.friendsui https://steamcommunity.com/chat/"],
+    ["itms-apps://apps.apple.com/kr/app/id1241040030", "배틀넷|Battle.net|블리자드|Blizzard", "battle.net blizzard.com", "com.blizzard.messenger", "https://blizzard.com/invite/"],
+    ["itms-apps://apps.apple.com/kr/app/id6480077263", "에픽게임즈|Epic Games|에픽게임즈 스토어|Epic Games Store", "epicgames.com", "com.epicgames.ega https://store.epicgames.com/", "https://store.epicgames.com/authenticator"],
+    ["itms-apps://apps.apple.com/kr/app/id495369748", "스팀|Steam", "steampowered.com steamcommunity.com", "com.valvesoftware.android.steam.community https://store.steampowered.com/", "https://store.steampowered.com/* https://steamcommunity.com/*"],
+    ["itms-apps://apps.apple.com/kr/app/id1434890245", "스팀 채팅|Steam Chat", "steamcommunity.com/chat", "com.valvesoftware.android.steam.friendsui https://steamcommunity.com/chat/", "https://steamcommunity.com/chat/"],
     ["itms-apps://apps.apple.com/kr/app/id1246969117", "스팀 링크|Steam Link", "", "com.valvesoftware.steamlink"],
     ["itms-apps://apps.apple.com/kr/app/id736179781", "엑스박스|Xbox|엑박|게임패스|Game Pass", "xbox.com", "com.microsoft.xboxone.smartglass https://www.xbox.com/"],
-    ["itms-apps://apps.apple.com/kr/app/id410896080", "플레이스테이션|PlayStation|플스|PlayStation App|PSN", "playstation.com", "com.scee.psxandroid https://store.playstation.com/"],
+    ["itms-apps://apps.apple.com/kr/app/id410896080", "플레이스테이션|PlayStation|플스|PlayStation App|PSN", "playstation.com", "com.scee.psxandroid https://store.playstation.com/", "https://store.playstation.com/ko-kr/pages/latest"],
     ["itms-apps://apps.apple.com/kr/app/id1436192460", "PS 리모트 플레이|PS Remote Play|리모트 플레이", "remoteplay.dl.playstation.net", "com.playstation.remoteplay"],
     ["itms-apps://apps.apple.com/kr/app/id1234806557", "닌텐도 스위치|Nintendo Switch App|닌텐도|Nintendo|닌텐도 스위치 온라인", "nintendo.com nintendo.co.kr", "com.nintendo.znca https://lounge.nintendo.com/"],
     ["itms-apps://apps.apple.com/kr/app/id6736725704", "닌텐도 투데이|Nintendo Today!", "", "com.nintendo.znsa"],
     ["itms-apps://apps.apple.com/kr/app/id1000551566", "문라이트|Moonlight|Moonlight Game Streaming", "moonlight-stream.org", "com.limelight"],
     ["itms-apps://apps.apple.com/kr/app/id1077150310", "라이엇 모바일|Riot Mobile|라이엇|라이엇 게임즈|Riot Games|리그 오브 레전드|League of Legends|발로란트|VALORANT", "riotgames.com leagueoflegends.com playvalorant.com", "com.riotgames.mobile.leagueconnect"],
-    ["itms-apps://apps.apple.com/kr/app/id1342134971", "스토브|STOVE|스마일게이트 스토브", "onstove.com", "com.stove.mstove.google https://www.onstove.com/"],
+    ["itms-apps://apps.apple.com/kr/app/id1342134971", "스토브|STOVE|스마일게이트 스토브", "onstove.com", "com.stove.mstove.google https://www.onstove.com/", "https://store.onstove.com/*"],
     ["itms-apps://apps.apple.com/kr/app/id624443513", "넥슨플레이|Nexon Play|넥슨|Nexon", "nexon.com", "com.nexon.nxplay"],
     ["itms-apps://apps.apple.com/kr/app/id6450821816", "넥슨온|Nexon On", "", "com.nexon.on"],
     ["itms-apps://apps.apple.com/kr/app/id6451463480", "넷마블 커넥트|Netmarble Connect|넷마블|Netmarble", "netmarble.com netmarble.net", "com.netmarble.nmapp"],
@@ -114,7 +114,7 @@
     ["itms-apps://apps.apple.com/kr/app/id1599719154", "붕괴: 스타레일|Honkai: Star Rail|스타레일", "hsr.hoyoverse.com", "com.HoYoverse.hkrpgoversea"],
     ["itms-apps://apps.apple.com/kr/app/id1509450845", "쿠키런: 킹덤|CookieRun: Kingdom|쿠키런 킹덤", "", "com.devsisters.ck"],
     ["itms-apps://apps.apple.com/kr/app/id1520354659", "오딘: 발할라 라이징|ODIN: Valhalla Rising|오딘", "", "com.kakaogames.odin"],
-    ["itms-apps://apps.apple.com/kr/app/id1094591345", "포켓몬 GO|Pokémon GO|포켓몬고|Pokemon GO", "pokemongolive.com pokemongo.com", "com.nianticlabs.pokemongo"],
+    ["itms-apps://apps.apple.com/kr/app/id1094591345", "포켓몬 GO|Pokémon GO|포켓몬고|Pokemon GO", "pokemongolive.com pokemongo.com", "com.nianticlabs.pokemongo", "https://pokemongolive.com/launchapp"],
     ["itms-apps://apps.apple.com/kr/app/id6479970832", "포켓몬 카드 게임 포켓|Pokémon TCG Pocket|포켓몬 카드", "tcgpocket.pokemon.com", "jp.pokemon.pokemontcgp"],
     ["clashofclans://", "클래시 오브 클랜|Clash of Clans|클오클", "", "com.supercell.clashofclans"],
     ["itms-apps://apps.apple.com/kr/app/id1053012308", "클래시 로얄|Clash Royale", "", "com.supercell.clashroyale"],
