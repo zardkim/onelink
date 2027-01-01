@@ -1,5 +1,5 @@
 {
-"revision": 4,
+"revision": 5,
 "updated": "2027-01-01",
 "groups": [
   { "group": "포털·검색·AI|Search and AI", "icon": "search", "color": "#2563eb", "apps": [
@@ -148,7 +148,8 @@
     ["aliexpress://", "알리익스프레스|AliExpress|알리", "aliexpress.com", "com.alibaba.aliexpresshd"],
     ["temu://", "테무|Temu", "temu.com", "com.einnovation.temu https://www.temu.com/"],
     ["com.amazon.mobile.shopping://", "아마존|Amazon", "amazon.com amazon.co.jp", "com.amazon.mShop.android.shopping https://www.amazon.com/"],
-    ["enuri://", "에누리|Enuri|에누리 가격비교", "enuri.com", "com.enuri.android"]
+    ["enuri://", "에누리|Enuri|에누리 가격비교", "enuri.com", "com.enuri.android"],
+    ["mcompuzone://", "컴퓨존|Compuzone", "compuzone.co.kr", "kr.co.compuzone.mcompuzone"]
   ] },
   { "group": "배달·음식|Food", "icon": "food", "color": "#a16207", "apps": [
     ["baemin://", "배달의민족|Baemin|배민", "baemin.com", "com.sampleapp"],
@@ -156,7 +157,7 @@
     ["yogiyoinapp://", "요기요|Yogiyo", "yogiyo.co.kr", "com.fineapp.yogiyo"],
     ["ddangyo://", "땡겨요|Ddangyo", "ddangyo.com", "com.shinhan.o2o"],
     ["catchtableapp://", "캐치테이블|CatchTable", "catchtable.co.kr", "co.kr.catchtable.android.catchtable_app"],
-    ["starbuckskr://", "스타벅스|Starbucks", "starbucks.co.kr", "com.starbucks.co"],
+    ["starbuckskr://", "스타벅스|Starbucks|스벅", "starbucks.co.kr", "com.starbucks.co"],
     ["megacoffee://", "메가MGC커피|Mega MGC Coffee|메가커피", "", "co.kr.waldlust.megacoffee"],
     ["composecoffee://", "컴포즈커피|Compose Coffee", "composecoffee.com", "ci.dvn.composecoffee.app"],
     ["gmalite://", "맥도날드|McDonald's", "mcdonalds.co.kr", "com.mcdonalds.mobileapp"],
@@ -256,6 +257,7 @@
     ["figma://", "피그마|Figma", "figma.com", "com.figma.mirror https://www.figma.com/"],
     ["clovanote://", "클로바노트|CLOVA Note", "clovanote.naver.com", "com.naver.clova.minute"],
     ["github://", "깃허브|GitHub", "=github.com", "com.github.android https://github.com/"],
+    ["itms-apps://apps.apple.com/kr/app/id1534250806", "오라클 클라우드|Oracle Cloud Infrastructure|OCI|OCI Cloud|오라클 클라우드 인프라", "cloud.oracle.com", "com.oracle.oci.console.ocimobile"],
     ["bitwarden://", "비트워든|Bitwarden", "bitwarden.com", "com.x8bit.bitwarden"]
   ] },
   { "group": "클라우드 저장소|Cloud storage", "icon": "cloud", "color": "#0284c7", "apps": [
