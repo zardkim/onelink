@@ -53,7 +53,7 @@ docker compose up -d
 
 ## The bookmark screen
 
-Each category is a folder on the desktop. Click a folder to open it in a window. Favorite sites sit next to the folders, so you can open them directly. **Favorites** (the star) in the top bar opens a window with only your favorites. New accounts start with Server Forum and OneLink in a **Recommended** folder. Delete them if you don't need them. A red number on a folder is how many of its sites don't open.
+Each category is a folder on the desktop. Click a folder to open it in a window. Favorite sites sit next to the folders, so you can open them directly. **Favorites** (the star) in the top bar opens a window with only your favorites. New accounts start with Server Forum and OneLink in a **Recommended** folder. Delete them if you don't need them. A yellow number on a folder is how many of its sites don't open.
 
 **Windows:** you can have several open at once. Drag the title bar to move one, or an edge to resize it. The title bar buttons close, minimize and maximize. Double-click the title bar to maximize, or press `Esc` to close. Click the folder again to bring back a minimized window. Click OneLink at the left of the top bar to hide every window and show the desktop. Each device remembers positions and sizes. A new device starts with the layout last used on the same kind of device (computer or phone). Open windows stay when you reload, and a new tab starts with an empty desktop.
 
@@ -238,7 +238,7 @@ Browsers only allow app installation over HTTPS, or on `localhost` of the machin
 - Android: Settings → App and extension. After that, OneLink appears in the share menu of other apps so you can add bookmarks directly.
 - iPhone: in Safari, tap the share button → Add to Home Screen. Web apps on iPhone cannot receive shares, so paste the address to add a bookmark.
 - The dot in the top bar shows the server connection: green is online, red is offline. Click it to reconnect right away.
-- When the server is unreachable, the icon turns yellow and the last list is shown read-only. Logging out removes the list stored on the device.
+- When the server is unreachable, the dot turns red and the last list is shown read-only. Logging out removes the list stored on the device.
 
 ## Browser extension
 
