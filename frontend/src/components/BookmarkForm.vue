@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
-import { ChevronDown, ChevronRight, Smartphone, X } from '@lucide/vue';
+import { ChevronDown, ChevronRight, Smartphone, Tags, X } from '@lucide/vue';
 import { t } from '../i18n';
 import { api, type Bookmark, type Category, type Found, type Suggestion } from '../api';
 import { loadBoard, notify, store } from '../store';
@@ -8,6 +8,7 @@ import { isShut } from '../locks';
 import { addressHere, android, appAddress, appName, appOf, isAppUrl, knownApp, openApp, playPack, playUrl, shortcutName, shortcutUrl, viaStore } from '../appLink';
 import type { PhoneApp } from '../apps';
 import { touch } from '../sortable';
+import { toast } from '../toast';
 import AppPicker from './AppPicker.vue';
 import CategorySelect from './CategorySelect.vue';
 import ShortcutSteps from './ShortcutSteps.vue';
@@ -26,6 +27,21 @@ const title = ref(props.bookmark?.title ?? props.initial?.title.slice(0, 300) ??
 const favorite = ref(props.bookmark?.is_favorite ?? false);
 const tags = ref<string[]>([...(props.bookmark?.tags ?? [])]);
 const tagBox = ref<InstanceType<typeof TagInput> | null>(null);
+const tagging = ref(false);
+/** 적어 둔 태그는 두고 어울리는 것을 더한다. */
+async function makeTags() {
+  tagBox.value?.add();
+  tagging.value = true;
+  try {
+    const before = tags.value.length;
+    const { tags: made } = await api<{ tags: string[] }>('POST', '/tags/suggest', { url: url.value, title: title.value }, 90_000);
+    for (const tag of made) tagBox.value?.add(tag);
+    if (tags.value.length === before) toast(t('새로 붙일 태그를 찾지 못했습니다.'), 'info');
+  } catch (error) {
+    notify(error);
+  }
+  tagging.value = false;
+}
 const last = Number(sessionStorage.getItem(`onelink.category.${store.space}`));
 const category = ref(
   props.bookmark?.category_id ?? props.into?.id ?? (categories.value.find((c) => c.id === last) ?? categories.value.find((c) => !c.hidden))?.id ?? NEW,
@@ -224,7 +240,12 @@ async function save(moving?: Found) {
       </template>
       <p v-if="auto && (thinking || source) && !picked" role="status" class="hint">{{ thinking ? t('어울리는 카테고리를 찾고 있습니다.') : SOURCES[source!] }}</p>
     </div>
-    <div class="field gap-2"><label :for="`${field}-tags`">{{ t('태그') }}</label><TagInput :id="`${field}-tags`" ref="tagBox" v-model="tags" /></div>
+    <div class="field gap-2"><label :for="`${field}-tags`">{{ t('태그') }}</label><TagInput :id="`${field}-tags`" ref="tagBox" v-model="tags" />
+      <div v-if="!secret" class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <button type="button" class="btn min-h-10! px-3.5! text-sm pointer-coarse:min-h-11!" :disabled="tagging || !url.trim()" @click="makeTags"><Tags />{{ tagging ? t('태그를 찾고 있습니다') : t('자동 태그 생성') }}</button>
+        <p v-if="!bookmark && store.me?.auto_tags && !tags.length" class="hint min-w-0 flex-1">{{ t('비워 두면 저장한 뒤에 자동으로 붙입니다.') }}</p>
+      </div>
+    </div>
     <label v-if="!secret" class="flex min-h-11 items-center gap-3"><input v-model="favorite" type="checkbox" class="check" />{{ t('즐겨찾기에도 표시') }}</label>
     <details :open="appOpen" class="group rounded-xl border border-line" @toggle="shown = ($event.target as HTMLDetailsElement).open">
       <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-3.5 font-medium [&::-webkit-details-marker]:hidden"><Smartphone class="size-[18px] text-muted" />{{ t('휴대폰에서 열기') }}<span v-if="!shown && (current || shortcut !== null || known)" class="ml-auto truncate text-sm font-normal text-muted">{{ current ? appName(current) : shortcut !== null ? t('단축어로 열기') : t('{app} 앱 있음', { app: appName(known!) }) }}</span><ChevronDown class="size-4 flex-none text-muted group-open:rotate-180" :class="!shown && (current || shortcut !== null || known) ? '' : 'ml-auto'" /></summary>

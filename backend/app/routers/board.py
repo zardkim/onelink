@@ -1,3 +1,4 @@
+import json
 from concurrent.futures import wait
 from typing import Annotated, Literal
 
@@ -5,7 +6,7 @@ from fastapi import APIRouter, Body, Cookie, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select, update
 
-from .. import changes, config, favicons, folder_icon, hidden, i18n, phone_apps, schemas, status, trash, visits, web_search
+from .. import changes, config, favicons, folder_icon, hidden, i18n, phone_apps, schemas, status, tagging, trash, visits, web_search
 from ..auth import DB, CurrentUser, WebOrExtensionUser, check_all_limit, check_category_limit, check_limit, check_password, current_user, hash_password, icon_limit, login_limit, matches, pin_limit
 from ..db import SessionLocal, utcnow
 from ..models import Bookmark, Category, Favicon, IconImage, SiteCheck, User
@@ -107,6 +108,7 @@ def board(user: CurrentUser, db: DB):
     )
     shown = [schemas.CategoryOut.model_validate(c).model_copy(update={"open": c.id in user.opened}) for c in categories]
     return {"rev": rev, "apps": phone_apps.current()["revision"], "web": bool(web_search.address(db)),
+            "spots": json.loads(user.icon_spots), "desk_favorites": user.desk_favorites,
             "categories": shown, "bookmarks": [_out(*row) for row in rows]}
 
 
@@ -246,15 +248,20 @@ def open_category(category_id: int, body: schemas.PinOpen, user: CurrentUser, db
 @router.post("/bookmarks", status_code=201, response_model=schemas.BookmarkOut)
 def add_bookmark(body: schemas.BookmarkCreate, user: WebOrExtensionUser, db: DB):
     category = _category(db, user, body.category_id)
+    # 아는 종류의 태그는 바로 붙이고, 나머지는 사이트를 읽어 뒤에서 더한다.
+    auto = user.auto_tags and not body.tags and not category.hidden
+    tags = tagging.by_topic(body.url) if auto else body.tags
     row = Bookmark(
         user_id=user.id, category_id=category.id, url=body.url, normalized_url=normalize(body.url),
         title=body.title or _host_title(body.url), title_auto=not body.title, is_favorite=body.is_favorite,
-        icon_hint=_icon_hint(body.icon_url), app_url=body.app_url, open_in=body.open_in, tags=",".join(body.tags),
+        icon_hint=_icon_hint(body.icon_url), app_url=body.app_url, open_in=body.open_in, tags=",".join(tags), tags_wanted=auto,
         position=_next(db, Bookmark.position, Bookmark.category_id == category.id),
     )
     db.add(row)
     db.commit()
     favicons.enqueue(row.id)
+    if auto:
+        tagging.enqueue(row.id)
     status.wake()
     return _one(db, row)
 
@@ -323,7 +330,7 @@ def update_bookmark(bookmark_id: int, body: schemas.BookmarkUpdate, user: Curren
     if body.app_url is not None:
         row.app_url = body.app_url
     if body.tags is not None:
-        row.tags = ",".join(body.tags)
+        row.tags, row.tags_wanted = ",".join(body.tags), False
     if body.open_in is not None:
         row.open_in = body.open_in
     changed = body.url is not None and body.url != row.url

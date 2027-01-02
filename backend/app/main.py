@@ -10,10 +10,10 @@ from starlette.exceptions import HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
 
-from . import backups, changes, config, favicons, i18n, status, vault
+from . import backups, changes, config, favicons, i18n, status, tagging, vault
 from .auth import DB, bearer
 from .db import SessionLocal, migrate
-from .routers import about, account, admin, apps, board, classify, duplicates, extension, organize, reports, transfer, trash, web_search
+from .routers import about, account, admin, apps, board, classify, duplicates, extension, organize, reports, tags, transfer, trash, web_search
 from .settings import site_name
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -40,6 +40,7 @@ async def lifespan(_: FastAPI):
     with SessionLocal() as db:
         vault.prepare(db)
     favicons.resume()
+    tagging.resume()
     status.start()
     yield
     status.stop()
@@ -47,7 +48,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="OneLink", version=config.VERSION, docs_url=None, redoc_url=None, openapi_url=None,
               lifespan=lifespan)
-for module in (about, account, admin, apps, board, classify, duplicates, extension, organize, reports, transfer, trash, web_search):
+for module in (about, account, admin, apps, board, classify, duplicates, extension, organize, reports, tags, transfer, trash, web_search):
     app.include_router(module.router, prefix="/api/v1")
 
 

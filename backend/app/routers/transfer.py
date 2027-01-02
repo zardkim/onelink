@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Body, HTTPException, Response
 from sqlalchemy import select
 
-from .. import config, favicons, i18n, schemas, status, transfer
+from .. import config, favicons, i18n, schemas, status, tagging, transfer
 from ..auth import DB, CurrentUser
 from ..db import utcnow
 from ..models import Bookmark, Category, Favicon
@@ -90,7 +90,7 @@ def import_bookmarks(data: Annotated[bytes, Body(media_type="text/html")], user:
             positions[category.id] = _next(db, Bookmark.position, Bookmark.category_id == category.id)
         row = Bookmark(
             user_id=user.id, category_id=category.id, url=url, normalized_url=key,
-            title=link.title or _host_title(url), title_auto=not link.title, is_favorite=link.favorite, tags=",".join(schemas.tidy_tags([link.tags])),
+            title=link.title or _host_title(url), title_auto=not link.title, is_favorite=link.favorite, tags=",".join(schemas.tidy_tags([link.tags]) or (tagging.by_topic(url) if user.auto_tags else [])),
             favicon_id=icon_ids.get(png), position=positions[category.id],
             # 파일에 아이콘이 들어 있으면 사이트에 다시 접속할 필요가 없다.
             site_checked_at=utcnow() if png and link.title else None, created_at=min(link.added or utcnow(), utcnow()),

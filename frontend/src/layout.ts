@@ -3,13 +3,13 @@ import { api, unreachable } from './api';
 import { prefs } from './board';
 import { size } from './desk';
 import { store } from './store';
-import { placed, takeWindows, windowMemory } from './windows';
+import { takeWindows, windowMemory } from './windows';
 
 /**
- * 폴더와 창의 자리, 보기 방식은 기기마다 다르고 브라우저에 남는다. 백업에 들어가고 되돌아오도록 서버에도 맞춰 둔다.
- * 서버의 것이 우선이고, 서버에 보내지 못한 변경이 있을 때만 이 기기의 것을 보낸다.
+ * 창의 자리와 보기 방식은 기기마다 다르고 브라우저에 남는다. 백업에 들어가고 되돌아오도록 서버에도 맞춰 둔다.
+ * 아이콘의 배치는 계정에 하나만 둔다(icons.ts). 서버의 것이 우선이고, 서버에 보내지 못한 변경이 있을 때만 이 기기의 것을 보낸다.
  */
-interface Layout { icons?: typeof placed.value; windows?: typeof windowMemory; view?: Partial<typeof prefs> }
+interface Layout { windows?: typeof windowMemory; view?: Partial<typeof prefs> }
 /** user: 마지막으로 맞춘 계정, dirty: 아직 보내지 못한 변경이 있음 */
 interface Mark { device: string; user: number; dirty: boolean }
 
@@ -33,15 +33,14 @@ function note(changes: Partial<Mark>) {
   }
 }
 const kind = () => (Math.min(size.width, screen.width, screen.height) < 768 ? 'phone' : 'desk');
-const now = (): Layout => ({ icons: placed.value, windows: windowMemory, view: { ...prefs } });
-const isEmpty = (l: Layout) => !Object.keys(l.icons ?? {}).length && !Object.keys(l.windows ?? {}).length;
+const now = (): Layout => ({ windows: windowMemory, view: { ...prefs } });
+const isEmpty = (l: Layout) => !Object.keys(l.windows ?? {}).length;
 
 /** 서버와 같은 것으로 알고 있는 내용. 비어 있으면 아직 맞추지 않은 것이라 보내지 않는다. */
 let same = '';
 let timer = 0;
 
 function take(layout: Layout) {
-  placed.value = layout.icons ?? {};
   takeWindows(layout.windows ?? {});
   Object.assign(prefs, { mode: 'icon', dock: true, favorites: true, columns: 2 }, layout.view);
 }
@@ -83,7 +82,7 @@ export function followLayout() {
     first = false;
     if (id) pull(signedIn).catch((e) => unreachable(e) || console.warn(e));
   }, { immediate: true });
-  watch([placed, windowMemory, prefs], () => {
+  watch([windowMemory, prefs], () => {
     if (!store.me) return;
     clearTimeout(timer);
     if (same && JSON.stringify(now()) === same) return;

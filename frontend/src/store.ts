@@ -55,13 +55,14 @@ export async function loadSession() {
 
 export async function logOut() {
   await (await import('./layout')).flushLayout(); // layout이 이 파일을 쓴다
+  await (await import('./icons')).sendIcons();
   await api('POST', '/auth/logout');
   signedOut();
   const { router } = await import('./router'); // router가 이 파일을 쓴다
   await router.replace('/login');
 }
 
-export async function saveMe(changes: Partial<Pick<Me, 'theme' | 'language' | 'work_enabled' | 'auto_category' | 'track_visits' | 'desktop' | 'wallpaper'>>) {
+export async function saveMe(changes: Partial<Pick<Me, 'theme' | 'language' | 'work_enabled' | 'auto_category' | 'auto_tags' | 'track_visits' | 'desktop' | 'wallpaper'>>) {
   const me = await api<Me>('PATCH', '/me/settings', changes);
   store.me = me;
   applyTheme(me.theme, me.desktop);

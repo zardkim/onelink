@@ -89,6 +89,7 @@ class Me(UserOut):
     work_enabled: bool
     auto_category: bool
     track_visits: bool
+    auto_tags: bool
     desktop: str
     wallpaper: str
     # 올린 사진의 해시. 없으면 null
@@ -101,6 +102,7 @@ class MySettings(In):
     work_enabled: bool | None = None
     auto_category: bool | None = None
     track_visits: bool | None = None
+    auto_tags: bool | None = None
     desktop: Literal["mac", "windows"] | None = None
     wallpaper: Annotated[str, Field(pattern=r"^[a-z0-9-]{1,32}$")] | None = None
 
@@ -176,6 +178,18 @@ class AppReportOut(BaseModel):
     device: str
     count: int
     last_at: UtcTime
+
+
+class Spot(BaseModel):
+    """바탕화면에서의 자리. 폴더가 시작하는 변과 위쪽에서 잰 거리"""
+    x: Annotated[float, Field(ge=0, le=20000, allow_inf_nan=False)]
+    y: Annotated[float, Field(ge=0, le=20000, allow_inf_nan=False)]
+
+
+class DeskIn(In):
+    """바꾼 것만. 자리가 null이면 저절로 놓는다."""
+    spots: Annotated[dict[Annotated[str, Field(pattern=r"^[cb][0-9]{1,18}$")], Spot | None], Field(max_length=5000)] = {}
+    favorites: bool | None = None
 
 
 class LayoutIn(In):
@@ -282,6 +296,34 @@ class Suggestion(BaseModel):
     new_name: str | None
     source: Literal["history", "rule", "ai"] | None
     can_ask: bool = False
+
+
+class TagSuggest(In):
+    url: Url
+    title: Title = ""
+
+
+class TagList(BaseModel):
+    tags: list[str]
+
+
+class TagRun(In):
+    ids: Annotated[list[int], Field(min_length=1, max_length=20)]
+    ask: bool = True  # AI가 켜져 있으면 물어볼지
+
+
+class TagItem(In):
+    id: int
+    tags: Tags
+
+
+class TagItems(In):
+    items: Annotated[list[TagItem], Field(max_length=10000)]
+
+
+class Tagged(BaseModel):
+    items: list[TagItem]  # 태그가 늘어난 것만
+    error: str  # AI가 답하지 못한 까닭
 
 
 class Organizer(BaseModel):
@@ -440,6 +482,8 @@ class Board(BaseModel):
     rev: str
     apps: int  # 휴대폰 앱 목록의 번호
     web: bool  # 웹 검색 결과를 받아 올 수 있는지(SearXNG 연결)
+    spots: dict[str, Spot]  # 바탕화면 아이콘의 자리
+    desk_favorites: bool  # 바탕화면에 즐겨찾기도 놓을지
     categories: list[CategoryOut]
     bookmarks: list[BookmarkOut]
 

@@ -26,18 +26,22 @@ class User(Base):
     work_enabled: Mapped[bool] = mapped_column(default=False)
     auto_category: Mapped[bool] = mapped_column(default=True, server_default="1")
     track_visits: Mapped[bool] = mapped_column(default=True, server_default="1")
+    auto_tags: Mapped[bool] = mapped_column(default=True, server_default="1")
     # 바탕화면과 창의 모양. mac 또는 windows
     desktop: Mapped[str] = mapped_column(String(8), default="mac", server_default="mac")
     # 화면이 가진 그림의 이름, 또는 올린 사진을 뜻하는 photo
     wallpaper: Mapped[str] = mapped_column(String(32), default="hills", server_default="hills")
     photo: Mapped[str | None] = mapped_column(String(64))
+    # 바탕화면에서 끌어 놓은 아이콘의 자리(JSON)와 즐겨찾기를 함께 놓을지. 어느 PC에서나 같다.
+    icon_spots: Mapped[str] = mapped_column(Text, default="{}", server_default="{}")
+    desk_favorites: Mapped[bool] = mapped_column(default=True, server_default="1")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     # 이번 요청에서 열어 볼 수 있는 히든 카테고리. 저장하지 않으며 auth.py가 채운다.
     opened = frozenset()
 
 
 class Layout(Base):
-    """기기마다 다른 화면 배치(폴더와 창의 자리, 보기 방식). 브라우저에도 있지만 백업에 들어가도록 여기에도 둔다."""
+    """기기마다 다른 화면 배치(창의 자리와 보기 방식). 브라우저에도 있지만 백업에 들어가도록 여기에도 둔다."""
 
     __tablename__ = "layouts"
 
@@ -167,6 +171,8 @@ class Bookmark(Base):
     open_in: Mapped[str] = mapped_column(String(8), default="ask", server_default="ask")
     # 쉼표로 이은 태그. 태그에는 쉼표가 없다.
     tags: Mapped[str] = mapped_column(Text, default="", server_default="")
+    # 새로 등록해 뒤에서 태그를 지어 붙이는 중
+    tags_wanted: Mapped[bool] = mapped_column(default=False, server_default="0")
     is_favorite: Mapped[bool] = mapped_column(default=False)
     position: Mapped[int] = mapped_column(default=0)
     # 마지막 방문 시각과, 그때의 방문 점수. 하나하나의 방문 이력은 남기지 않는다.

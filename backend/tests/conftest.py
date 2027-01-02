@@ -6,7 +6,7 @@ os.environ["DATA_DIR"] = tempfile.mkdtemp(prefix="onelink-test-")
 import pytest
 from fastapi.testclient import TestClient
 
-from app import auth, favicons, starter
+from app import auth, favicons, starter, tagging
 from app.db import Base, engine, migrate
 from app.main import app
 
@@ -21,6 +21,7 @@ def schema():
 @pytest.fixture(autouse=True)
 def clean(monkeypatch):
     monkeypatch.setattr(favicons, "enqueue", lambda _id: None)
+    monkeypatch.setattr(tagging, "enqueue", lambda _id: None)
     monkeypatch.setattr(starter, "SITES", [])  # 처음 넣는 사이트는 test_starter.py에서만 본다
     auth.login_limit.clear()
     auth.signup_limit.clear()

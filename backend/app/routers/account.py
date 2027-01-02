@@ -4,16 +4,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, Body, Cookie, HTTPException, Request, Response
 from fastapi.responses import FileResponse
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 
-from .. import config, hidden, i18n, schemas, starter, wallpaper
+from .. import changes, config, hidden, i18n, schemas, starter, wallpaper
 from ..auth import (
     DB, CurrentUser, check_password, client_ip, end_session, end_sessions, find_user, hash_password,
     is_https, login_limit, photo_limit, signup_limit, start_session, username_key,
 )
 from ..db import utcnow
-from ..models import Category, Layout, User
+from ..models import Bookmark, Category, Layout, User
 from ..settings import get_bool, put, site_name
 
 router = APIRouter()
@@ -97,6 +97,22 @@ def update_settings(body: schemas.MySettings, user: CurrentUser, db: DB):
         setattr(user, key, value)
     db.commit()
     return user
+
+
+@router.patch("/me/desk", status_code=204)
+def save_desk(body: schemas.DeskIn, user: CurrentUser, db: DB):
+    """바탕화면의 아이콘 배치. 다른 PC에서 동시에 옮긴 것을 지우지 않도록 바꾼 자리만 합친다."""
+    spots = {k: s and s.model_dump() for k, s in body.spots.items()}
+    alive = {f"c{i}" for i in db.scalars(select(Category.id).where(Category.user_id == user.id))}
+    alive |= {f"b{i}" for i in db.scalars(select(Bookmark.id).join(Category, Category.id == Bookmark.category_id)
+                                          .where(Bookmark.user_id == user.id, Category.hidden.is_(False)))}
+    spots |= {k: None for k in {*spots, *json.loads(user.icon_spots)} - alive}  # 지운 것의 자리는 남기지 않는다
+    values = {"icon_spots": func.json_patch(User.icon_spots, json.dumps(spots))}
+    if body.favorites is not None:
+        values["desk_favorites"] = body.favorites
+    db.execute(update(User).where(User.id == user.id).values(values), execution_options={"synchronize_session": False})
+    db.commit()
+    changes.bump(user.id)  # 열려 있는 다른 PC가 몇 초 안에 따라온다
 
 
 @router.get("/me/layout", response_model=schemas.LayoutOut)

@@ -52,7 +52,8 @@ const clash = (a: Spot, b: Spot) => Math.abs(a.x - b.x) < 84 && Math.abs(a.y - b
 
 /**
  * 아이콘을 놓을 자리. 끌어 둔 것(placed)은 그 자리에, 나머지는 위에서 아래로 빈칸을 채운다.
- * 화면이 작아 밖으로 나가는 것은 안으로 들이고, 그래서 겹치면 가까운 빈칸으로 옮긴다. 먼저 줄 것(first)은 겹쳐도 제자리에 둔다.
+ * 화면이 작아 밖으로 나가는 것은 안으로 들이고, 그래서 겹치면 가까운 빈칸으로 옮긴다. 화면에 맞는 것은 그대로 있도록 먼저 놓고,
+ * 나간 것은 먼 것부터 놓아 늘어선 순서를 지킨다. 먼저 줄 것(first)은 겹쳐도 제자리에 둔다.
  */
 export function spread(keys: string[], placed: Record<string, Spot>, area: Area, first?: string): Map<string, Spot> {
   const down = Math.max(1, Math.floor((area.h + CELL.h - ICON.h) / CELL.h));
@@ -69,7 +70,8 @@ export function spread(keys: string[], placed: Record<string, Spot>, area: Area,
     const seen = all.filter((c) => c.x <= wide - ICON.w);
     return seen.length ? seen : all;
   };
-  const mine = keys.filter((k) => placed[k]).sort((a, b) => Number(b === first) - Number(a === first));
+  const out = (k: string) => Number(inside(placed[k]!).x !== placed[k]!.x || inside(placed[k]!).y !== placed[k]!.y);
+  const mine = keys.filter((k) => placed[k]).sort((a, b) => Number(b === first) - Number(a === first) || out(a) - out(b) || (out(a) ? placed[b]!.x - placed[a]!.x || placed[b]!.y - placed[a]!.y : 0));
   for (const key of mine) {
     const want = inside(placed[key]!);
     const far = (s: Spot) => Math.hypot(s.x - want.x, s.y - want.y);
@@ -77,4 +79,15 @@ export function spread(keys: string[], placed: Record<string, Spot>, area: Area,
   }
   for (const key of keys) if (!spots.has(key)) spots.set(key, open()[0]!);
   return spots;
+}
+
+/**
+ * 아이콘 하나를 옮겼을 때 새로 기억할 자리. 처음 옮길 때는 나머지도 지금 자리에 굳혀, 빈자리를 메우며 움직이지 않게 한다.
+ * 작은 화면이라 안으로 들여 보여 준 것은 기억한 자리를 그대로 두어, 큰 화면의 배치가 흐트러지지 않게 한다.
+ */
+export function moved(keys: string[], placed: Record<string, Spot>, area: Area, key: string, to: Spot): Record<string, Spot> {
+  const before = Object.fromEntries(spread(keys, placed, area));
+  const target = spread([key], { [key]: to }, { w: Math.max(area.w, Math.max(...Object.values(before).map((s) => s.x)) + ICON.w), h: area.h }).get(key)!;
+  const after = spread(keys, { ...before, [key]: target }, area, key);
+  return Object.fromEntries([...after].filter(([k, s]) => k === key || !placed[k] || s.x !== before[k]!.x || s.y !== before[k]!.y));
 }

@@ -5,7 +5,7 @@ import { ArrowUpRight, FolderPlus, TriangleAlert } from '@lucide/vue';
 import type { Bookmark, Category } from '../api';
 import { byCategory, categories, favorites, isBroken, moveBookmark, orderCategories, prefs } from '../board';
 import { desktop, shape } from '../desk';
-import { categoryMenu, lookMenu, openFolder } from '../folders';
+import { categoryMenu, lookMenu, openFolder, showsFavorites } from '../folders';
 import { hostOf } from '../host';
 import { t } from '../i18n';
 import { isShut } from '../locks';
@@ -14,7 +14,8 @@ import { dialog, siteMenu } from '../siteMenu';
 import { carried, take, touch, useSortable } from '../sortable';
 import { store } from '../store';
 import { ICON, type Spot } from '../places';
-import { EDGE, find, icons, putIcon, spots } from '../windows';
+import { EDGE, icons, putIcon, spots } from '../icons';
+import { find } from '../windows';
 import FolderIcon from './FolderIcon.vue';
 import SiteTile from './SiteTile.vue';
 
@@ -32,7 +33,7 @@ const badOf = (c: Category) => rowsOf(c).filter(isBroken).length;
 const isOpen = (c: Category) => wide.value && find(c.id)?.min === false;
 const tip = (c: Category) => [isShut(c) ? `${c.name}: ${t('잠김')}` : `${c.name} · ${t('{count}개', { count: rowsOf(c).length })}`, badOf(c) && t('열리지 않음 {count}개', { count: badOf(c) }), !touch && (wide.value ? t('끌어서 원하는 곳에 놓을 수 있습니다.') : t('끌어서 순서를 바꿀 수 있습니다.'))].filter(Boolean).join('\n');
 
-watchEffect(() => (icons.value = [...categories.value.map((c) => `c${c.id}`), ...(prefs.favorites ? favorites.value.map((b) => `b${b.id}`) : [])]));
+watchEffect(() => (icons.value = [...categories.value.map((c) => `c${c.id}`), ...(showsFavorites.value ? favorites.value.map((b) => `b${b.id}`) : [])]));
 /** 끌고 있는 아이콘과 그 자리 */
 const held = ref<{ key: string; spot: Spot } | null>(null);
 /** 넓은 화면에서는 아이콘마다 자리를 준다. 자리는 폴더가 시작하는 변에서 잰다. */
@@ -103,7 +104,7 @@ const hint = (b: Bookmark) => [b.title, hostOf(b.url)].join('\n');
         <span class="name">{{ c.name }}</span>
       </button>
     </li>
-    <template v-if="prefs.favorites">
+    <template v-if="showsFavorites">
       <li v-for="b in favorites" :key="`f${b.id}`" class="hold" :class="{ held: held?.key === `b${b.id}` }" :style="place(`b${b.id}`)" @pointerdown="grab($event, `b${b.id}`)" v-on="holdMenu(t('{name} 메뉴', { name: b.title }), () => siteMenu(b))">
         <a :href="b.url" :data-visit="b.id" target="_blank" rel="noopener noreferrer" draggable="false" class="item" :data-tip="hint(b)">
           <span class="pic"><SiteTile :bookmark="b" small class="site-tile" /><span v-if="desktop === 'windows'" aria-hidden="true" class="arrow"><ArrowUpRight class="size-3.5 stroke-3" /></span></span>

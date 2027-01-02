@@ -37,6 +37,7 @@ class _Head(HTMLParser):
         self.title = ""
         self.site_name = ""
         self.description = ""
+        self.keywords = ""
         self.base = ""
         self.icons: list[tuple[int, str]] = []
         self._in_title = False
@@ -51,6 +52,8 @@ class _Head(HTMLParser):
                 self.site_name = self.site_name or a.get("content", "")
             elif name in ("description", "og:description"):
                 self.description = self.description or a.get("content", "")
+            elif name == "keywords":
+                self.keywords = self.keywords or a.get("content", "")
         elif tag == "base" and not self.base:
             self.base = a.get("href", "")
         elif tag == "link" and a.get("href"):
@@ -86,14 +89,19 @@ def _parse(body: bytes, content_type: str) -> _Head:
 
 def describe(url: str, allow_lan: bool) -> tuple[str, str]:
     """분류에 쓸 제목과 설명. 읽지 못하면 빈 값이다."""
+    return facts(url, allow_lan)[:2]
+
+
+def facts(url: str, allow_lan: bool) -> tuple[str, str, str]:
+    """제목, 설명, 사이트가 적어 둔 낱말(쉼표로 이음)"""
     try:
         page = fetch(url, allow_lan=allow_lan, limit=PAGE_LIMIT, accept="text/html,*/*;q=0.5", seconds=5)
     except FetchError:
-        return "", ""
+        return "", "", ""
     if page.status >= 400 or "html" not in page.content_type.lower():
-        return "", ""
+        return "", "", ""
     head = _parse(page.body, page.content_type)
-    return " ".join(head.title.split()), " ".join(head.description.split())
+    return " ".join(head.title.split()), " ".join(head.description.split()), head.keywords[:1000]
 
 
 def parse_page(body: bytes, content_type: str, url: str, is_home: bool = False) -> tuple[str, list[str]]:

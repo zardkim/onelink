@@ -77,7 +77,15 @@ Each category is a folder on the desktop. Click a folder to open it in a window.
 - OneLink can't get past a login page in front of SearXNG. Enter an address it can reach directly, such as the local network one.
 - If Google or Naver blocks SearXNG for a while, only that section shows a notice. Choose **More on…** below it to search on the site itself.
 
-**Tags** are added when you add or edit a bookmark. Separate them with a comma or `Enter`, or click one you already use. Click the search box to see your most used tags, or type `#movies` to list only bookmarks with that tag. For a tag with a space, type an underscore, as in `#family_trip`. Tags are kept when you export and import a bookmark file.
+**Tags** are added to new bookmarks automatically. If you type your own, only those are used. Separate them with a comma or `Enter`, or click one you already use. Click the search box to see your most used tags, or type `#movies` to list only bookmarks with that tag. For a tag with a space, type an underscore, as in `#family_trip`. Tags are kept when you export and import a bookmark file.
+
+**Automatic tags** come from what each site is about. If an administrator has turned AI on, the AI writes them. Otherwise they come from the type of well-known sites and the words a site lists about itself, so some sites get none. Bookmarks imported from a file only get the type of site.
+
+- For bookmarks you already have, press **Settings → Search and tags → Create tags** to tag everything that has no tags. Turn on **Also add to bookmarks that have tags** to add to the tags already there. It covers the current space, personal or work.
+- If you don't like the result, press **Undo the new tags**. You can undo until you reload the page.
+- For a single bookmark, press **Create tags** in its edit window.
+- To stop tagging, turn off **Tag new bookmarks automatically** on the same page. Bookmarks in the hidden category are never tagged.
+- When AI is used, the site's address, title and description and the tags you use are sent. The part of the address after the question mark is removed, and local network addresses are never sent.
 
 **Settings → Search and tags** shows how many bookmarks are indexed and every tag you use. Type a word there to see which names and tags match. The index updates by itself whenever bookmarks change. If search results look wrong, press **Rebuild index**. Bookmarks in the hidden category are never indexed.
 
@@ -85,7 +93,7 @@ Each category is a folder on the desktop. Click a folder to open it in a window.
 
 **On a phone** a folder fills the screen. Close it with Back or the close button. The search row stays at the top as you scroll, and a **Back to top** button appears at the bottom right once you are far down.
 
-**View** a folder as icons, a list or cards with the buttons in its window. Cards also show the site's status and your last visit. Each folder remembers its view. Views, favorites on the desktop and the Dock state are kept separately on each device.
+**View** a folder as icons, a list or cards with the buttons in its window. Cards also show the site's status and your last visit. Each folder remembers its view. Views and the Dock state are kept separately on each device. Whether favorites sit on the desktop is the same on every PC and set separately on phones.
 
 **Adding a category:** press the folder button, **New category**, in the top bar, or right-click an empty part of the desktop and choose **New category**. On a phone, tap **New category** after the last folder. Choose a name, color and icon. You can also create one while adding a bookmark.
 
@@ -107,7 +115,7 @@ To close an open row, tap its name or scroll. Bookmarks in the hidden category c
 
 **Sort** a category by your own order, name, date added or visits, each of the last three ascending or descending, with the sort button in its window or **Sort** in the folder's menu. Each category keeps its own setting on all your devices. Next to the window title, `Name ↑` means ascending and `Name ↓` descending. To change every category in the space at once, choose **View → Sort bookmarks in all folders** in the top bar. Your own order is kept, so you can always go back to it.
 
-**Arrange the desktop:** drag folders and favorite sites anywhere you like. Each browser remembers its own places. Icons move into view when the window gets smaller, and go back when it grows. To put folders in order by name or date added, right-click an empty part of the desktop and choose **Sort folders**. The same menu can undo it. To line icons up again without changing the order, right-click an empty part of the desktop and choose **Tidy up icons**. These places are separate from the category order. To change the order used on phones and in category lists, use **Move earlier** and **Move later** in the folder's menu.
+**Arrange the desktop:** drag folders and favorite sites anywhere you like. The arrangement is saved to your account, so it is the same on every PC, and a PC that is already open follows within a few seconds. On a smaller screen only the icons that don't fit are moved into view, and their places on the larger screen are kept. Until you move an icon, or after **Tidy up icons**, the icons line up to fit the height of the screen. To put folders in order by name or date added, right-click an empty part of the desktop and choose **Sort folders**. The same menu can undo it. To line icons up again without changing the order, right-click an empty part of the desktop and choose **Tidy up icons**. These places are separate from the category order. To change the order used on phones and in category lists, use **Move earlier** and **Move later** in the folder's menu.
 
 **Drag** a bookmark inside its window to reorder it, or onto a folder or another window to move it. You can only reorder a category that is sorted by **My order**. On a phone, turn on **Change order** in the bookmark's menu first, and use **Move earlier** and **Move later** in the folder's menu to reorder folders.
 

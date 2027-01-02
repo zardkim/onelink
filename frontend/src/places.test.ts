@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstPlace, fit, ICON, LEAST, spread, stretch } from './places';
+import { firstPlace, fit, ICON, LEAST, moved, spread, stretch } from './places';
 
 const area = { w: 1280, h: 700 };
 
@@ -66,5 +66,28 @@ describe('바탕화면의 아이콘', () => {
   it('넘칠 만큼 많으면 옆으로 이어진다', () => {
     const many = Array.from({ length: 100 }, (_, i) => String(i));
     expect(new Set([...spread(many, {}, area).values()].map((s) => `${s.x},${s.y}`)).size).toBe(100);
+  });
+});
+
+describe('어느 PC에서나 같은 배치', () => {
+  const placed = { a: { x: 0, y: 0 }, b: { x: 1700, y: 0 }, c: { x: 1590, y: 0 }, d: { x: 220, y: 236 } };
+  const keys = Object.keys(placed);
+  it('작은 화면에서도 들어가는 것은 똑같이 놓이고, 나간 것은 순서를 지킨다', () => {
+    const now = Object.fromEntries(spread(keys, placed, area));
+    expect(now).toMatchObject({ a: placed.a, d: placed.d });
+    expect(now.b!.x).toBe(area.w - ICON.w);
+    expect(now.c!.x).toBeLessThan(now.b!.x);
+    expect(Object.fromEntries(spread(keys, placed, { w: 1920, h: 900 }))).toEqual(placed);
+  });
+  it('작은 화면에서 하나를 옮겨도 나머지의 자리는 바뀌지 않는다', () => {
+    expect(moved(keys, placed, area, 'a', { x: 330, y: 0 })).toEqual({ a: { x: 330, y: 0 } });
+  });
+  it('처음 옮길 때는 모두 지금 자리에 굳힌다', () => {
+    expect(moved(['a', 'b', 'c'], {}, area, 'b', { x: 400, y: 300 })).toEqual({ a: { x: 0, y: 0 }, b: { x: 400, y: 300 }, c: { x: 0, y: 236 } });
+  });
+  it('겹쳐 놓으면 밀려난 것도 기억한다', () => {
+    const now = moved(keys, placed, area, 'd', { x: 5, y: 5 });
+    expect(Object.keys(now).sort()).toEqual(['a', 'd']);
+    expect(now.d).toEqual({ x: 5, y: 5 });
   });
 });

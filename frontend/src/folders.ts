@@ -12,7 +12,8 @@ import { sortFolders, type FolderSort } from './sorting';
 import { dialog } from './siteMenu';
 import { refreshBoard, store } from './store';
 import { toast } from './toast';
-import { isPlaced, openWindow, placed, tidyIcons, type Key } from './windows';
+import { deskFavorites, isPlaced, placed, restoreIcons, tidyIcons } from './icons';
+import { openWindow, type Key } from './windows';
 
 export const broken = computed(() => bookmarks.value.filter(isBroken));
 /** 휴대폰에서 '순서 편집'을 켠 상태 */
@@ -64,7 +65,7 @@ const folderSorts = (): MenuItem[] => [
       const now = categories.value.map((c) => c.id);
       undo.value = null;
       orderCategories([...before.ids.filter((id) => now.includes(id)), ...now.filter((id) => !before.ids.includes(id))]);
-      placed.value = before.placed;
+      restoreIcons(before.placed);
     },
   }] : []),
 ];
@@ -98,6 +99,12 @@ export function categoryMenu(c: Category, router?: Router): MenuItem[] {
   ];
 }
 
+/** 바탕화면의 즐겨찾기. PC끼리는 같고, 휴대폰과 태블릿은 기기마다 정한다. */
+export const showsFavorites = computed({
+  get: () => (shape.value === 'desk' ? deskFavorites.value : prefs.favorites),
+  set: (on) => (shape.value === 'desk' ? (deskFavorites.value = on) : (prefs.favorites = on)),
+});
+
 /** 보기 메뉴. 바탕화면의 빈 곳을 오른쪽 단추로 누르거나 길게 눌러도 나온다. */
 export const lookMenu = (router: Router) => (): MenuItem[] => [
   ...(store.offline ? [] : [
@@ -107,7 +114,7 @@ export const lookMenu = (router: Router) => (): MenuItem[] => [
   ]),
   ...(shape.value === 'desk' && isPlaced.value ? [{ label: t('아이콘 가지런히 놓기'), icon: LayoutGrid, tip: t('끌어서 놓은 자리를 지우고 처음처럼 줄을 맞춥니다.'), run: tidyIcons }] : []),
   ...(shape.value === 'phone' ? [{ label: t('한 줄에 놓을 폴더 수'), icon: Columns3, more: (): MenuItem[] => COLUMNS.map((n) => ({ label: t('{count}개', { count: n }), icon: Columns3, checked: prefs.columns === n, run: () => (prefs.columns = n) })) }] : []),
-  { label: prefs.favorites ? t('바탕화면에서 즐겨찾기 빼기') : t('바탕화면에 즐겨찾기 놓기'), icon: prefs.favorites ? StarOff : Star, run: () => (prefs.favorites = !prefs.favorites) },
+  { label: showsFavorites.value ? t('바탕화면에서 즐겨찾기 빼기') : t('바탕화면에 즐겨찾기 놓기'), icon: showsFavorites.value ? StarOff : Star, run: () => (showsFavorites.value = !showsFavorites.value) },
   ...(shape.value === 'low' ? [] : [{ label: prefs.dock ? t('Dock 숨기기') : t('Dock 보이기'), icon: prefs.dock ? PanelBottomClose : PanelBottomOpen, run: () => (prefs.dock = !prefs.dock) }]),
   { label: t('테마와 배경 바꾸기'), icon: Image, run: () => void router.push('/settings/display') },
 ];
