@@ -187,6 +187,7 @@ check_category_limit = RateLimit(40, 600)
 photo_limit = RateLimit(20, 600)
 icon_limit = RateLimit(40, 600)
 report_limit = RateLimit(20, 3600)
+web_limit = RateLimit(200, 600)
 
 
 def client_ip(request: Request) -> str:

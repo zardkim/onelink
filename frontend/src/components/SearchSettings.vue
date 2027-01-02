@@ -10,6 +10,7 @@ import { toast } from '../toast';
 import SettingsSection from './SettingsSection.vue';
 import SiteIcon from './SiteIcon.vue';
 import SpaceChips from './SpaceChips.vue';
+import WebSearchSettings from './WebSearchSettings.vue';
 
 const busy = ref(false);
 const query = ref('');
@@ -47,6 +48,7 @@ function look(tag: string) {
 
 <template>
   <div v-if="store.board">
+    <WebSearchSettings v-if="store.me?.role === 'admin'" />
     <SpaceChips class="mb-4" />
     <SettingsSection :title="t('검색 색인')" :text="t('이름, 주소, 태그와 한글·영어 이름을 미리 정리해 둔 목록입니다. 검색창은 이 목록에서 찾습니다.')">
       <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">

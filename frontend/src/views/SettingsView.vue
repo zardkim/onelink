@@ -50,7 +50,7 @@ const chosen = computed(() => String(route.params.section ?? ''));
 const section = computed(() => chosen.value || 'account');
 /** 메뉴에 마우스를 올리면 보이는 설명 */
 const TIPS: Record<string, string> = {
-  account: t('비밀번호 변경, 로그아웃'), display: t('테마, 색, 바탕화면, 배경, 언어'), bookmarks: t('업무 공간, 자동 분류, 방문 기록, 가져오기와 내보내기'), search: t('검색 색인과 태그 확인, 재색인'), apps: t('앱으로 설치, 브라우저 확장, 북마크 버튼'),
+  account: t('비밀번호 변경, 로그아웃'), display: t('테마, 색, 바탕화면, 배경, 언어'), bookmarks: t('업무 공간, 자동 분류, 방문 기록, 가져오기와 내보내기'), search: t('웹 검색 연결, 검색 색인과 태그 확인, 재색인'), apps: t('앱으로 설치, 브라우저 확장, 북마크 버튼'),
   stats: t('북마크 수, 카테고리, 추가한 달, 자주 찾는 곳'), about: t('버전, 사용 안내, 라이선스'), help: t('그림으로 보는 사용 방법'),
   users: t('회원가입 허용, 사용자 추가와 중지'), ai: t('자동 분류에 쓸 AI 고르기'), trash: t('삭제한 북마크와 카테고리 되돌리기'), server: t('사이트 이름, 백업과 되돌리기, 상태 자동 확인, 내부망 접속, 휴대폰 앱 목록, 앱 연결 오류'),
 };

@@ -74,7 +74,7 @@ onBeforeUnmount(() => clearTimeout(timer));
     </div>
     <SearchBox ref="search" class="find" />
     <div class="flex items-center justify-end gap-0.5">
-      <ConnectionMark named />
+      <ConnectionMark />
       <CheckButton v-if="!store.offline" />
       <button v-if="broken.length" type="button" class="entry" :aria-label="`${t('열리지 않는 사이트')} ${broken.length}`" @click="openFolder(router, 'broken')"><TriangleAlert class="caution-mark size-[19px]" />{{ broken.length }}</button>
       <button v-if="!store.offline" type="button" class="entry" :aria-label="t('추가')" @click="dialog = { kind: 'add' }"><Plus class="size-5" /></button>

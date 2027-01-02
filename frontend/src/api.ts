@@ -19,7 +19,7 @@ export interface Bookmark {
   tags: string[];
   /** 휴대폰 앱을 여는 주소. 없으면 빈 글 */ app_url: string; /** 휴대폰에서 누르면 고르기, 앱, 웹 */ open_in: 'ask' | 'app' | 'web';
 }
-export interface Board { /** 목록이 바뀔 때마다 달라지는 번호 */ rev?: string; /** 휴대폰 앱 목록의 번호 */ apps?: number; categories: Category[]; bookmarks: Bookmark[] }
+export interface Board { /** 목록이 바뀔 때마다 달라지는 번호 */ rev?: string; /** 휴대폰 앱 목록의 번호 */ apps?: number; /** 웹 검색 결과를 받아 올 수 있는지 */ web?: boolean; categories: Category[]; bookmarks: Bookmark[] }
 
 export interface Found { id: number; category_id: number; category: string; title: string; url: string; similar: boolean }
 interface DuplicateGroup { key: string; kind: 'same' | 'similar' | 'title'; space: Space; items: { id: number; created_at: string }[] }
@@ -30,6 +30,9 @@ export interface Device { id: number; name: string; created_at: string; last_use
 export interface Suggestion { category_id: number | null; new_name: string | null; source: 'history' | 'rule' | 'ai' | null; can_ask: boolean }
 interface AiProvider { id: string; name: string; model: string; url: string; has_key: boolean; key_lost: boolean; models: { id: string; name: string }[] }
 export interface AiSettings { enabled: boolean; provider: string; providers: AiProvider[]; last_error: string }
+export type Engine = 'google' | 'naver';
+export interface WebResult { title: string; url: string; text: string }
+export interface WebSearchSettings { url: string; /** 저장할 때 시험한 결과 */ engines: { engine: Engine; count: number; error: string }[] }
 export interface Organizer { ai: string | null; parallel: number; batch: number }
 /** 둘 다 비어 있으면 정하지 못한 것 */
 export interface Placed { category_id: number | null; new_name: string | null }

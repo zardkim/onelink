@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Wifi, WifiOff } from '@lucide/vue';
 import { formatDate, t } from '../i18n';
 import { notify, reconnect, store } from '../store';
 import { toast } from '../toast';
 
-/** 위쪽 막대의 서버 연결 표시. 누르면 바로 다시 연결해 본다. */
-defineProps<{ /** 이름까지 적는다 */ named?: boolean }>();
+/** 위쪽 막대의 서버 연결 표시. 온라인은 녹색, 오프라인은 빨간색 점이다. 누르면 바로 다시 연결해 본다. */
 const busy = ref(false);
 const name = computed(() => (store.offline ? t('오프라인') : t('온라인')));
 const time = computed(() => store.savedAt && formatDate(store.savedAt, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
@@ -26,8 +24,7 @@ async function press() {
 </script>
 
 <template>
-  <button type="button" class="entry relative justify-center" :class="{ 'caution hover:bg-[#ffd75e]!': store.offline }" :aria-label="`${t('서버 연결')}: ${name}`" :data-tip="tip" :aria-busy="busy" @click="press">
-    <span class="relative" :class="{ 'motion-safe:animate-pulse': busy }"><component :is="store.offline ? WifiOff : Wifi" class="size-[18px]" /><i v-if="!store.offline" aria-hidden="true" class="absolute -right-1 -bottom-0.5 size-2 rounded-full bg-[#22c55e] ring-1 ring-black/40" /></span>
-    <span v-if="named" class="max-[1180px]:hidden">{{ name }}</span>
+  <button type="button" class="entry justify-center" :aria-label="`${t('서버 연결')}: ${name}`" :data-tip="tip" :aria-busy="busy" @click="press">
+    <i aria-hidden="true" class="size-3 rounded-full ring-1 ring-black/25" :class="[store.offline ? 'bg-[#ef4444]' : 'bg-[#22c55e]', { 'motion-safe:animate-pulse': busy }]" />
   </button>
 </template>

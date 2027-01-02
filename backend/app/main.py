@@ -13,7 +13,7 @@ from sqlalchemy import text
 from . import backups, changes, config, favicons, i18n, status, vault
 from .auth import DB, bearer
 from .db import SessionLocal, migrate
-from .routers import about, account, admin, apps, board, classify, duplicates, extension, organize, reports, transfer, trash
+from .routers import about, account, admin, apps, board, classify, duplicates, extension, organize, reports, transfer, trash, web_search
 from .settings import site_name
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -30,7 +30,7 @@ HEADERS = {
 FRAME = {"Content-Security-Policy": "default-src 'none'; script-src 'self'; base-uri 'none'; frame-ancestors 'self'"}
 MANIFESTS = ("manifest.webmanifest", "manifest.en.webmanifest")
 LABELS = {"username": "아이디", "password": "비밀번호", "new": "새 비밀번호", "name": "이름",
-          "title": "이름", "url": "주소", "color": "색상", "api_key": "API 키", "model": "모델", "site_name": "사이트 이름", "pin": "비밀번호"}
+          "title": "이름", "url": "주소", "color": "색상", "api_key": "API 키", "model": "모델", "site_name": "사이트 이름", "q": "찾는 말", "pin": "비밀번호"}
 
 
 @asynccontextmanager
@@ -47,7 +47,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="OneLink", version=config.VERSION, docs_url=None, redoc_url=None, openapi_url=None,
               lifespan=lifespan)
-for module in (about, account, admin, apps, board, classify, duplicates, extension, organize, reports, transfer, trash):
+for module in (about, account, admin, apps, board, classify, duplicates, extension, organize, reports, transfer, trash, web_search):
     app.include_router(module.router, prefix="/api/v1")
 
 

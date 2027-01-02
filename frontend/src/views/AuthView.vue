@@ -55,7 +55,7 @@ async function submit() {
   <main class="isolate grid min-h-dvh place-items-center px-5 py-10 text-base">
     <div aria-hidden="true" class="backdrop" :style="{ backgroundImage: backdrop(null) }" />
     <form class="flex w-full max-w-[440px] flex-col gap-[18px] rounded-2xl bg-bg shadow-xl px-6 py-8 sm:px-8 sm:py-9" @submit.prevent="submit">
-      <BrandMark />
+      <BrandMark long />
       <div>
         <h1 class="text-[26px] leading-tight">{{ TEXT[mode]?.heading }}</h1>
         <p v-if="mode === 'setup'" class="mt-2 text-muted">{{ t('이 계정이 관리자가 됩니다.') }}</p>

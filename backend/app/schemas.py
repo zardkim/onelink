@@ -439,8 +439,35 @@ class BookmarkOut(BaseModel):
 class Board(BaseModel):
     rev: str
     apps: int  # 휴대폰 앱 목록의 번호
+    web: bool  # 웹 검색 결과를 받아 올 수 있는지(SearXNG 연결)
     categories: list[CategoryOut]
     bookmarks: list[BookmarkOut]
+
+
+class WebSearch(In):
+    engine: Literal["google", "naver"]
+    q: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+
+class WebResult(BaseModel):
+    title: str
+    url: str
+    text: str
+
+
+class WebSearchAddress(In):
+    url: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
+
+
+class WebEngine(BaseModel):
+    engine: str
+    count: int
+    error: str
+
+
+class WebSearchSettings(BaseModel):
+    url: str
+    engines: list[WebEngine] = []  # 저장할 때 시험한 결과
 
 
 class Lookup(BaseModel):

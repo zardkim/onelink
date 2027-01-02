@@ -61,6 +61,22 @@ Each category is a folder on the desktop. Click a folder to open it in a window.
 
 **Web search:** as you type, **Search Google** and **Search Naver** appear below the results. They open in a new tab. If nothing in your bookmarks matches, pressing `Enter` searches Google. Nothing you type is sent to Google or Naver until you choose one.
 
+**See results inside OneLink (SearXNG):** if you run your own SearXNG, an administrator can enter its address in Settings → Search and tags → **Web search connection**. Then **Search Google and Naver** in the search box shows bookmarks, Google results and Naver results in separate sections below it. If nothing in your bookmarks matches, just press `Enter`.
+
+- Turn on JSON output in SearXNG's `settings.yml` and restart SearXNG.
+
+  ```yaml
+  search:
+    formats:
+      - html
+      - json
+  ```
+
+- Enter an address such as `https://search.example.com` or `http://192.168.0.10:8080`. With https, the certificate must be a trusted one, not self-signed.
+- If SearXNG runs on the same machine as OneLink, enter an address such as `http://host.docker.internal:8080` instead of `localhost`.
+- OneLink can't get past a login page in front of SearXNG. Enter an address it can reach directly, such as the local network one.
+- If Google or Naver blocks SearXNG for a while, only that section shows a notice. Choose **More on…** below it to search on the site itself.
+
 **Tags** are added when you add or edit a bookmark. Separate them with a comma or `Enter`, or click one you already use. Click the search box to see your most used tags, or type `#movies` to list only bookmarks with that tag. For a tag with a space, type an underscore, as in `#family_trip`. Tags are kept when you export and import a bookmark file.
 
 **Settings → Search and tags** shows how many bookmarks are indexed and every tag you use. Type a word there to see which names and tags match. The index updates by itself whenever bookmarks change. If search results look wrong, press **Rebuild index**. Bookmarks in the hidden category are never indexed.
@@ -221,7 +237,7 @@ Browsers only allow app installation over HTTPS, or on `localhost` of the machin
 
 - Android: Settings → App and extension. After that, OneLink appears in the share menu of other apps so you can add bookmarks directly.
 - iPhone: in Safari, tap the share button → Add to Home Screen. Web apps on iPhone cannot receive shares, so paste the address to add a bookmark.
-- The Wi-Fi icon in the top bar shows whether the server is online or offline. Click it to reconnect right away.
+- The dot in the top bar shows the server connection: green is online, red is offline. Click it to reconnect right away.
 - When the server is unreachable, the icon turns yellow and the last list is shown read-only. Logging out removes the list stored on the device.
 
 ## Browser extension

@@ -48,6 +48,19 @@ MESSAGES: dict[str, dict[str, str]] = {"en": {
     "현재 비밀번호가 맞지 않습니다.": "The current password is incorrect.",
     "사용자를 찾을 수 없습니다.": "User not found.",
     "관리자가 한 명은 있어야 합니다.": "There must be at least one administrator.",
+    # 웹 검색
+    "구글": "Google", "네이버": "Naver", "찾는 말": "Search text",
+    "SearXNG가 연결되어 있지 않습니다.": "SearXNG isn't connected.",
+    "SearXNG가 OneLink와 같은 장비에 있으면 localhost 대신 host.docker.internal을 적어 주세요.":
+        "If SearXNG runs on the same machine as OneLink, enter host.docker.internal instead of localhost.",
+    "SearXNG에 접속할 수 없습니다. 주소와 네트워크 연결을 확인해 주세요.": "Couldn't reach SearXNG. Check the address and the network connection.",
+    "SearXNG가 요청을 거부했습니다. settings.yml의 search.formats에 json을 넣고 다시 시작해 주세요.":
+        "SearXNG refused the request. Add json to search.formats in settings.yml and restart it.",
+    "SearXNG가 요청을 제한했습니다. SearXNG의 limiter 설정을 확인해 주세요.": "SearXNG is limiting requests. Check its limiter setting.",
+    "SearXNG의 답이 아닙니다. 주소를 확인하고, 앞에 로그인 화면이 있으면 OneLink가 바로 접속할 수 있는 주소를 적어 주세요.":
+        "The reply didn't come from SearXNG. Check the address. If it is behind a login page, enter an address OneLink can reach directly.",
+    "SearXNG가 {}에서 결과를 받지 못했습니다. 잠시 막힌 것일 수 있습니다.": "SearXNG got no results from {}. It may be blocked for a while.",
+    "이 SearXNG에는 {} 엔진이 없습니다.": "This SearXNG has no {} engine.",
     # 북마크
     "카테고리를 찾을 수 없습니다.": "Category not found.",
     "북마크를 찾을 수 없습니다.": "Bookmark not found.",

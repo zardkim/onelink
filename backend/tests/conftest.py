@@ -24,7 +24,7 @@ def clean(monkeypatch):
     monkeypatch.setattr(starter, "SITES", [])  # 처음 넣는 사이트는 test_starter.py에서만 본다
     auth.login_limit.clear()
     auth.signup_limit.clear()
-    for limit in (auth.pairing_limit, auth.check_limit, auth.ai_limit, auth.check_all_limit, auth.photo_limit, auth.icon_limit):
+    for limit in (auth.pairing_limit, auth.check_limit, auth.ai_limit, auth.check_all_limit, auth.photo_limit, auth.icon_limit, auth.web_limit):
         limit.clear()
     yield
     with engine.begin() as conn:

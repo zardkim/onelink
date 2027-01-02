@@ -118,7 +118,7 @@ onBeforeUnmount(() => {
     <MenuBar v-if="wide" ref="bar" :wins="shown" :page="page" @space="setSpace" @home="home" />
     <PhoneBar v-else-if="!paged" ref="bar" @space="setSpace" />
     <header v-else class="bar glass flex flex-wrap items-center gap-x-6 px-4 py-3 md:px-8">
-      <RouterLink to="/" class="flex min-h-11 items-center"><BrandMark /></RouterLink>
+      <RouterLink to="/" class="flex min-h-11 items-center"><BrandMark long /></RouterLink>
       <ToolLinks v-if="!settings && !help" class="max-md:order-last max-md:w-full" />
       <div class="ml-auto flex items-center gap-1"><ConnectionMark /><HomeLink /></div>
     </header>

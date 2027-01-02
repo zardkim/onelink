@@ -21,7 +21,7 @@ watch(() => store.offline, (now, before) => {
   <main v-if="store.unreachable" class="isolate px-4 py-16">
     <div aria-hidden="true" class="backdrop" :style="{ backgroundImage: backdrop(null) }" />
     <div class="card mx-auto flex max-w-md flex-col items-start gap-4 p-6">
-    <BrandMark />
+    <BrandMark long />
     <h1 class="text-2xl">{{ t('서버에 연결할 수 없습니다') }}</h1>
     <p class="text-muted">{{ t('이 기기에 저장된 목록도 없습니다. 네트워크와 서버를 확인한 뒤 다시 시도해 주세요.') }}</p>
     <button type="button" class="btn btn-main" @click="reload">{{ t('다시 시도') }}</button>

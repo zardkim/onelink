@@ -28,7 +28,7 @@ function cancel() {
 <template>
   <div class="isolate">
   <div aria-hidden="true" class="backdrop" :style="{ backgroundImage: backdrop(store.me) }" />
-  <header class="bar glass flex items-center px-4 py-1.5"><BrandMark /><ConnectionMark class="ml-auto" /></header>
+  <header class="bar glass flex items-center px-4 py-1.5"><BrandMark long /><ConnectionMark class="ml-auto flex-none" /></header>
   <main class="mx-auto max-w-[500px] p-3"><div class="card flex flex-col gap-5 p-4">
     <template v-if="saved">
       <h1 class="text-2xl">{{ t('저장했습니다') }}</h1>
